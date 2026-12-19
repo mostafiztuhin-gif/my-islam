@@ -3531,7 +3531,6 @@ function loadQiblaCompass() {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         qiblaAngle = calculateQiblaAngle(position.coords.latitude, position.coords.longitude);
-        console.log("কিবলার কোণ:", qiblaAngle);
         if (hasSensor) {
           updateStatus(currentHeading);
         } else {
@@ -3540,15 +3539,32 @@ function loadQiblaCompass() {
         drawCompass(currentHeading);
       },
       (error) => {
-        console.error("Geolocation Error:", error);
+        const reason =
+          error && error.message
+            ? error.message
+            : error && error.code === 1
+            ? "Permission denied"
+            : error && error.code === 2
+            ? "Position unavailable"
+            : error && error.code === 3
+            ? "Request timed out"
+            : "Location unavailable";
+        console.warn("Geolocation unavailable:", reason);
         if (!hasSensor) {
-          status.textContent = `লোকেশন ডেটা পাওয়া যায়নি। ডিফল্ট কোণ: ${qiblaAngle}°`;
+          const msg =
+            error && error.code === 1
+              ? "লোকেশন পারমিশন পাওয়া যায়নি।"
+              : error && error.code === 3
+              ? "লোকেশন পেতে সময় বেশি লাগছে।"
+              : "লোকেশন ডেটা পাওয়া যায়নি।";
+          status.textContent = `${msg} ডিফল্ট কোণ: ${Math.round(qiblaAngle)}°`;
         }
-      }
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
     );
   } else {
-    console.error("Geolocation API সমর্থিত নয়");
-    status.textContent = `লোকেশন API সমর্থিত নয়। ডিফল্ট কোণ: ${qiblaAngle}°`;
+    console.warn("Geolocation API সমর্থিত নয়");
+    status.textContent = `লোকেশন API সমর্থিত নয়। ডিফল্ট কোণ: ${Math.round(qiblaAngle)}°`;
   }
 
   function startCompass() {

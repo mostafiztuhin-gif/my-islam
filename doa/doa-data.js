@@ -131,7 +131,15 @@ const categoryDuas = {
         "audio": "https://www.dropbox.com/scl/fi/qi2gu0nss6b0du9ji4xqp/Subhana-rabbial-azim.mp3?rlkey=5pa9iwf9tf9j1alv5w6xcw2qs&st=f51pdghy&dl=1"
       },
       {
-        "heading": "রুকুর দোয়া - ২",
+        "heading": "রুকূর দোয়া - ২",
+        "note": "কমপক্ষে ৩ বার এ তাসবীহ পাঠ করা -",
+        "arabic": "سُبْحَانَ رَبِّيَ الْعَظِيمِ وَبِحَمْدِهِ",
+        "transliteration": "সুব‘হা-না রাব্বিয়াল ‘আযীম ওয়া বিহামদিহী",
+        "translation": "আমার মহান রবের পবিত্রতা ঘোষণা করছি এবং তাঁর প্রশংসাসহ।",
+        "reference": "আবু দাউদঃ ৮৭০, সনদ হাসান (শুয়াইব আরনা'ঊত)।"
+      },
+      {
+        "heading": "রুকুর দোয়া - ৩",
         "arabic": " سُبْحَانَكَ اَللَّهُمَّ رَبَّنَا وَبِحَمْدِكَ، اَللَّهُمَّ اغْفِرْ لِي",
         "transliteration": "সুবহা-নাকা আল্লা-হুম্মা রব্বানা ওয়াবিহামদিকা, আল্লা-হুম্মাগফির লী",
         "translation": "হে আমাদের রব আল্লাহ্‌! তুমি পবিত্র। প্রশংসা সবই তোমার। হে আল্লাহ্‌! আমাকে ক্ষমা করে দাও। ",
@@ -140,7 +148,7 @@ const categoryDuas = {
         "audio": "https://www.dropbox.com/scl/fi/k8fx8iih4m1n1qxuxk1mp/Subhana-allahumma-rabbana.mp3?rlkey=lgd8o2mzfr7ixtuonpz8x9rw8&st=3brrg371&dl=1"
       },
       {
-        "heading": "রুকুর দোয়া - ৩",
+        "heading": "রুকুর দোয়া - ৪",
         "arabic": " سُبُّوْحٌ قُدُّوْسٌ رَبُّ الْمَلَائِكَةِ وَالرُّوْحِ",
         "transliteration": "সুব্বু‘হুন ক্বুদ্দুসুন রাব্বুল মালা-ইকাতি ওয়াররূ‘হ",
         "translation": "মহাপবিত্র, মহামহিম, ফিরিশতাগণের এবং রূহ এর প্রভু।",
@@ -149,7 +157,7 @@ const categoryDuas = {
         "audio": "https://www.dropbox.com/scl/fi/bbbwx6dnipztvlnrh5mkz/Subbuhun-kuddusun.mp3?rlkey=af6y5plo7wl9meqquuf9mmai9&st=c5nmk8xu&dl=1"
       },
       {
-        "heading": "রুকুর দোয়া - ৪",
+        "heading": "রুকুর দোয়া - ৫",
         "arabic": " سُبْحَانَ ذِي الْجَبَرُوْتِ وَالْمَلَكُوْتِ وَالْكِبْرِيَاءِ وَالْعَظَمَةِ",
         "transliteration": "সুবহা-নাযিল জাবারূতি ওয়াল মালাকূতি ওয়াল কিবরিয়া-ই ওয়াল ‘আযামাহ",
         "translation": "পবিত্র ওই সত্তা, যিনি সর্বময় ক্ষমতা, সার্বভৌমত্ব, শ্রেষ্ঠত্ব ও মহত্ত্বের অধিকারী।",
@@ -158,7 +166,7 @@ const categoryDuas = {
         "audio": "https://www.dropbox.com/scl/fi/k7k0w0avasn7ul03tad6f/Zabaruti-wal-malakuti.mp3?rlkey=6tzp76mjple5qe1v1m6chgnvq&st=zw6augo4&dl=1"
       },
       {
-        "heading": "রুকুর দোয়া - ৫",        
+        "heading": "রুকুর দোয়া - ৬",        
         "arabic": " اَللَّهُمَّ لَكَ رَكَعْتُ وَبِكَ آمَنْتُ وَلَكَ أَسْلَمْتُ خَشَعَ لَكَ سَمْعِيْ وَبَصَرِيْ وَمُخِّيْ وَعِظَامِيْ وَعَصَبِيْ",
         "transliteration": "আল্ল-হুম্মা লাকা রাকা'তু ওয়া বিকা আ-মানতু ওয়া লাকা আস্‌লামতু, খাশা‘আ লাকা সাম'ই ওয়া বাসারী ওয়া মুখ্‌খী ওয়া ‘ইযা-মী ওয়া ‘আসাবী",
         "translation": "হে আল্লাহ্‌, আপনারই জন্য রুকু করেছি, এবং আপনার উপরেই ঈমান এনেছি এবং আপনারই কাছে সমর্পিত হয়েছি। ভক্তিতে অবনত হয়েছে আপনার জন্য আমার শ্রবণ, আমার দৃষ্টি, আমার মস্তিষ্ক, আমার অস্থি ও আমার স্নায়ুতন্ত্র।",
@@ -167,7 +175,7 @@ const categoryDuas = {
         "audio": "https://www.dropbox.com/scl/fi/aqp5upcgngbyoj1prur8n/Laka-rakat-2.mp3?rlkey=m4undccf3najiqzjhirnuxnwr&st=a6xsprqc&dl=1"
       },
       {
-        "heading": "রুকুর দোয়া - ৬",       
+        "heading": "রুকুর দোয়া - ৭",       
         "arabic": " سُبْحَانَكَ وَبِحَمْدِكَ أَسْتَغْفِرُكَ وَأَتُوْبُ اِلَيْكَ ",
         "transliteration": "সুব্‌হা-নাকা ওয়া বিহাম্‌দিকা আস্তাগ্‌ফিরুকা ওয়া আতূবু ইলাইকা",
         "translation": "তোমার প্রশংসা সহকারে তোমার পবিত্রতা বর্ণনা করি। তোমার নিকট ক্ষমা চাই ও তোমার নিকট তাওবা করি।",

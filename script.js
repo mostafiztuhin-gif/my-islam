@@ -904,7 +904,7 @@ function showAmolCategory(name) {
         <img src="whatsapp.jpg" alt="Share" class="share-icon"></button>
       <button onclick="shareOnFacebook(this)">
         <img src="facebook.png" alt="Share" class="share-icon"> </button>
-          <button onclick='addBookmark(${JSON.stringify(i)})'>📌 </button>
+          <button onclick='addBookmark(${safeInlineJSON(i)})'>📌 </button>
         </div>
       </div>
     `;
@@ -986,8 +986,8 @@ items.forEach(i => {
           <button onclick="shareOnFacebook(this)">
             <img src="facebook.png" class="share-icon">
           </button>
-          <button onclick='addBookmark(${JSON.stringify(i)})'>📌</button>
-          <button onclick='addToRandomDuas(${JSON.stringify(i)})'>🎯</button>
+          <button onclick='addBookmark(${safeInlineJSON(i)})'>📌</button>
+          <button onclick='addToRandomDuas(${safeInlineJSON(i)})'>🎯</button>
           ${
             i.audio
               ? `<button onclick="playDuaAudio(${duaList.indexOf(i)})">▶️</button>`
@@ -1055,6 +1055,16 @@ let bookmarks = [];
 const saved = localStorage.getItem("myBookmarks");
 if (saved) {
   bookmarks = JSON.parse(saved);
+}
+
+function safeInlineJSON(obj) {
+  return JSON.stringify(obj)
+    .replace(/&/g, "&amp;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 }
 
 function addBookmark(data) {
@@ -1357,8 +1367,8 @@ items.forEach(i => {
           <button onclick="shareOnFacebook(this)">
             <img src="facebook.png" class="share-icon">
           </button>
-          <button onclick='addBookmark(${JSON.stringify(i)})'>📌</button>
-          <button onclick='addToRandomDuas(${JSON.stringify(i)})'>🎯</button>
+          <button onclick='addBookmark(${safeInlineJSON(i)})'>📌</button>
+          <button onclick='addToRandomDuas(${safeInlineJSON(i)})'>🎯</button>
           ${
             i.audio
               ? `<button onclick="playDuaAudio(${duaList.indexOf(i)})">▶️</button>`
@@ -1472,8 +1482,8 @@ items.forEach(i => {
           <button onclick="shareOnFacebook(this)">
             <img src="facebook.png" class="share-icon">
           </button>
-          <button onclick='addBookmark(${JSON.stringify(i)})'>📌</button>
-          <button onclick='addToRandomDuas(${JSON.stringify(i)})'>🎯</button>
+          <button onclick='addBookmark(${safeInlineJSON(i)})'>📌</button>
+          <button onclick='addToRandomDuas(${safeInlineJSON(i)})'>🎯</button>
           ${
             i.audio
               ? `<button onclick="playDuaAudio(${duaList.indexOf(i)})">▶️</button>`
@@ -1626,8 +1636,8 @@ items.forEach(i => {
           <button onclick="shareOnFacebook(this)">
             <img src="facebook.png" class="share-icon">
           </button>
-          <button onclick='addBookmark(${JSON.stringify(i)})'>📌</button>
-          <button onclick='addToRandomDuas(${JSON.stringify(i)})'>🎯</button>
+          <button onclick='addBookmark(${safeInlineJSON(i)})'>📌</button>
+          <button onclick='addToRandomDuas(${safeInlineJSON(i)})'>🎯</button>
           ${
             i.audio
               ? `<button onclick="playDuaAudio(${duaList.indexOf(i)})">▶️</button>`
@@ -1737,7 +1747,7 @@ function showAyahCategory(name) {
            <img src="whatsapp.jpg" alt="Share" class="share-icon"> </button>
           <button onclick="shareOnFacebook(this)">
            <img src="facebook.png" alt="Share" class="share-icon"> </button>
-          <button onclick='addBookmark(${JSON.stringify(item)})'>📌</button>
+          <button onclick='addBookmark(${safeInlineJSON(item)})'>📌</button>
         </div>
       </div>`;
   });
@@ -1849,7 +1859,7 @@ function showHadithCategory(name) {
           <button onclick="shareOnFacebook(this)">
             <img src="facebook.png" alt="Share" class="share-icon">
           </button>
-          <button onclick='addBookmark(${JSON.stringify(item)})'>📌</button>
+          <button onclick='addBookmark(${safeInlineJSON(item)})'>📌</button>
        </div>
       </div>`;
   });
@@ -1930,7 +1940,7 @@ function showDeepHadith(mainTopic, subTopic) {
           <button onclick="shareOnFacebook(this)">
             <img src="facebook.png" alt="Share" class="share-icon">
           </button>
-          <button onclick='addBookmark(${JSON.stringify(item)})'>📌</button>
+          <button onclick='addBookmark(${safeInlineJSON(item)})'>📌</button>
         </div>
       </div>
     `;
@@ -2059,7 +2069,7 @@ function showAqeedahCategory(name) {
            <img src="whatsapp.jpg" alt="Share" class="share-icon"> </button>
           <button onclick="shareOnFacebook(this)">
            <img src="facebook.png" alt="Share" class="share-icon"> </button>
-          <button onclick='addBookmark(${JSON.stringify(item)})'>📌</button>
+          <button onclick='addBookmark(${safeInlineJSON(item)})'>📌</button>
     </div>
       </div>`;
   });
@@ -2133,7 +2143,7 @@ function showDeepAqeedah(mainTopic, subTopic) {
             <img src="whatsapp.jpg" alt="Share" class="share-icon"> </button>
           <button onclick="shareOnFacebook(this)">
             <img src="facebook.png" alt="Share" class="share-icon">  </button>
-          <button onclick='addBookmark(${JSON.stringify(item)})'>📌</button>
+          <button onclick='addBookmark(${safeInlineJSON(item)})'>📌</button>
         </div>
       </div>
     `;

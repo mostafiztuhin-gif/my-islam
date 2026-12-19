@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "My Islam",
+  "short_name": "My Islam",
+  "description": "Bengali Islamic companion web app with duas, hadith, Quranic ayah, ruqyah, prayer times, Qibla compass, Quranic vocabulary, and Sirat.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f9f9f9",
+  "theme_color": "#008080",
+  "icons": [
+    {
+      "src": "favicon.jpeg",
+      "sizes": "534x534",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

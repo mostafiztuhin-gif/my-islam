@@ -1,0 +1,3403 @@
+* {
+  font-family: 'tiro_bangla', 'me_quran', 'Noto Sans Bengali', sans-serif;
+}
+
+body {
+  font-family: 'tiro_bangla', 'me_quran', 'Noto Sans Bengali', sans-serif;
+  margin: 0;
+  padding: 0;
+  background-color: #f9f9f9;
+  color: #222;
+  line-height: 1.2;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+@font-face {
+  font-family: 'tiro_bangla';
+  src: url('fonts/tiro_bangla.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  unicode-range: U+0980-09FF, U+200C-200D;
+}
+
+@font-face {
+  font-family: 'me_quran';
+  src: url('fonts/me_quran.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+/* Hafs ফন্ট লোড */
+@font-face {
+  font-family: 'Hafs';
+  src: url('fonts/Hafs.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* Arabic text styling */
+.arabic {
+  direction: rtl;
+  unicode-bidi: isolate;
+  font-family: 'me_quran', 'Hafs', 'Amiri', 'Scheherazade', 'Arial', sans-serif;
+  font-size: 24px;
+  font-weight: normal;
+  text-align: right;
+  color: #222;
+  line-height: 1.8;
+  margin: 6px 0;
+  display: block;
+}
+
+/* Header */
+.header {
+  background-color: #008080;
+  color: white;
+  padding: 10px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+.menu-toggle {
+  font-size: 22px;
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+  margin-right: 10px;
+}
+.header h2 {
+  font-size: 17px;
+  margin: 0;
+}
+
+/* Overlay & Sidebar */
+#overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background-color: rgba(0, 0, 0, 0.3);
+  display: none;
+  z-index: 99;
+}
+.sidebar {
+  position: fixed;
+  top: 0; left: -260px;
+  width: 260px;
+  height: 100%;
+  background-color: #fff;
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.3);
+  padding: 20px 15px;
+  box-sizing: border-box;
+  z-index: 100;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  transition: left 0.3s ease;
+}
+
+.sidebar img.towhid-img {
+  width: 90%;
+  display: block;
+  margin: 0 auto 15px;
+  border-radius: 10px;
+}
+
+/* Sidebar open */
+body.sidebar-open .sidebar {
+  left: 0;
+}
+body.sidebar-open #overlay {
+  display: block;
+}
+
+.menu-item {
+  background-color: #f2f2f2;
+  padding: 10px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+.menu-item:hover {
+  background-color: #e0e0e0;
+}
+
+/* Main Content */
+.content {
+  padding: 15px;
+  max-width: 800px;
+  margin: auto;
+}
+.content-box {
+  background-color: #fff9e6;
+  padding: 15px;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  margin: 15px 0;
+}
+
+/* Grid layout for random buttons */
+.button-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.button-grid button {
+  width: 100%;
+  padding: 14px;
+  font-size: 15px;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+  background-color: #008080;
+  color: white;
+  border: none;
+}
+
+.button-grid button.wide-btn {
+  grid-column: 1 / -1;
+  padding: 10px;
+}
+
+.button-grid button:hover {
+  background-color: #006666;
+}
+
+
+/* Clock & Date */
+.clock {
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
+}
+.date {
+  font-size: 14px;
+  line-height: 1.3;
+  margin-top: 6px;
+  text-align: center;
+}
+
+#date-en {
+  font-weight: bold;
+}
+
+/* Info Box */
+#info-box {
+  display: none;
+  background-color: #f1f1f1;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 10px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Sub-category box */
+.sub-box {
+  background-color: #fffde7;
+  padding: 10px;
+  border-radius: 10px;
+  margin: 6px 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+}
+
+.sub-box:hover {
+  background-color: #fffbcc;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s ease-in-out;
+}
+
+/* সাধারণ ভিডিওর জন্য */
+.video-box {
+  text-align: center;
+  margin-top: 15px;
+}
+.video-box iframe,
+.video-box video {
+  width: 100%;
+  max-width: 100%;
+  height: 250px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+/* ইউটিউব Shorts-এর জন্য মোবাইল স্ক্রিন স্টাইল */
+.shorts-box {
+  text-align: center;
+  margin-top: 15px;
+}
+.shorts-box iframe,
+.shorts-box video {
+  width: 100%;
+  max-width: 360px;
+  height: 640px;
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+}
+
+/* Fullscreen YouTube video overlay */
+#videoContainer {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+#videoContainer iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+#closeVideoBtn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #000;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  z-index: 10000;
+}
+
+/* List style */
+ul {
+  padding-left: 20px;
+}
+li {
+  margin-bottom: 6px;
+}
+
+/* আগের পেজ ও বন্ধ করুন বাটনের জন্য */
+.button-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: nowrap; /* মোবাইলের জন্য */
+  gap: 10px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+.button-left,
+.button-right {
+  padding: 6px 12px;
+  font-size: 14px;
+  border: 1px solid #ccc;  /* হালকা বর্ডার */
+  border-radius: 6px;
+  background-color: #e0f7fa;
+  color: #00796b;
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.button-left:hover,
+.button-right:hover {
+  background-color: #b2ebf2;
+}
+
+
+/* স্টিকি হেডার */
+.sticky-header {
+  position: sticky;
+  top: 5px;
+  background-color: #F0FFFF;
+  z-index: 10;
+  padding: 6px 10px;
+  border-radius: 15px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  margin-bottom: 10px;
+}
+
+/* স্টিকি সাবহেডার (যেখানে বাটন থাকবে) */
+.sticky-subheader {
+  position: sticky;
+  top: 95px; /* .sticky-header এর নিচে বসাতে এটি ব্যবহার করছি */
+  background-color: #F0FFFF;
+  z-index: 9;
+  padding: 6px 10px;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  margin-bottom: 10px;
+}
+
+.menu-title {
+  text-align: center;
+  font-weight: bold;
+  font-size: 17px;
+  color: #333;
+  margin-bottom: 2px;
+}
+
+.submenu-title {
+  text-align: center;
+  font-weight: bold;
+  font-size: 15px;
+  color: #555;
+  margin-bottom: 4px;
+}
+
+.subsubmenu-title {
+  text-align: center;
+  font-weight: bold;
+  font-size: 13px;
+  color: #666;
+}
+
+.close-btn {
+  text-align: right;
+  font-size: 22px;
+  color: #b2ebf2;
+  cursor: pointer;
+  padding: 2px 4px;
+  background-color: #f0f0f0;
+  border-radius: 6px;
+  width: fit-content;
+  margin-left: auto;
+}
+
+/* ★ তসবিহ ডিজাইন: উপরে সংখ্যা, নিচে বাটন */
+.tasbih-box {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* সংখ্যা মাঝখানে */
+.tasbih-count {
+  font-size: 28px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+/* ★ তসবিহ ডিজাইন: নাম্বার শ্যাডো বক্সে, বাটন স্কয়ার */
+.tasbih-box {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tasbih-count {
+  width: 80px;
+  height: 80px;
+  font-size: 28px;
+  font-weight: bold;
+  background-color: #f0f0f0;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.tasbih-buttons {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 300px;
+  padding: 0 10px;
+}
+
+.tasbih-buttons button {
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  font-size: 28px;
+  font-weight: bold;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  transition: 0.3s;
+}
+
+.tasbih-buttons .reset-btn {
+  background-color: #ffcccc;
+  color: #c0392b;
+}
+
+.tasbih-buttons .reset-btn:hover {
+  background-color: #ff9999;
+}
+
+.tasbih-buttons .count-btn {
+  background-color: #ccffcc;
+  color: #2e7d32;
+}
+
+.tasbih-buttons .count-btn:hover {
+  background-color: #a5d6a7;
+}
+
+.tasbih-buttons .btn-label {
+  font-size: 14px;
+  margin-top: 4px;
+  font-weight: normal;
+}
+
+.toggle-tasbih-btn {
+  margin-top: 15px;
+  padding: 8px 14px;
+  background-color: #f0f8ff;
+  border: 1px solid #99ccff;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  color: #333;
+}
+
+.limit-toggle-btn {
+  padding: 6px 12px;
+  margin-top: 10px;
+  background-color: #e6f2ff;
+  border: 1px solid #3399ff;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #005580;
+}
+
+/* 🔘 কপি ও শেয়ার বাটনের ডিজাইন শুরু */
+
+.item-box {
+  background: #f4f8ff;
+  border-radius: 12px;
+  padding: 10px;
+  margin: 10px 0;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.copy-btn, .share-btn {
+  padding: 4px 8px;
+  font-size: 13px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background-color: #f0f0f0;
+  color: #333;
+  transition: background-color 0.2s;
+}
+
+.copy-btn:hover, .share-btn:hover {
+  background-color: #dcdcdc;
+}
+
+/* সোশ্যাল বাটনের ডিজাইন */
+.social-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+  position: relative;
+  z-index: 11;
+}
+
+.social-buttons a {
+  width: calc(50% - 5px);
+  display: flex;
+  justify-content: center;
+  position: relative;
+  z-index: 11;
+}
+
+.social-icon {
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* 🟢 শেয়ার ইমেজ (WhatsApp) */
+
+.share-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+/* 🔹 রেফারেন্স স্টাইল */
+.item-heading {
+  font-weight: bold;
+  text-align: center;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 12px 16px;
+  background-color: #feffeb;
+  margin-bottom: 8px;
+  font-size: 16px;
+  color: #020826;
+}
+.reference {
+  font-size: 12px;
+  font-style: italic;
+  text-align: right;
+  color: #555;
+  margin-top: 5px;
+}
+.text2 {
+  font-size: 15px;
+  font-style: normal;
+  text-align: left;
+  color: #555;
+  margin-top: 6px;
+  margin-bottom: 6px;
+}
+
+.bookmark-button {
+  background-color: #f9e79f;
+  color: #333;
+  font-size: 16px;
+  padding: 10px 18px;
+  margin: 5px;
+  border-radius: 12px;
+  border: none;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.bookmark-button:hover {
+  background-color: #f9e79f;
+}
+
+.random-button {
+  background-color: #d1f2eb;
+  color: #333;
+  font-size: 16px;
+  padding: 10px 18px;
+  margin: 5px;
+  border-radius: 12px;
+  border: none;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.random-button:hover {
+  background-color: #e0e0e0;
+}
+
+.reference-button {
+  align-self: center;
+  margin-top: 10px;
+  background-color: #E4E5EB;
+}
+
+.book-card .button-row {
+  display: flex;
+  gap: 6px;
+}
+
+.download-btn,
+.note-toggle-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px 4px;
+  min-height: 36px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.download-btn { background: #28a745; }
+.note-toggle-btn { background: #007bff; }
+.preview-btn { background: #87610e; }
+
+.download-note {
+  font-size: 16px;
+  color: #333;
+  background: #f9f9f9;
+  border-left: 3px solid #008080;
+  padding: 8px 10px;
+  margin-top: 8px;
+  border-radius: 6px;
+  line-height: 1;
+  display: none;
+}
+
+.center-header {
+  background-color: #F0FFFF;
+  text-align: center;
+  padding: 10px;
+  font-weight: bold;
+  font-size: 18px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.dua-heading-box {
+  font-size: 16px;
+  background-color: #f5f5f5;
+  text-align: center;
+  font-weight: bold;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  margin: 10px auto; /* ওপর-নিচে 10px, আর ডানে-বামে অটো → সেন্টারে থাকবে */
+  color: #333;
+  max-width: 80%; /* ✅ চওড়া কমানো হয়েছে */
+}
+
+.note {
+  background-color: #F0FFFF;
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 15px;
+  line-height: 1.2;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  margin: 12px 0 12px -10px;
+  width: calc(100% + 18px);
+  box-sizing: border-box; /* ✅ এই লাইন যুক্ত করায় padding & border হিসেব করে নেবে */
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  color: #333;
+}
+
+.search-box {
+  display: flex;
+  justify-content: center; /* মাঝখানে রাখতে চাইলে */
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  margin-top: 10px;
+}
+
+.search-box input {
+  flex: 1;
+  padding: 10px;
+  font-size: 16px;
+  border: 2px solid #ccc;
+  border-radius: 8px;
+}
+
+.search-box button {
+  padding: 6px 10px;
+  font-size: 18px;
+  cursor: pointer;
+  border: none;
+  background-color: #008080;
+  color: white;
+  border-radius: 6px;
+}
+
+.transliteration {
+  font-size: 16px;
+ color: #000000; 
+}
+
+.translation {
+  font-size: 14px;
+ color: #7e7e7e; 
+}
+
+.media-btn {
+  background-color: #add8e6; /* হালকা নীল */
+  color: #000;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background-color 0.3s ease;
+}
+
+.media-btn:hover {
+  background-color: #87cefa; /* hover করলে গাঢ় নীল */
+}
+
+/* audio player */
+.custom-audio-player {
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 4px;
+  background: #e6f4ff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  font-family: "Segoe UI", sans-serif;
+  max-width: 360px;
+  margin: auto;
+}
+.custom-audio-player .audio-title {
+  font-weight: bold;
+  font-size: 14px;
+  margin-bottom: 4px;
+  text-align: center;
+  color: #333;
+}
+#autoPlayBtn {
+  font-size: 14px;
+  font-weight: bold;
+}
+#autoPlayBtn.on {
+  background: lightgreen !important;
+  color: #222;
+}
+#autoPlayBtn.off {
+  background: #ccc !important;
+  color: #555;
+}
+
+.dua-audio-player {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+  background: #e6f4ff;
+  border-radius: 16px 16px 0 0;
+  padding: 10px 14px 12px;
+  max-width: 420px;
+  margin: 0 auto;
+  font-family: "Segoe UI", sans-serif;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
+}
+
+.dua-audio-player .player-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.dua-audio-player .player-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1e5631;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+
+.dua-audio-player .audio-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: #222;
+  text-align: left;
+}
+
+.dua-audio-player .progress-wrap {
+  margin-bottom: 8px;
+}
+
+.dua-audio-player .progress-wrap input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 4px;
+  background: #d9ead9;
+  outline: none;
+}
+
+.dua-audio-player .progress-wrap input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 0;
+  height: 0;
+}
+
+.dua-audio-player .time-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #777;
+  margin-top: 3px;
+}
+
+.dua-audio-player .player-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dua-audio-player .ctrl-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #1e5631;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+
+.dua-audio-player .ctrl-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dua-audio-player .play-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #1e5631;
+  color: #fff;
+}
+
+.dua-audio-player .play-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: none;
+}
+
+#duaRepeatBtn.active {
+  color: #0d3d1e;
+}
+
+#duaRepeatBtn.active {
+  color: #ffffff;
+  background: #1e5631;
+  border-radius: 50%;
+}
+
+#duaRepeatBtn.autoplay {
+  color: #ffffff;
+  background: #d9822b;
+  border-radius: 50%;
+}
+
+.dua-audio-player .ctrl-btn.disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.toast-popup {
+  position: fixed;
+  top: 30px; /* স্ক্রিনের উপরের দিকে 30px */
+  left: 50%; /* হরাইজন্টালি মাঝখানে */
+  transform: translateX(-50%); /* পুরোপুরি মাঝখানে */
+  background: rgba(0,0,0,0.85);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  opacity: 0;
+  transition: opacity 0.5s ease, top 0.5s ease;
+  z-index: 9999;
+  min-width: 250px;  /* ন্যূনতম চওড়া */
+  max-width: 400px;  /* সর্বোচ্চ চওড়া */
+  text-align: center; /* লেখা মাঝখানে */
+}
+.toast-popup.show {
+  opacity: 1;
+  top: 50px; /* slide-up effect */
+}
+
+/* book */
+
+.book-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+}
+
+.book-image {
+  width: 90%;
+  height: 180px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 8px;
+  padding: 5px;
+  border: 2px solid #eee;
+}
+
+/* Title */
+.book-title {
+  font-size: 14px;
+  margin-bottom: 8px;
+
+  display: -webkit-box;
+  -webkit-line-clamp: 2;  /* ২ লাইনে সীমাবদ্ধ */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.video-action-btn {
+  display: inline-block;
+  padding: 10px 20px;
+  margin: 8px;
+  font-size: 15px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+  transition: transform 0.1s ease, opacity 0.2s ease;
+}
+
+.video-action-btn:active {
+  transform: scale(0.96);
+  opacity: 0.85;
+}
+
+.btn-back {
+  background: #f9e79f;
+  color: #333;
+}
+
+.btn-youtube {
+  background: #ff0000;
+  color: #fff;
+}
+
+/*ব্যানার  */
+#app-banner {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background-color: rgba(0, 0, 0, 0.4);
+  z-index: 300;
+  display: none;   /* ⬅️ পরিবর্তন: flex থেকে none */
+  align-items: center;
+  justify-content: center;
+}
+
+#banner-poster {
+  background-color: #ffffff;
+  width: 90%;
+  max-width: 420px;
+  max-height: 90vh;
+  height: auto;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  overflow: hidden;
+  padding: 0;              /* padding সরিয়ে দিন */
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#banner-img {
+  width: 100%;
+  height: auto;
+  max-height: 75vh;
+  object-fit: contain;
+  display: block;
+}
+
+#banner-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 20px;
+  cursor: pointer;
+  color: #fff;             /* ইমেজের উপরে সাদা করুন */
+  line-height: 1;
+  z-index: 1;
+  text-shadow: 0 0 4px rgba(0,0,0,0.6);
+}
+
+#banner-close:hover {
+  color: #333;
+}
+
+#banner-btn {
+  display: block;
+  margin: 10px auto;
+  padding: 8px 18px;
+  background-color: #00796b;
+  color: #fff;
+  border: none;
+  border-radius: 20px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+#banner-btn:hover {
+  background-color: #005f56;
+}
+
+.tools-page {
+  padding: 20px;
+}
+.tools-title {
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 1.3rem;
+  color: #2c7a4b;
+}
+.tools-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+.tool-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #f0f8f4;
+  border: 2px solid #2c7a4b;
+  border-radius: 12px;
+  padding: 25px 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tool-card:active {
+  background: #2c7a4b;
+  color: white;
+  transform: scale(0.97);
+}
+.tool-icon {
+  font-size: 2rem;
+  margin-bottom: 8px;
+}
+.tool-name {
+  font-size: 0.9rem;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* =============================================
+   উত্তরাধিকার ক্যালকুলেটর CSS
+   ============================================= */
+
+/* সেকশন */
+.calc-section {
+  background: #f9fdf9;
+  border: 1px solid #c8e6c9;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.calc-heading {
+  font-size: 1rem;
+  color: #2c7a4b;
+  margin: 0 0 12px 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #c8e6c9;
+}
+
+/* রো */
+.calc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 10px;
+}
+
+.calc-row label {
+  font-size: 0.88rem;
+  color: #333;
+  flex: 1;
+}
+
+/* ইনপুট */
+.calc-input {
+  width: 140px;
+  padding: 7px 10px;
+  border: 1px solid #a5d6a7;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  background: white;
+  color: #222;
+  text-align: right;
+}
+
+.calc-input-sm {
+  width: 70px;
+  padding: 6px 8px;
+  border: 1px solid #a5d6a7;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  background: white;
+  color: #222;
+  text-align: center;
+}
+
+.calc-select {
+  width: 140px;
+  padding: 7px 8px;
+  border: 1px solid #a5d6a7;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-family: inherit;
+  background: white;
+  color: #222;
+}
+
+/* রেডিও */
+.radio-group {
+  display: flex;
+  gap: 16px;
+}
+
+.radio-group label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+/* নোট */
+.calc-note {
+  font-size: 0.8rem;
+  color: #777;
+  margin: 6px 0 0 0;
+  line-height: 1.4;
+}
+
+/* ===== ফলাফল ===== */
+.result-box {
+  background: #f0fff4;
+  border: 2px solid #2c7a4b;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 20px;
+}
+
+.result-title {
+  text-align: center;
+  color: #2c7a4b;
+  font-size: 1.1rem;
+  margin: 0 0 12px 0;
+}
+
+.result-summary {
+  background: #2c7a4b;
+  color: white;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  font-size: 0.95rem;
+}
+
+.result-table-wrapper {
+  overflow-x: auto;
+}
+
+.result-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.result-table th {
+  background: #2c7a4b;
+  color: white;
+  padding: 8px 6px;
+  text-align: center;
+  font-weight: bold;
+}
+
+.result-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid #c8e6c9;
+  vertical-align: middle;
+}
+
+.result-table tr:nth-child(even) {
+  background: #f1f8f2;
+}
+
+.result-table tr:hover {
+  background: #e8f5e9;
+}
+
+.fraction-cell {
+  text-align: center;
+  color: #1565c0;
+  font-size: 0.78rem;
+}
+
+.amount-cell {
+  text-align: right;
+  font-weight: bold;
+  color: #1b5e20;
+  white-space: nowrap;
+}
+
+.total-row {
+  background: #e8f5e9 !important;
+  border-top: 2px solid #2c7a4b;
+}
+
+.total-row td {
+  padding: 10px 6px;
+}
+
+/* নোট */
+.result-notes {
+  margin-top: 12px;
+  padding: 10px;
+  background: #fff8e1;
+  border-radius: 8px;
+  border: 1px solid #ffe082;
+}
+
+.result-note {
+  font-size: 0.82rem;
+  color: #555;
+  margin: 4px 0;
+  line-height: 1.5;
+}
+
+/* ডিসক্লেইমার */
+.result-disclaimer {
+  font-size: 0.78rem;
+  color: #888;
+  text-align: center;
+  margin-top: 12px;
+  padding: 8px;
+  border-top: 1px solid #c8e6c9;
+  line-height: 1.5;
+}
+
+/* Rules Page */
+.rules-header {
+  text-align: center;
+  margin-bottom: 15px;
+}
+.rules-subtitle {
+  color: #555;
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+.rules-source-box {
+  background: #e8f5e9;
+  border-left: 4px solid #2c7a4b;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  margin-bottom: 20px;
+  color: #333;
+}
+.rules-section {
+  margin-bottom: 24px;
+}
+.rules-section-title {
+  font-size: 1rem;
+  color: #2c7a4b;
+  border-bottom: 2px solid #c8e6c9;
+  padding-bottom: 6px;
+  margin-bottom: 12px;
+}
+
+/* Category Cards */
+.rules-category-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+.rules-category-card {
+  border-radius: 10px;
+  padding: 12px 8px;
+  text-align: center;
+  font-size: 0.78rem;
+}
+.ashaab { background: #e3f2fd; border: 1px solid #90caf9; }
+.asaba  { background: #e8f5e9; border: 1px solid #a5d6a7; }
+.dhawil { background: #f3e5f5; border: 1px solid #fff176; }
+.rules-category-icon { font-size: 1.3rem; margin-bottom: 5px; }
+.rules-category-title { font-weight: bold; margin-bottom: 4px; font-size: 0.8rem; }
+.rules-category-desc { color: #555; font-size: 0.73rem; }
+
+/* Table */
+.rules-table-wrapper { overflow-x: auto; }
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.rules-table thead tr {
+  background: #2c7a4b;
+  color: white;
+}
+.rules-table th, .rules-table td {
+  padding: 9px 10px;
+  border: 1px solid #ddd;
+  text-align: left;
+}
+.rules-table tbody tr:nth-child(odd) { background: #f9f9f9; }
+.fraction {
+  background: #2c7a4b;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: bold;
+  font-size: 0.8rem;
+}
+
+/* Rule Items */
+.rules-cards-list { display: flex; flex-direction: column; gap: 10px; }
+.rule-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+.rule-num {
+  min-width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: bold;
+  font-size: 0.85rem;
+}
+.rule-blue   { background: #e3f2fd; } .rule-blue   .rule-num { background: #1976d2; }
+.rule-green  { background: #e8f5e9; } .rule-green  .rule-num { background: #388e3c; }
+.rule-orange { background: #fff3e0; } .rule-orange .rule-num { background: #f57c00; }
+.rule-purple { background: #f3e5f5; } .rule-purple .rule-num { background: #7b1fa2; }
+.rule-red    { background: #fce4ec; } .rule-red    .rule-num { background: #c62828; }
+.rule-teal   { background: #e0f2f1; } .rule-teal   .rule-num { background: #00796b; }
+
+/* Reference Box */
+.rules-ref-box {
+  background: #e3f2fd;
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 0.83rem;
+  line-height: 1;
+  color: #333;
+}
+
+/* ====================
+   ফারায়েজ বিধি CSS
+====================== */
+
+.rules-subtitle {
+  text-align: center;
+  color: #666;
+  font-size: 0.85rem;
+  margin: -10px 0 18px 0;
+}
+
+/* ===== কার্ড ===== */
+.rules-card {
+  border-radius: 12px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+.rules-card-header {
+  padding: 11px 15px;
+  font-weight: bold;
+  font-size: 0.95rem;
+  color: white;
+}
+
+.rules-card-body {
+  padding: 13px 15px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #333;
+}
+
+.rules-card-body p { margin: 0 0 8px 0; }
+
+/* কার্ড রঙ */
+.rules-card-green .rules-card-header  { background: #2c7a4b; }
+.rules-card-green                      { border: 1px solid #a5d6a7; background: #f1f9f4; }
+
+.rules-card-blue .rules-card-header   { background: #1565c0; }
+.rules-card-blue                       { border: 1px solid #90caf9; background: #f0f6ff; }
+
+.rules-card-orange .rules-card-header { background: #AF5100; }
+.rules-card-orange                     { border: 1px solid #ffcc80; background: #fff8f0; }
+
+.rules-card-purple .rules-card-header { background: #6a1b9a; }
+.rules-card-purple                     { border: 1px solid #ce93d8; background: #fdf4ff; }
+
+.rules-card-red .rules-card-header    { background: #670000; }
+.rules-card-red                        { border: 1px solid #ef9a9a; background: #fff5f5; }
+
+.rules-card-gold .rules-card-header   { background: #7B6009; }
+.rules-card-gold                       { border: 1px solid #f9c74f; background: #fffdf0; }
+
+/* ===== রেফারেন্স ===== */
+.rules-ref {
+  font-size: 0.78rem;
+  color: #2c7a4b;
+  background: #e8f5e9;
+  padding: 5px 10px;
+  border-radius: 6px;
+  margin-top: 8px;
+  display: inline-block;
+}
+
+.rules-ref-small {
+  display: block;
+  font-size: 0.75rem;
+  color: #888;
+  margin-top: 4px;
+  font-style: italic;
+}
+
+/* ===== হাদিস বক্স ===== */
+.rules-hadith {
+  background: #e8f0fe;
+  border-left: 4px solid #1565c0;
+  border-radius: 0 8px 8px 0;
+  padding: 10px 12px;
+}
+
+.rules-arabic {
+  display: block;
+  font-size: 1.1rem;
+  text-align: right;
+  direction: rtl;
+  color: #1a237e;
+  font-weight: bold;
+  margin-bottom: 6px;
+  line-height: 1.8;
+}
+
+.rules-translation {
+  display: block;
+  font-size: 0.85rem;
+  color: #333;
+  font-style: italic;
+  margin-bottom: 4px;
+}
+
+/* ===== ধাপ ===== */
+.rules-steps { display: flex; flex-direction: column; gap: 8px; }
+
+.rules-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: white;
+  border-radius: 8px;
+  padding: 8px 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+.rules-step-num {
+  background: #2c7a4b;
+  color: white;
+  border-radius: 50%;
+  min-width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+/* ===== শ্রেণী ===== */
+.rules-category {
+  background: white;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+.rules-cat-title {
+  font-weight: bold;
+  font-size: 0.88rem;
+  margin-bottom: 5px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  display: inline-block;
+}
+
+.rules-cat-green  { background: #e8f5e9; color: #1b5e20; }
+.rules-cat-blue   { background: #e3f2fd; color: #0d47a1; }
+.rules-cat-orange { background: #fff3e0; color: #bf360c; }
+
+/* ===== টেবিল ===== */
+.rules-table-wrap { overflow-x: auto; }
+
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.rules-table th {
+  background: #2c7a4b;
+  color: white;
+  padding: 7px 8px;
+  text-align: center;
+}
+
+.rules-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #c8e6c9;
+  vertical-align: middle;
+}
+
+.rules-table tr:nth-child(even) { background: #f1f9f4; }
+.rules-table tr:hover { background: #e8f5e9; }
+
+.frac {
+  text-align: center;
+  font-weight: bold;
+  color: #1565c0;
+}
+
+/* ===== হাজব ===== */
+.rules-hajb-list { display: flex; flex-direction: column; gap: 7px; }
+
+.rules-hajb-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: white;
+  border-radius: 8px;
+  padding: 7px 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  flex-wrap: wrap;
+}
+
+.hajb-who {
+  background: #fff3e0;
+  color: #bf360c;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
+.hajb-arrow {
+  color: #b71c1c;
+  font-weight: bold;
+  font-size: 1rem;
+}
+
+.hajb-blocked {
+  background: #ffebee;
+  color: #b71c1c;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+}
+
+/* ===== ফর্মুলা ===== */
+.rules-formula {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.rules-formula-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  border-radius: 8px;
+  padding: 7px 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+.formula-label { font-size: 0.83rem; color: #333; }
+
+.formula-value {
+  font-size: 1rem;
+  font-weight: bold;
+  color: #1565c0;
+  background: #e3f2fd;
+  padding: 2px 12px;
+  border-radius: 10px;
+}
+
+/* ===== উদাহরণ ===== */
+.rules-example {
+  background: white;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  font-size: 0.83rem;
+}
+
+.rules-example-title {
+  font-weight: bold;
+  color: #e65100;
+  margin-bottom: 5px;
+}
+
+.rules-example p { margin: 3px 0; color: #444; }
+
+/* ===== আয়াত ===== */
+.rules-ayah {
+  background: #fffdf0;
+  border: 1px solid #f9c74f;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.rules-ayah-arabic {
+  font-size: 1.05rem;
+  text-align: right;
+  direction: rtl;
+  color: #7B6009;
+  font-weight: bold;
+  line-height: 1.9;
+  margin-bottom: 6px;
+}
+
+.rules-ayah-trans {
+  font-size: 0.83rem;
+  color: #444;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+/* ===== ওয়ারিশ বিস্তারিত ===== */
+.rules-warish-item {
+  background: white;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+.rules-warish-title {
+  font-weight: bold;
+  color: #1565c0;
+  font-size: 0.9rem;
+  margin-bottom: 5px;
+  border-bottom: 1px solid #e3f2fd;
+  padding-bottom: 4px;
+}
+
+.rules-ul {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 0.82rem;
+  color: #444;
+  line-height: 1.8;
+}
+
+/* ===== ডিসক্লেইমার ===== */
+.rules-disclaimer {
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  color: #666;
+  text-align: center;
+  margin-top: 14px;
+  line-height: 1.5;
+}
+
+
+/* Zakat */
+.zakat-section {
+  background: #f9f9f9;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 14px;
+  border: 1px solid #e0e0e0;
+}
+.zakat-section-title {
+  font-size: 0.95rem;
+  color: #2c7a4b;
+  font-weight: bold;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #c8e6c9;
+  padding-bottom: 5px;
+}
+.zakat-nisab-toggle {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.nisab-btn {
+  flex: 1;
+  padding: 9px;
+  border-radius: 8px;
+  border: 2px solid #2c7a4b;
+  background: white;
+  color: #2c7a4b;
+  font-size: 0.83rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+.nisab-active {
+  background: #2c7a4b;
+  color: white;
+}
+.zakat-input-group {
+  margin-bottom: 10px;
+}
+.zakat-input-group label {
+  display: block;
+  font-size: 0.82rem;
+  color: #444;
+  margin-bottom: 4px;
+}
+.zakat-input-group input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  box-sizing: border-box;
+  outline: none;
+}
+.zakat-input-group input:focus {
+  border-color: #2c7a4b;
+}
+.nisab-result-box {
+  background: #e8f5e9;
+  border-left: 4px solid #2c7a4b;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  margin-top: 8px;
+  color: #333;
+}
+.zakat-calc-btn {
+  width: 100%;
+  padding: 13px;
+  background: #2c7a4b;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  margin-bottom: 16px;
+}
+.zakat-result-box {
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+.zakat-yes {
+  background: #e8f5e9;
+  border: 2px solid #2c7a4b;
+}
+.zakat-no {
+  background: #fce4ec;
+  border: 2px solid #e57373;
+}
+.zakat-result-icon { font-size: 2rem; margin-bottom: 6px; }
+.zakat-result-box h3 { margin: 0 0 12px; font-size: 1.1rem; }
+.zakat-breakdown {
+  background: white;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 12px;
+  text-align: left;
+}
+.zakat-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.83rem;
+  padding: 5px 0;
+  border-bottom: 1px solid #f0f0f0;
+  color: #444;
+}
+.zakat-row-debt { color: #c62828 !important; }
+.zakat-row-total {
+  font-weight: bold;
+  color: #2c7a4b !important;
+  font-size: 0.88rem !important;
+  border-top: 2px solid #2c7a4b;
+  margin-top: 4px;
+  padding-top: 6px !important;
+}
+.zakat-final {
+  background: #2c7a4b;
+  color: white;
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 8px;
+}
+.zakat-final p { margin: 0; font-size: 0.85rem; }
+.zakat-final h2 { margin: 4px 0 0; font-size: 1.6rem; }
+
+.zakat-auto-val {
+  color: #2c7a4b;
+  font-size: 0.78rem;
+  margin-top: 3px;
+  display: block;
+}
+.zakat-hint {
+  color: #888;
+  font-size: 0.76rem;
+  margin-top: 3px;
+  display: block;
+}
+.zakat-note {
+  font-size: 0.8rem;
+  color: #666;
+  margin: -6px 0 10px;
+  font-style: italic;
+}
+.zakat-preview-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #e8f5e9;
+  border-left: 4px solid #2c7a4b;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin-top: 10px;
+}
+.zakat-livestock-box {
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 10px;
+  text-align: left;
+  font-size: 0.83rem;
+}
+.zakat-livestock-box h4 {
+  margin: 0 0 8px;
+  color: #e65100;
+  font-size: 0.88rem;
+}
+.zakat-livestock-box p { margin: 4px 0; color: #444; }
+
+.zakat-converter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  margin-bottom: 12px;
+  color: #555;
+}
+.zakat-converter-bar input {
+  padding: 4px 6px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  outline: none;
+}
+.converter-result {
+  color: #2c7a4b;
+  font-weight: bold;
+  min-width: 45px;
+}
+
+.zakat-madhhab-note {
+  background: #fff8e1;
+  border-left: 4px solid #f9a825;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  color: #555;
+  margin-top: 10px;
+  text-align: left;
+  line-height: 1.5;
+}
+
+/* Age Converter */
+.age-main-card {
+  background: linear-gradient(135deg, #2c7a4b, #4caf7d);
+  border-radius: 16px;
+  padding: 20px;
+  text-align: center;
+  color: white;
+  margin-bottom: 14px;
+}
+.age-main-icon { font-size: 2.2rem; margin-bottom: 8px; }
+.age-main-text {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.age-big {
+  font-size: 2.4rem;
+  font-weight: bold;
+  line-height: 1;
+}
+.age-label {
+  font-size: 0.85rem;
+  opacity: 0.85;
+  margin-right: 8px;
+}
+.age-stage {
+  margin-top: 8px;
+  font-size: 0.95rem;
+  background: rgba(255,255,255,0.2);
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 20px;
+}
+.age-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.age-card {
+  border-radius: 12px;
+  padding: 14px 10px;
+  text-align: center;
+}
+.age-card-blue   { background: #e3f2fd; border: 1px solid #90caf9; }
+.age-card-green  { background: #e8f5e9; border: 1px solid #a5d6a7; }
+.age-card-purple { background: #f3e5f5; border: 1px solid #ce93d8; }
+.age-card-orange { background: #fff3e0; border: 1px solid #ffcc80; }
+.age-card-icon { font-size: 1.4rem; margin-bottom: 5px; }
+.age-card-val  { font-size: 1.2rem; font-weight: bold; color: #333; }
+.age-card-label{ font-size: 0.75rem; color: #666; margin-top: 3px; }
+.age-info-box {
+  background: #f9f9f9;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+  border: 1px solid #e0e0e0;
+}
+.age-info-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  padding: 7px 0;
+  border-bottom: 1px solid #f0f0f0;
+  color: #444;
+}
+.age-info-row:last-child { border-bottom: none; }
+.age-fun-box {
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 0.83rem;
+  line-height: 1.8;
+  color: #555;
+}
+.age-fun-box h4 {
+  margin: 0 0 8px;
+  color: #e65100;
+  font-size: 0.9rem;
+}
+
+/* Date Converter */
+.dc-tab-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.dc-tab {
+  flex: 1;
+  padding: 9px 6px;
+  border-radius: 8px;
+  border: 2px solid #2c7a4b;
+  background: white;
+  color: #2c7a4b;
+  font-size: 0.78rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+.dc-tab-active {
+  background: #2c7a4b;
+  color: white;
+}
+.dc-result-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.dc-result-card {
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+}
+.dc-en { background: linear-gradient(135deg, #1565c0, #0055A5); color: white; }
+.dc-bn { background: linear-gradient(135deg, #b71c1c, #ef5350); color: white; }
+.dc-ar { background: linear-gradient(135deg, #1b5e20, #43a047); color: white; }
+.dc-result-flag  { font-size: 1.8rem; margin-bottom: 4px; }
+.dc-result-title { font-size: 0.8rem; opacity: 0.85; margin-bottom: 6px; }
+.dc-result-date  { font-size: 1.25rem; font-weight: bold; margin-bottom: 4px; }
+.dc-result-sub   { font-size: 0.75rem; opacity: 0.85; }
+
+/* আজকের তারিখ */
+.dc-today-box {
+  background: #f5f5f5;
+  border-radius: 14px;
+  padding: 14px;
+  margin-top: 16px;
+  border: 1px solid #e0e0e0;
+}
+.dc-today-title {
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: bold;
+  color: #2c7a4b;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 8px;
+}
+.dc-today-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+.dc-today-item {
+  border-radius: 10px;
+  padding: 10px 6px;
+  text-align: center;
+}
+.dc-today-en { background: #e3f2fd; border: 1px solid #90caf9; }
+.dc-today-bn { background: #fce4ec; border: 1px solid #f48fb1; }
+.dc-today-ar { background: #e8f5e9; border: 1px solid #a5d6a7; }
+.dc-today-icon  { font-size: 1.2rem; margin-bottom: 3px; }
+.dc-today-label { font-size: 0.72rem; color: #666; margin-bottom: 4px; }
+.dc-today-val   { font-size: 0.82rem; font-weight: bold; color: #333; }
+.dc-today-year  { font-size: 0.72rem; color: #888; margin-top: 2px; }
+
+.quran-sirat-row {
+  display: flex;
+  gap: 10px;
+  padding: 0 10px;
+}
+
+.quran-sirat-row .quran-button {
+  flex: 1;
+  margin: 0;
+}
+
+.quran-button {
+  position: flex;
+  background-color: #1c44e6;
+  color: #fff;
+  font-size: 16px;
+  padding: 14px 18px;
+  margin: 5px;
+  border-radius: 12px;
+  border: none;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out;
+}
+
+/* ================================
+   কুরআন শব্দাবলি — vocab.css
+   এই ফাইলটি style.css এ যোগ করুন
+   ================================ */
+
+/* মেইন কন্টেইনার */
+.vocab-wrap {
+  background: #fffde7;
+  border: 1.5px solid #222;
+  border-radius: 16px;
+  margin: 14px 0;
+  overflow: hidden;
+  font-family: 'tiro_bangla','Segoe UI', sans-serif;
+}
+
+/* টপবার (পেছনে / বন্ধ) */
+.vocab-topbar {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-bottom: 1px solid #ddd;
+  background: #fff8e1;
+}
+
+.vocab-topbar-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 15px;
+  font-weight: 700;
+  color: #222;
+  text-align: center;
+  white-space: normal;
+  width: 140px;
+  pointer-events: none;
+  line-height: 1.3;
+}
+
+.vocab-btn-back,
+.vocab-btn-close {
+  background: #f0f0ee;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 6px 13px;
+  font-size: 13px;
+  color: #333;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.vocab-btn-back:hover,
+.vocab-btn-close:hover {
+  background: #e4e4e0;
+}
+
+/* হোম স্ক্রিন — কুইক বাটন ৪টি */
+.vocab-home-body {
+  padding: 18px 14px 14px;
+  background: #fffde7;
+}
+
+.vocab-home-title {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111;
+  margin-bottom: 4px;
+}
+
+.vocab-home-subtitle {
+  text-align: center;
+  font-size: 13px;
+  color: #777;
+  margin-bottom: 6px;
+}
+
+.vocab-home-stats {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  border-radius: 20px;
+  padding: 7px 18px;
+  margin: 0 auto 18px;
+  width: fit-content;
+  font-size: 13px;
+  color: #555;
+}
+
+.vocab-home-stats span b {
+  color: #2a7a4f;
+}
+
+.vocab-quick-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.vocab-quick-btn {
+  background: #fff;
+  border: 1.5px solid #ddd;
+  border-radius: 14px;
+  padding: 16px 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.15s;
+}
+
+.vocab-quick-btn:hover { background: #f5f5f2; }
+
+.vocab-quick-btn .icon { font-size: 24px; }
+
+.vocab-quick-btn .label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #333;
+  margin-top: 6px;
+}
+
+/* নিচে ক্যাটাগরি বাটন */
+.vocab-footer {
+  padding: 12px 14px 16px;
+  text-align: center;
+  border-top: 1px solid #ffe082;
+  background: #fff8e1;
+}
+
+.vocab-cat-btn {
+  background: #222;
+  color: #fff;
+  border: none;
+  border-radius: 20px;
+  padding: 11px 32px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.3px;
+}
+
+.vocab-cat-btn:hover { background: #444; }
+
+/* ক্যাটাগরি পেজ */
+.vocab-cat-body {
+  padding: 14px;
+  background: #fffde7;
+}
+
+.vocab-cat-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #888;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin: 10px 0 8px;
+}
+
+.vocab-cat-item {
+  border: 1.5px solid #ffe082;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  background: #fff;
+}
+
+.vocab-cat-item.locked {
+  opacity: 0.45;
+  background: #f5f5f5;
+}
+
+.vocab-cat-item-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #111;
+  margin-bottom: 8px;
+}
+
+.vocab-cat-item-btns {
+  display: flex;
+  gap: 7px;
+}
+
+.vocab-cat-action {
+  flex: 1;
+  background: #f0f0ee;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 7px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #333;
+  cursor: pointer;
+  text-align: center;
+}
+
+.vocab-cat-action:hover { background: #e4e4e0; }
+
+/* শব্দ তালিকা */
+.vocab-list-body { padding: 12px 14px; background: #fffde7; }
+
+.vocab-search-wrap {
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.vocab-search-input {
+  width: 100%;
+  background: #fff;
+  border: 1.5px solid #ccc;
+  border-radius: 10px;
+  padding: 10px 36px 10px 13px;
+  font-size: 14px;
+  color: #222;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.vocab-search-input:focus { border-color: #888; }
+
+.vocab-search-clear {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: #aaa;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.vocab-filter-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+
+.vocab-chip {
+  background: #f0f0ee;
+  border: 1.5px solid #ddd;
+  border-radius: 20px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #666;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.vocab-chip.active {
+  background: #222;
+  border-color: #222;
+  color: #fff;
+}
+
+.vocab-word-row {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border: 1.5px solid #ccc;
+  border-radius: 11px;
+  padding: 11px 13px;
+  margin-bottom: 7px;
+  gap: 12px;
+  position: relative;
+}
+
+.vocab-word-id {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  font-size: 12px;
+  color: #bbb;
+  font-weight: 700;
+}
+
+.vocab-word-dot { font-size: 9px; color: #ccc; }
+.vocab-word-dot.learned { color: #2a7a4f; }
+
+.vocab-word-arabic {
+  font-size: 26px;
+  font-family: me_quran;
+  min-width: 50px;
+  text-align: right;
+  line-height: 1.3;
+  color: #111;
+}
+
+.vocab-word-info { flex: 1; }
+
+.vocab-word-bangla {
+  font-size: 15px;
+  font-family: tiro_bangla;
+  font-weight: 600;
+  color: #111;
+}
+
+.vocab-word-english {
+  font-size: 14px;
+  font-weight: 600;
+  color: #666;
+}
+
+.vocab-word-sub {
+  font-size: 13px;
+  color: #071b6e;
+  margin-top: 2px;
+}
+
+/* পেজিনেশন */
+.vocab-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding-bottom: 6px;
+}
+
+.vocab-page-btn {
+  background: #f0f0ee;
+  border: 1px solid #ccc;
+  border-radius: 9px;
+  padding: 8px 15px;
+  font-size: 13px;
+  cursor: pointer;
+  color: #333;
+}
+
+.vocab-page-btn:disabled { opacity: 0.3; cursor: default; }
+
+/* ফ্ল্যাশকার্ড */
+.vocab-fc-body { padding: 16px 14px; background: #fffde7; }
+
+.vocab-fc-progress-bar {
+  background: #e8e8e8;
+  border-radius: 4px;
+  height: 5px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.vocab-fc-progress-fill {
+  background: #222;
+  height: 5px;
+  border-radius: 4px;
+  transition: width 0.3s;
+}
+
+.vocab-fc-badge {
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.vocab-fc-badge span {
+  background: #e8f5ee;
+  border: 1px solid #2a7a4f;
+  border-radius: 20px;
+  padding: 4px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2a7a4f;
+}
+
+.vocab-fc-card {
+  background: #fff;
+  border: 2px solid #222;
+  border-radius: 20px;
+  padding: 44px 20px;
+  text-align: center;
+  cursor: pointer;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+  margin-bottom: 14px;
+}
+
+.vocab-fc-card.flipped { background: #fae8ca; }
+
+.vocab-fc-arabic {
+  font-size: 40px;
+  font-family: me_quran;
+  line-height: 1.2;
+  color: #111;
+}
+
+.vocab-fc-pro { font-size: 17px; font-family: tiro_bangla; color: #666; margin-top: 10px; }
+.vocab-fc-hint { font-size: 12px; color: #bbb; margin-top: 16px; }
+
+.vocab-fc-bangla { font-size: 24px;font-family: tiro_bangla; font-weight: 700; color: #111; }
+.vocab-fc-english { font-size: 17px; color: #666; margin-top: 6px; }
+.vocab-fc-arabic-sm { font-size: 40px; font-family: me_quran; color: #827f7f; margin-top: 10px; }
+
+.vocab-fc-actions { display: flex; gap: 10px; }
+
+.vocab-fc-nav {
+  flex: 1;
+  background: #f0f0ee;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-size: 14px;
+  color: #333;
+  font-weight: 600;
+}
+
+.vocab-fc-learned {
+  flex: 1;
+  background: #f0f0ee;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-family: 'tiro_bangla', 'me_quran';
+  font-size: 13px;
+  font-weight: 700;
+  color: #333;
+  transition: all 0.2s;
+}
+
+.vocab-fc-learned.active {
+  background: #2a7a4f;
+  border-color: #2a7a4f;
+  color: #fff;
+}
+
+/* কুইজ */
+.vocab-quiz-body { padding: 16px 14px; background: #fffde7; }
+
+.vocab-quiz-score {
+  font-size: 14px;
+  font-weight: 700;
+  color: #2a7a4f;
+}
+
+.vocab-quiz-question {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.vocab-quiz-qnum { font-size: 12px; color: #aaa; margin-bottom: 8px; }
+.vocab-quiz-arabic { font-size: 45px; font-family: me_quran; line-height: 1.2; color: #111; }
+.vocab-quiz-pro { font-size: 17px; font-family: tiro_bangla; color: #777; margin-top: 8px; }
+.vocab-quiz-label { font-size: 14px; font-family: tiro_bangla; color: #aaa; margin-top: 8px; }
+
+.vocab-quiz-opt {
+  background: #fff;
+  border: 1.5px solid #ddd;
+  border-radius: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  font-size: 15px;
+  font-family: me_quran, tiro_bangla;
+  font-weight: 200;
+  text-align: left;
+  margin-bottom: 8px;
+  width: 100%;
+  color: #111;
+  transition: all 0.2s;
+}
+
+.vocab-quiz-opt:hover { background: #f5f5f2; }
+.vocab-quiz-opt.correct { background: #e8f5ee; border-color: #2a7a4f; }
+.vocab-quiz-opt.wrong { background: #fdecea; border-color: #c0392b; }
+
+.vocab-quiz-opt-sub { color: #aaa; font-size: 12px; margin-left: 4px; }
+
+/* রেজাল্ট */
+.vocab-result-body { padding: 28px 16px; text-align: center; background: #fffde7; }
+.vocab-result-emoji { font-size: 54px; margin-bottom: 12px; }
+.vocab-result-title { font-size: 22px; font-weight: 700; color: #111; }
+
+.vocab-result-box {
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  border-radius: 16px;
+  padding: 20px;
+  margin: 16px 0;
+}
+
+.vocab-result-pct { font-size: 44px; font-weight: 700; color: #2a7a4f; }
+.vocab-result-sub { font-size: 14px; color: #888; margin-top: 4px; }
+
+.vocab-result-btns { display: flex; flex-direction: column; gap: 10px; }
+
+.vocab-result-retry {
+  background: #222;
+  border: none;
+  color: #fff;
+  border-radius: 12px;
+  padding: 14px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.vocab-result-home {
+  background: #f0f0ee;
+  border: 1px solid #ccc;
+  color: #333;
+  border-radius: 12px;
+  padding: 14px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.vocab-fc-btn-row { display:flex; gap:10px; margin-top:16px; justify-content:center; }
+.vocab-fc-meaning-btn, .vocab-fc-form-btn { 
+  width:120px; border:none; border-radius:12px; 
+  padding:10px 0; font-size:14px; cursor:pointer; text-align:center; 
+}
+.vocab-fc-meaning-btn { background:#4CAF50; color:#fff; }
+.vocab-fc-form-btn { background:#1976D2; color:#fff; }
+
+.vocab-forms-overlay { 
+  position:fixed; top:0; left:0; width:100%; height:100%; 
+  background:rgba(0,0,0,0.5); z-index:999; 
+  display:flex; align-items:center; justify-content:center; 
+}
+.vocab-forms-modal { 
+  background:#fffde7; 
+  border:2px solid #f9a825; 
+  border-radius:16px; 
+  padding:20px; 
+  width:94%; 
+  max-width:420px; 
+  max-height:80vh; 
+  overflow-y:auto; 
+}
+
+.vocab-forms-close { 
+  float:right; background:#eee; border:none; 
+  border-radius:50%; width:30px; height:30px; 
+  font-size:16px; cursor:pointer; 
+}
+
+.vocab-forms-title { font-size:15px; font-family: me_quran, tiro_bangla; font-weight:700; margin-bottom:4px; color:#111; }
+.vocab-forms-root { font-size:13px; font-family: me_quran, tiro_bangla; color:#888; margin-bottom:14px; }
+.vocab-forms-section { 
+  font-size:13px; font-weight:700; color:#1976D2; 
+  margin:10px 0 6px; border-top:2px solid #f9a825; padding-top:8px; 
+}
+
+.vocab-forms-row { 
+  display:flex; justify-content:space-between; 
+  padding:7px 0; border-bottom:1px solid #f0cc60; 
+}
+.vocab-forms-ar { font-size:20px; font-family:me_quran; color:#111; }
+.vocab-forms-bn { font-size:15px; font-family: tiro_bangla; color:#555; align-self:center; }
+.vocab-forms-close-btn { 
+  display:block; width:100%; margin-top:16px; 
+  background:#1976D2; color:#fff; border:none; 
+  border-radius:12px; padding:10px 0; font-size:14px; cursor:pointer; 
+}
+
+.vocab-fc-slider {
+  width: 100%;
+  margin: 8px 0 4px 0;
+  accent-color: #1976D2;
+  cursor: pointer;
+}
+
+.vocab-last-read {
+  background: #e8f5e9;
+  border: 1px solid #a5d6a7;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 10px 0;
+  cursor: pointer;
+  text-align: center;
+  font-size: 13px;
+  color: #333;
+}
+.vocab-last-arabic { font-size: 20px; font-family: me_quran; margin: 0 6px; color: #111; }
+.vocab-last-bangla { font-size: 15px; font-family: tiro_bangla; color: #555; }
+.vocab-last-btn { display: block; margin-top: 6px; color: #1976D2; font-weight: 600; }
+
+/* ================================================
+   sirat.css — সিরাতুন নবী ﷺ
+   Color palette: soft Islamic pastels
+   ================================================ */
+
+/* ---- CSS Variables ---- */
+:root {
+  --clr-bg:          #f5f3ee;      /* পেইজ ব্যাকগ্রাউন্ড — উষ্ণ ক্রিম */
+  --clr-header-from: #d4e8d0;      /* হেডার গ্রেডিয়েন্ট শুরু — হালকা সবুজ */
+  --clr-header-to:   #b8d4c8;      /* হেডার গ্রেডিয়েন্ট শেষ — নরম টিল */
+
+  /* টাইমলাইন কার্ড রং */
+  --era-birth:   #fef3e2;          /* জন্ম ও শৈশব — হালকা কমলা */
+  --era-makki:   #e8f4e8;          /* মক্কি জীবন — হালকা সবুজ */
+  --era-madani:  #e2eeff;          /* মাদানি জীবন — হালকা নীল */
+  --era-ghazwa:  #fde8e8;          /* গাযওয়া — হালকা গোলাপি */
+  --era-wafat:   #ede8f5;          /* ওফাত — হালকা বেগুনি */
+
+  /* বিষয়ভিত্তিক কার্ড রং */
+  --top-identity:  #fff8e1;
+  --top-family:    #fce4ec;
+  --top-akhlaq:    #e8f5e9;
+  --top-quotes:    #e3f2fd;
+  --top-mojeza:    #f3e5f5;
+  --top-hajj:      #e0f7fa;
+
+  /* অ্যাকসেন্ট */
+  --clr-accent:   #3a7d5a;         /* গভীর সবুজ */
+  --clr-text:     #2c2c2c;
+  --clr-muted:    #6b7280;
+  --clr-border:   #d6d0c4;
+
+  --radius-card:  14px;
+  --shadow-card:  0 2px 10px rgba(0,0,0,0.07);
+  --font-bn:      'Noto Sans Bengali', sans-serif;
+}
+
+/* ---- Reset ---- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--clr-bg);
+  font-family: var(--font-bn);
+  color: var(--clr-text);
+  min-height: 100vh;
+}
+
+/* ================================================
+   HEADER
+   ================================================ */
+.sirat-header {
+  position: relative;
+  background: #0927e8;
+  overflow: hidden;
+  text-align: center;
+  margin-top: 18px;
+  padding: 36px 20px 28px;
+  border-radius: 12px;
+  border: none;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out;
+}
+
+/* সূক্ষ্ম জ্যামিতিক প্যাটার্ন */
+.header-bg-pattern {
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255,255,255,0.12) 0px,
+      rgba(255,255,255,0.12) 1px,
+      transparent 1px,
+      transparent 14px
+    );
+  pointer-events: none;
+}
+
+.header-content { position: relative; z-index: 1; }
+
+/* ---- ব্যাক বাটন ---- */
+.sirat-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255,255,255,0.45);
+  border: 1px solid rgba(58,125,90,0.3);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-family: var(--font-bn);
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  margin-bottom: 14px;
+  transition: background 0.2s;
+}
+.sirat-back-btn:active { background: rgba(255,255,255,0.65); }
+
+.header-label {
+  font-size: 15px;
+  letter-spacing: 3px;
+  color: #fff;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.header-title {
+  font-size: 32px;
+  font-weight: 800;
+  color: #e8b809;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.header-sub {
+  font-size: 15px;
+  color: #fff;
+  margin-bottom: 14px;
+  font-style: italic;
+}
+
+.header-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.header-divider span:first-child,
+.header-divider span:last-child {
+  display: block;
+  width: 48px;
+  height: 1px;
+  opacity: 0.5;
+}
+.header-divider .diamond {
+  color: #e8b809;
+  font-size: 14px;
+}
+
+.header-dates {
+  font-size: 13px;
+  color: #fff;
+  font-weight: 500;
+}
+
+/* ================================================
+   TAB NAV
+   ================================================ */
+.tab-nav {
+  display: flex;
+  background: #fff;
+  border-bottom: 2px solid var(--clr-border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.tab-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 10px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-bn);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--clr-muted);
+  cursor: pointer;
+  position: relative;
+  transition: color 0.2s;
+}
+
+.tab-btn::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0; right: 0;
+  height: 3px;
+  background: var(--clr-accent);
+  border-radius: 3px 3px 0 0;
+  transform: scaleX(0);
+  transition: transform 0.25s ease;
+}
+
+.tab-btn.active { color: var(--clr-accent); }
+.tab-btn.active::after { transform: scaleX(1); }
+
+.tab-icon { font-size: 16px; }
+
+/* ================================================
+   MAIN CONTENT
+   ================================================ */
+.sirat-main {
+  padding: 20px 14px 40px;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+.tab-intro {
+  text-align: center;
+  font-size: 13px;
+  color: var(--clr-muted);
+  margin-bottom: 18px;
+  padding: 0 10px;
+}
+
+/* ================================================
+   GRID
+   ================================================ */
+.grid-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+/* ================================================
+   CATEGORY CARD
+   ================================================ */
+.cat-card {
+  border-radius: var(--radius-card);
+  padding: 20px 14px 16px;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  border: 1px solid rgba(0,0,0,0.05);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.cat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--card-accent, var(--clr-accent));
+  opacity: 0.7;
+}
+
+.cat-card:active {
+  transform: scale(0.97);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+/* কার্ড রং — টাইমলাইন */
+.card-birth   { background: var(--era-birth);  --card-accent: #e8923a; }
+.card-makki   { background: var(--era-makki);  --card-accent: #3a9a5c; }
+.card-madani  { background: var(--era-madani); --card-accent: #4a7fd4; }
+.card-ghazwa  { background: var(--era-ghazwa); --card-accent: #d44a4a; }
+.card-wafat   { background: var(--era-wafat);  --card-accent: #7a5aab; }
+
+/* কার্ড রং — বিষয়ভিত্তিক */
+.card-identity { background: var(--top-identity); --card-accent: #e8a020; }
+.card-family   { background: var(--top-family);   --card-accent: #e05080; }
+.card-akhlaq   { background: var(--top-akhlaq);   --card-accent: #3a9a5c; }
+.card-quotes   { background: var(--top-quotes);   --card-accent: #2a7acc; }
+.card-mojeza   { background: var(--top-mojeza);   --card-accent: #8a44bb; }
+.card-hajj     { background: var(--top-hajj);     --card-accent: #1a9aaa; }
+
+.card-icon {
+  font-size: 28px;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 5px;
+  line-height: 1.4;
+}
+
+.card-period {
+  font-size: 11px;
+  color: var(--clr-muted);
+  font-weight: 500;
+}
+
+.card-arrow {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--card-accent, var(--clr-accent));
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+/* ================================================
+   MODAL
+   ================================================ */
+/* মোডাল হেডার — গ্রেডিয়েন্ট ব্যাকগ্রাউন্ড */
+.modal-header {
+  background: #0e1ded;
+  border-radius: 20px 20px 0 0;
+  padding: 50px 20px 40px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  clip-path: ellipse(100% 95% at 50% 100%);
+}
+
+.modal-title {
+  color: #ffffff !important;
+}
+
+.modal-meta {
+  color: #ccd6ff !important;
+}
+
+.modal-icon {
+  color: #ffffff;
+}
+
+  pointer-events: none;
+}
+
+.modal-body-wrap {
+  padding: 16px 20px 0;
+}
+
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 100;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.modal-overlay.open {
+  display: flex;
+  animation: fadeIn 0.2s ease;
+}
+
+.modal-box {
+  background: #fff;
+  border-radius: 20px 20px 0 0;
+  padding: 28px 20px 36px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 80vh;
+  overflow-y: auto;
+  position: relative;
+  animation: slideUp 0.28s ease;
+}
+
+.modal-close {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  background: #f0ede8;
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--clr-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-back {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  background: #f0ede8;
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--clr-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-back-btn {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 13px;
+  background: #cdf7f2;
+  border: 1.5px solid #d6d0c4;
+  border-radius: 10px;
+  font-family: var(--font-bn);
+  font-size: 14px;
+  font-weight: 600;
+  color: #6b7280;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.modal-back-btn:active { background: #f5f3ee; }
+
+.modal-icon {
+  font-size: 36px;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 800;
+  text-align: center;
+  color: #1a1a1a;
+  margin-bottom: 5px;
+}
+
+.modal-meta {
+  text-align: center;
+  font-size: 15px;
+  color: var(--clr-muted);
+  margin-bottom: 14px;
+}
+
+.modal-divider {
+  height: 1px;
+  background: var(--clr-border);
+  margin-bottom: 16px;
+}
+
+.modal-body {
+  font-size: 14px;
+  color: var(--clr-text);
+  line-height: 1.8;
+}
+
+/* সাব-আইটেম (ইভেন্ট লিস্ট) */
+.event-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--clr-border);
+}
+.event-item:last-child { border-bottom: none; }
+
+.event-year {
+  min-width: 52px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--clr-accent);
+  padding-top: 2px;
+}
+
+.event-text {
+  font-size: 14px;
+  color: var(--clr-text);
+  line-height: 1.65;
+  flex: 1;
+}
+
+.event-ref {
+  font-size: 11px;
+  color: var(--clr-muted);
+  margin-top: 3px;
+}
+
+/* ================================================
+   INFO CARDS (মোডালের ভেতরে)
+   ================================================ */
+.info-card {
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  border-left: 4px solid var(--card-left, var(--clr-accent));
+  position: relative;
+}
+
+.info-card:last-child { margin-bottom: 0; }
+
+.info-card__heading {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 10px;
+}
+
+.info-card__body {
+  font-size: 14px;
+  color: #3a3a3a;
+  line-height: 1.5;
+}
+
+/* রেফারেন্স কার্ড */
+.info-card--ref .info-card__body {
+  font-size: 12.5px;
+  color: var(--clr-muted);
+  line-height: 1.2;
+}
+/* কপি বাটন */
+.copy-btn {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 13px;
+  background: #f0f7f4;
+  border: 1.5px dashed var(--clr-accent);
+  border-radius: 10px;
+  font-family: var(--font-bn);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--clr-accent);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.copy-btn:active { background: #d4ece3; }
+/* ================================================
+
+================================================
+   GHAZWA SUB-MENU
+   ================================================ */
+.submenu-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.submenu-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 18px;
+  background: #f9f7f3;
+  border: 1.5px solid var(--clr-border);
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: var(--font-bn);
+  text-align: left;
+  transition: background 0.18s, border-color 0.18s;
+  position: relative;
+}
+
+.submenu-btn::after {
+  content: '›';
+  position: absolute;
+  right: 16px;
+  font-size: 20px;
+  color: var(--clr-muted);
+}
+
+.submenu-btn:active {
+  background: #ede8e0;
+  border-color: var(--clr-accent);
+}
+
+.submenu-icon {
+  font-size: 26px;
+  min-width: 36px;
+  text-align: center;
+}
+
+.submenu-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1a1a;
+  display: block;
+}
+
+.submenu-sub {
+  font-size: 12px;
+  color: var(--clr-muted);
+  display: block;
+  margin-top: 2px;
+}
+
+/* ---- সারিয়্যা টেবিল ---- */
+.sariyya-table-wrap {
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #d6d0c4;
+}
+.sariyya-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #3a7d5a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.sariyya-header-cell {
+  padding: 8px 10px;
+  line-height: 1.6;
+}
+.sariyya-header-cell:first-child {
+  border-right: 1px solid rgba(255,255,255,0.3);
+}
+.sariyya-body {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.sariyya-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid #e5e0d8;
+}
+.sariyya-row:nth-child(odd)  { background: #ffffff; }
+.sariyya-row:nth-child(even) { background: #f5f3ee; }
+.sariyya-cell {
+  padding: 9px 10px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #2c2c2c;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+.sariyya-cell:first-child { border-right: 1px solid #e5e0d8; }
+.s-name {
+  font-weight: 700;
+  font-size: 12px;
+  color: #1a1a1a;
+  display: block;
+  margin-bottom: 4px;
+}
+.point { display: block; margin-bottom: 2px; }
+.point-label {
+  color: #3a7d5a;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+
+/* ================================================
+   ANIMATIONS
+   ================================================ */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(60px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* ================================================
+   RESPONSIVE
+   ================================================ */
+@media (max-width: 340px) {
+  .grid-container { grid-template-columns: 1fr; }
+  .cat-card { text-align: left; padding: 16px 14px; }
+}
+
+.continue-card {
+  background-color: #e8f5f3;
+  border-left: 4px solid #00796b;
+  padding: 10px 14px;
+  margin: 10px auto;
+  border-radius: 8px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.continue-card button {
+  background-color: #00796b;
+  color: #fff;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My Islam</title>
+  <link rel="stylesheet" href="style.css" />
+  
+</head>
+<body>
+<div id="app-banner">
+  <div id="banner-poster">
+    <span id="banner-close" onclick="closeBanner()">&#10005;</span>
+    <img src="banner.jpg" id="banner-img" alt="My Islam Banner">
+      <button id="banner-btn" onclick="closeBanner()">শুরু করুন &rarr;</button>
+    </div>
+  </div>
+</div>
+  <!-- Overlay -->
+  <div id="overlay"></div>
+
+  <!-- Sidebar -->
+<div class="sidebar">
+  <img src="towhid.jpg" alt="towhid" class="towhid-img" />
+
+  <div class="menu-item" onclick="loadSection('amol')">1. ফজিলত ও আমল</div>
+  <div class="menu-item" onclick="loadSection('category')">2. বিষয় ভিত্তিক দোয়া</div>
+  <div class="menu-item" onclick="loadRuqyahMenu()">3. রুকিয়াহ</div>
+  <div class="menu-item" onclick="loadAyahTopics()">4. বিষয় ভিত্তিক আয়াত</div>
+  <div class="menu-item" onclick="loadHadithTopics()">5. বিষয় ভিত্তিক হাদিস</div>
+  <div class="menu-item" onclick="loadAqeedahTopics()">6. আকীদা-দাওয়াহ-ইতিহাস </div>
+  <div class="menu-item" onclick="loadMediaMenu()">7. অডিও ভিডিও</div>
+  <div class="menu-item" onclick="loadBookTopics()">8. বই ডাউনলোড</div>
+  <div class="menu-item" onclick="loadToolsPage()">9. টুলস</div>
+  
+  <!-- নতুন যোগকৃত সোশ্যাল বাটন -->
+<div class="social-buttons">
+  <a href="https://www.facebook.com/share/15VaXTbbss/" target="_blank">
+    <img src="facebook.png" alt="Facebook" class="social-icon">
+  </a>
+  <a href="https://sirdap.wordpress.com/" target="_blank">
+    <img src="website.png" alt="Website" class="social-icon">
+  </a>
+  <a href="https://muslimbangla.com/quran/" target="_blank">
+    <img src="quran.png" alt="Quran" class="social-icon">
+  </a>
+  <a href="https://ihadis.com/hadith-books/" target="_blank">
+  <img src="hadith.png" alt="Hadith" class="social-icon">
+</a>
+</div>
+
+   <!-- 🎯 রেনডম বাটন এবং 📚 রেফারেন্স বাটন (সাইডবারে) -->
+<div style="display: flex; flex-direction: column; align-items: center; margin-top: 20px;">
+  <button class="random-button" onclick="closeSidebar(); showRandomDuaList();">🎯 রেনডম দোয়া</button>
+  <button class="random-button reference-button" onclick="closeSidebar(); showReferenceBox();" style="margin-top: 10px;">📚 রেফারেন্স</button>
+</div>
+</div>
+   
+  <!-- Header -->
+  <div class="header">
+    <button class="menu-toggle" id="menu-toggle">☰</button>
+    <h2>মেনু</h2>
+  </div>
+
+  <!-- Main Content -->
+  <div class="content">
+  <!-- Search Box -->
+<div class="search-box">
+  <input
+    type="text"
+    id="searchInput"
+    placeholder="🔍 খুঁজুন ..."
+  />
+  <button onclick="handleSearchClick()">🔍</button>
+</div>
+    <!-- Time Box -->
+    <div class="content-box">
+      <div id="clock" class="clock"></div>
+      <div class="date">
+  <div id="date-en"></div>
+
+  <div id="date-bn" onclick="toggleBanglaAdjust()" style="cursor: pointer;"></div>
+  <div id="bangla-adjust" style="display: none; margin-top: 5px;">
+    <button onclick="adjustBangla(-1)">-1 দিন</button>
+    <button onclick="resetBangla()">↺ রিসেট</button>
+    <button onclick="adjustBangla(1)">+1 দিন</button>
+  </div>
+
+  <div id="date-ar" onclick="toggleHijriAdjust()" style="cursor: pointer;"></div>
+  <div id="hijri-adjust" style="display: none; margin-top: 5px;">
+    <button onclick="adjustHijri(-1)">-1 দিন</button>
+    <button onclick="resetHijri()">↺ রিসেট</button>
+    <button onclick="adjustHijri(1)">+1 দিন</button>
+  </div>
+<div id="ayyam-bar" class="ayyam-bar" onclick="openAyyamCalendar()"></div>
+</div>
+
+    </div>
+
+    <!-- Random Buttons in Grid -->
+    <div class="button-grid">
+      <button onclick="showRandomAyah()">📖 আজকের আয়াত 🔁</button>
+      <button onclick="showRandomHadith()">📚 আজকের হাদীস 🔁</button>
+      <button onclick="showRandomDua()">🤲 আজকের দোয়া 🔁</button>
+      <button onclick="showRandomZikir()">📿 আজকের যিকর 🔁</button>
+      <button onclick="loadQiblaCompass()">🧭 কিবলা কম্পাস</button>
+      <button onclick="loadPrayerTimes()">🕌 নামাজের সময়সূচী</button>      
+      <button class="wide-btn" onclick="openNearbyMosque()">📍 কাছের মসজিদ</button>
+    </div>
+
+<!-- 🔸 Quran + Sirat Button Row -->
+<div class="quran-sirat-row">
+  <button class="quran-button" onclick="loadVocabSection()">📖 <br>কুরআন এর <br>শব্দ শিখি </button>
+  <button class="quran-button" onclick="loadSiratSection()">🌟 <br>সিরাত এ <br>মুহাম্মদ ﷺ </button>
+</div>
+
+
+    <!-- 🔸 Bookmark Button Row -->
+<div style="display: flex; justify-content: center; margin-top: 15px;">
+  <button class="bookmark-button" onclick="showBookmarks()">📑 বুকমার্ক</button>
+</div>
+
+    <!-- Display Area -->
+    <div id="random-display"></div>
+
+   <!-- Info & Footer -->   
+      <button onclick="toggleInfo()">ℹ️ Info</button>
+</p>
+<div id="info-box" style="display:none;">
+   Developed by<br>
+  <strong>Md. Mostafizur Rahman</strong><br>
+  🔷 উদ্দেশ্য - শুধুমাত্র মহান আল্লাহর সন্তুষ্টি।<br>
+  🔷 উৎসর্গ - পরিবার, শুভাকাঙ্ক্ষী ও সকল দ্বীনি ভাই-বোনদের জন্য।<br>
+  ©sirdap
+</div>
+
+    <!-- Section Loader -->
+    <div id="content-section"></div>
+  </div>
+
+  <!-- Scripts -->    
+  <script src="praytimes.js"></script>
+  <script src="amol/amol-data.js"></script>
+  <script src="doa/doa-data.js"></script>
+  <script src="ruqyah/ruqyah-data.js"></script>  
+  <script src="ayah/ayah-data.js"></script>
+  <script src="hadis/hadis-data.js"></script>
+  <script src="aqeeda/aqeeda-data.js"></script>
+  <script src="audio/audio-data.js"></script>  
+  <script src="books/books-data.js"></script>
+  <script src="quran/vocab-data.js"></script>  
+  <script src="grammar.js"></script> 
+  <script src="sirat/sirat-data.js"></script> 
+  <script src="script.js"></script>
+</body>
+</html>

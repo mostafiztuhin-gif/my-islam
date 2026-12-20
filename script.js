@@ -3916,31 +3916,6 @@ function englishToBanglaNumber(input) {
     return input.toString().split('').map(d => banglaDigits[d] || d).join('');
   }
 
-function checkAndShowBanner() {
-  const SHOW_AFTER = 4;
-
-  const isFirstLaunch = localStorage.getItem('appLaunchCount') === null;
-
-  let count = parseInt(localStorage.getItem('appLaunchCount') || '0', 10);
-  count += 1;
-
-  if (isFirstLaunch || count >= SHOW_AFTER) {   // ⬅️ isFirstLaunch যোগ করা হলো
-    document.getElementById('app-banner').style.display = 'flex';
-    count = 0;
-  }
-
-  localStorage.setItem('appLaunchCount', count);
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-  checkAndShowBanner();
-});
-
-function closeBanner() {
-  document.getElementById('app-banner').style.display = 'none';
-}
-
-
 function showReferenceBox() {
   const contentBox = document.getElementById("content-section");
 

@@ -190,13 +190,71 @@ body.sidebar-open #overlay {
 /* Info Box */
 #info-box {
   display: none;
+  position: relative;
   background-color: #f1f1f1;
-  padding: 12px;
-  border-radius: 8px;
+  padding: 20px 16px 14px;
+  border-radius: 10px;
   margin-top: 10px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
   font-size: 14px;
   text-align: center;
+  line-height: 1.6;
+}
+
+#info-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background-color: rgba(0, 128, 128, 0.12);
+  color: #006666;
+  font-size: 15px;
+  font-weight: bold;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+#info-close:hover {
+  background-color: #008080;
+  color: #ffffff;
+}
+
+.info-install-guide {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background-color: #e6f4f3;
+  border-left: 3px solid #008080;
+  border-radius: 6px;
+  text-align: left;
+  color: #1f2933;
+}
+
+.info-install-title {
+  font-weight: bold;
+  color: #006666;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.info-install-steps {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.info-install-note {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: #3d5a58;
+  line-height: 1.5;
 }
 
 /* Sub-category box */
@@ -980,75 +1038,6 @@ li {
 .btn-youtube {
   background: #ff0000;
   color: #fff;
-}
-
-/*ব্যানার  */
-#app-banner {
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-  background-color: rgba(0, 0, 0, 0.4);
-  z-index: 300;
-  display: none;   /* ⬅️ পরিবর্তন: flex থেকে none */
-  align-items: center;
-  justify-content: center;
-}
-
-#banner-poster {
-  background-color: #ffffff;
-  width: 90%;
-  max-width: 420px;
-  max-height: 90vh;
-  height: auto;
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
-  overflow: hidden;
-  padding: 0;              /* padding সরিয়ে দিন */
-  position: relative;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-#banner-img {
-  width: 100%;
-  height: auto;
-  max-height: 75vh;
-  object-fit: contain;
-  display: block;
-}
-
-#banner-close {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  font-size: 20px;
-  cursor: pointer;
-  color: #fff;             /* ইমেজের উপরে সাদা করুন */
-  line-height: 1;
-  z-index: 1;
-  text-shadow: 0 0 4px rgba(0,0,0,0.6);
-}
-
-#banner-close:hover {
-  color: #333;
-}
-
-#banner-btn {
-  display: block;
-  margin: 10px auto;
-  padding: 8px 18px;
-  background-color: #00796b;
-  color: #fff;
-  border: none;
-  border-radius: 20px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-#banner-btn:hover {
-  background-color: #005f56;
 }
 
 .tools-page {

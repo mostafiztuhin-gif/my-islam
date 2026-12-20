@@ -15,14 +15,6 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-<div id="app-banner">
-  <div id="banner-poster">
-    <span id="banner-close" onclick="closeBanner()">&#10005;</span>
-    <img src="banner.jpg" id="banner-img" alt="My Islam Banner">
-      <button id="banner-btn" onclick="closeBanner()">শুরু করুন &rarr;</button>
-    </div>
-  </div>
-</div>
   <!-- Overlay -->
   <div id="overlay"></div>
 
@@ -134,11 +126,23 @@
       <button onclick="toggleInfo()">ℹ️ Info</button>
 </p>
 <div id="info-box" style="display:none;">
+  <button type="button" id="info-close" onclick="toggleInfo()" aria-label="বন্ধ করুন">✕</button>
    Developed by<br>
   <strong>Dr. Md. Mostafizur Rahman</strong><br>
   🔷 উদ্দেশ্য - শুধুমাত্র মহান আল্লাহর সন্তুষ্টি।<br>
   🔷 উৎসর্গ - পরিবার, শুভাকাঙ্ক্ষী ও সকল দ্বীনি ভাই-বোনদের জন্য।<br>
   ©sirdap
+  <div class="info-install-guide">
+    <div class="info-install-title">📲 ফোনে অ্যাপসটি ইনস্টল করার নিয়ম (অফলাইন ও অনলাইন):</div>
+    <p class="info-install-steps">
+      ১. লিংকটি Google Chrome ব্রাউজারে ওপেন করুন।<br>
+      ২. ব্রাউজারের উপরে ডানপাশে থ্রি-ডট (⋮) মেনুতে ট্যাপ করুন।<br>
+      ৩. "Install app" (অথবা "Add to Home screen") অপশনে ক্লিক করে ইনস্টল করুন।
+    </p>
+    <p class="info-install-note">
+      (বিঃদ্রঃ একবার ইনস্টল করলে ইন্টারনেট ছাড়াও অফলাইন ও অনলাইন—উভয়ভাবেই ব্যবহার করতে পারবেন।)
+    </p>
+  </div>
 </div>
 
     <!-- Section Loader -->

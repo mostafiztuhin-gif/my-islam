@@ -224,6 +224,12 @@ body.sidebar-open #overlay {
   font-weight: bold;
 }
 
+#ayyam-bar.ayyam-bar {
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 /* Front-page bottom-left INFO Button Row */
 .info-btn-row {
   display: flex;

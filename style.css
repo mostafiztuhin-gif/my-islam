@@ -8,7 +8,36 @@ body {
   padding: 0;
   background-color: #f9f9f9;
   color: #222;
-  line-height: 1.2;
+  font-size: 16px;
+  line-height: 1.65;
+  padding-top: 54px;
+}
+
+/* Fixed Top App Bar (Material Design) */
+.top-app-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 54px;
+  background-color: #283593;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 18px;
+  box-sizing: border-box;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  z-index: 1000;
+}
+
+.top-app-bar-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: #ffffff;
+  line-height: 1;
 }
 
 button, input, select, textarea {
@@ -71,24 +100,25 @@ button, input, select, textarea {
   margin-right: 10px;
 }
 .header h2 {
-  font-size: 17px;
+  font-size: 19px;
+  font-weight: 700;
   margin: 0;
 }
 
 /* Overlay & Sidebar */
 #overlay {
   position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
+  top: 54px; left: 0;
+  width: 100%; height: calc(100% - 54px);
   background-color: rgba(0, 0, 0, 0.3);
   display: none;
   z-index: 99;
 }
 .sidebar {
   position: fixed;
-  top: 0; left: -260px;
+  top: 54px; left: -260px;
   width: 260px;
-  height: 100%;
+  height: calc(100% - 54px);
   background-color: #fff;
   box-shadow: 2px 0 6px rgba(0, 0, 0, 0.3);
   padding: 20px 15px;
@@ -118,9 +148,11 @@ body.sidebar-open #overlay {
 
 .menu-item {
   background-color: #f2f2f2;
-  padding: 10px;
+  padding: 11px 12px;
   border-radius: 10px;
   margin-bottom: 10px;
+  font-size: 16.5px;
+  line-height: 1.5;
   cursor: pointer;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
 }
@@ -272,7 +304,7 @@ body.sidebar-open #overlay {
   inset: 0;
   align-items: flex-start;
   justify-content: center;
-  padding: 25px 12px 16px;
+  padding: 70px 12px 16px;
   box-sizing: border-box;
   background-color: rgba(0, 0, 0, 0.45);
   z-index: 140;
@@ -285,8 +317,8 @@ body.sidebar-open #overlay {
   z-index: 150;
   width: 96%;
   max-width: 440px;
-  max-height: calc(100vh - 92px);
-  max-height: calc(100dvh - 92px);
+  max-height: calc(100vh - 137px);
+  max-height: calc(100dvh - 137px);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   box-sizing: border-box;
@@ -294,9 +326,9 @@ body.sidebar-open #overlay {
   padding: 44px 14px 14px;
   border-radius: 14px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
-  font-size: 14px;
+  font-size: 15.5px;
   text-align: center;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .info-modal-footer {
@@ -375,49 +407,50 @@ body.sidebar-open #overlay {
   font-weight: bold;
   color: #006666;
   margin-bottom: 6px;
-  font-size: 14px;
+  font-size: 17px;
+  line-height: 1.45;
 }
 
 .info-install-steps {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 15.5px;
   line-height: 1.7;
 }
 
 .info-install-note {
   margin: 6px 0 0;
-  font-size: 12.5px;
+  font-size: 14px;
   color: #3d5a58;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .info-feature-text {
   margin: 0 0 8px;
-  font-size: 13.5px;
+  font-size: 15.5px;
   line-height: 1.65;
 }
 
 .info-feature-subtitle {
   font-weight: bold;
   color: #006666;
-  font-size: 13.5px;
+  font-size: 16px;
   margin: 8px 0 4px;
 }
 
 .info-feature-list {
   margin: 0 0 6px;
   padding-left: 18px;
-  font-size: 13.5px;
+  font-size: 15.5px;
   line-height: 1.65;
 }
 
 .info-feature-list li {
-  margin-bottom: 3px;
+  margin-bottom: 4px;
 }
 
 .info-feature-footer {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: 14.5px;
   line-height: 1.6;
   color: #2c4a48;
 }
@@ -425,9 +458,11 @@ body.sidebar-open #overlay {
 /* Sub-category box */
 .sub-box {
   background-color: #fffde7;
-  padding: 10px;
+  padding: 12px;
   border-radius: 10px;
-  margin: 6px 0;
+  margin: 7px 0;
+  font-size: 16.5px;
+  line-height: 1.55;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   cursor: pointer;
 }
@@ -538,7 +573,7 @@ li {
 /* স্টিকি হেডার */
 .sticky-header {
   position: sticky;
-  top: 5px;
+  top: 59px;
   background-color: #F0FFFF;
   z-index: 10;
   padding: 6px 10px;
@@ -550,7 +585,7 @@ li {
 /* স্টিকি সাবহেডার (যেখানে বাটন থাকবে) */
 .sticky-subheader {
   position: sticky;
-  top: 95px; /* .sticky-header এর নিচে বসাতে এটি ব্যবহার করছি */
+  top: 149px; /* .sticky-header এর নিচে বসাতে এটি ব্যবহার করছি */
   background-color: #F0FFFF;
   z-index: 9;
   padding: 6px 10px;
@@ -562,7 +597,8 @@ li {
 .menu-title {
   text-align: center;
   font-weight: bold;
-  font-size: 17px;
+  font-size: 21px;
+  line-height: 1.4;
   color: #333;
   margin-bottom: 2px;
 }
@@ -570,7 +606,8 @@ li {
 .submenu-title {
   text-align: center;
   font-weight: bold;
-  font-size: 15px;
+  font-size: 18px;
+  line-height: 1.4;
   color: #555;
   margin-bottom: 4px;
 }
@@ -578,7 +615,8 @@ li {
 .subsubmenu-title {
   text-align: center;
   font-weight: bold;
-  font-size: 13px;
+  font-size: 16px;
+  line-height: 1.4;
   color: #666;
 }
 
@@ -771,24 +809,27 @@ li {
   border-radius: 8px;
   padding: 12px 16px;
   background-color: #feffeb;
-  margin-bottom: 8px;
-  font-size: 16px;
+  margin-bottom: 10px;
+  font-size: 20px;
+  line-height: 1.45;
   color: #020826;
 }
 .reference {
-  font-size: 12px;
+  font-size: 14px;
   font-style: italic;
   text-align: right;
   color: #555;
-  margin-top: 5px;
+  line-height: 1.55;
+  margin-top: 8px;
 }
 .text2 {
-  font-size: 15px;
+  font-size: 16.5px;
   font-style: normal;
   text-align: left;
-  color: #555;
-  margin-top: 6px;
-  margin-bottom: 6px;
+  color: #444;
+  line-height: 1.65;
+  margin-top: 8px;
+  margin-bottom: 8px;
 }
 
 .bookmark-button {
@@ -877,31 +918,33 @@ li {
   text-align: center;
   padding: 10px;
   font-weight: bold;
-  font-size: 18px;
+  font-size: 21px;
+  line-height: 1.4;
   border: 1px solid #ccc;
   border-radius: 8px;
   margin-bottom: 10px;
 }
 
 .dua-heading-box {
-  font-size: 16px;
+  font-size: 18px;
+  line-height: 1.45;
   background-color: #f5f5f5;
   text-align: center;
   font-weight: bold;
-  padding: 6px 10px;
+  padding: 8px 12px;
   border-radius: 6px;
   border: 1px solid #ccc;
   margin: 10px auto; /* ওপর-নিচে 10px, আর ডানে-বামে অটো → সেন্টারে থাকবে */
   color: #333;
-  max-width: 80%; /* ✅ চওড়া কমানো হয়েছে */
+  max-width: 85%; /* ✅ চওড়া কমানো হয়েছে */
 }
 
 .note {
   background-color: #F0FFFF;
   text-align: left;
   padding: 12px 16px;
-  font-size: 15px;
-  line-height: 1.2;
+  font-size: 16px;
+  line-height: 1.6;
   border: 1px solid #ccc;
   border-radius: 8px;
   margin: 12px 0 12px -10px;
@@ -939,13 +982,15 @@ li {
 }
 
 .transliteration {
-  font-size: 16px;
- color: #000000; 
+  font-size: 17px;
+  line-height: 1.65;
+  color: #000000;
 }
 
 .translation {
-  font-size: 14px;
- color: #7e7e7e; 
+  font-size: 16.5px;
+  line-height: 1.65;
+  color: #4f4f4f;
 }
 
 .media-btn {
@@ -1644,18 +1689,19 @@ li {
 
 .rules-arabic {
   display: block;
-  font-size: 1.1rem;
+  font-size: 23px;
   text-align: right;
   direction: rtl;
   color: #1a237e;
   font-weight: bold;
   margin-bottom: 6px;
-  line-height: 1.8;
+  line-height: 1.85;
 }
 
 .rules-translation {
   display: block;
-  font-size: 0.85rem;
+  font-size: 16px;
+  line-height: 1.65;
   color: #333;
   font-style: italic;
   margin-bottom: 4px;
@@ -1834,7 +1880,7 @@ li {
 }
 
 .rules-ayah-arabic {
-  font-size: 1.05rem;
+  font-size: 23px;
   text-align: right;
   direction: rtl;
   color: #7B6009;
@@ -1844,10 +1890,10 @@ li {
 }
 
 .rules-ayah-trans {
-  font-size: 0.83rem;
+  font-size: 16px;
   color: #444;
   font-style: italic;
-  line-height: 1.4;
+  line-height: 1.65;
 }
 
 /* ===== ওয়ারিশ বিস্তারিত ===== */
@@ -3289,7 +3335,7 @@ body {
 }
 
 .modal-title {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 800;
   text-align: center;
   color: #1a1a1a;
@@ -3298,7 +3344,7 @@ body {
 
 .modal-meta {
   text-align: center;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--clr-muted);
   margin-bottom: 14px;
 }
@@ -3310,9 +3356,9 @@ body {
 }
 
 .modal-body {
-  font-size: 14px;
+  font-size: 16.5px;
   color: var(--clr-text);
-  line-height: 1.8;
+  line-height: 1.7;
 }
 
 /* সাব-আইটেম (ইভেন্ট লিস্ট) */
@@ -3326,23 +3372,23 @@ body {
 
 .event-year {
   min-width: 52px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--clr-accent);
   padding-top: 2px;
 }
 
 .event-text {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--clr-text);
   line-height: 1.65;
   flex: 1;
 }
 
 .event-ref {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--clr-muted);
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 /* ================================================
@@ -3360,23 +3406,24 @@ body {
 .info-card:last-child { margin-bottom: 0; }
 
 .info-card__heading {
-  font-size: 16px;
+  font-size: 19px;
   font-weight: 700;
   color: #1a1a1a;
+  line-height: 1.45;
   margin-bottom: 10px;
 }
 
 .info-card__body {
-  font-size: 14px;
+  font-size: 16.5px;
   color: #3a3a3a;
-  line-height: 1.5;
+  line-height: 1.65;
 }
 
 /* রেফারেন্স কার্ড */
 .info-card--ref .info-card__body {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--clr-muted);
-  line-height: 1.2;
+  line-height: 1.55;
 }
 /* কপি বাটন */
 .copy-btn {

@@ -29,7 +29,7 @@
   <div class="menu-item" onclick="loadHadithTopics()">5. বিষয় ভিত্তিক হাদিস</div>
   <div class="menu-item" onclick="loadAqeedahTopics()">6. আকীদা-দাওয়াহ-ইতিহাস </div>
   <div class="menu-item" onclick="loadMediaMenu()">7. অডিও ভিডিও</div>
-  <div class="menu-item" onclick="loadBookTopics()">8. বই ডাউনলোড</div>
+  <div class="menu-item" onclick="loadBookTopics()">8. লাইব্রেরি</div>
   <div class="menu-item" onclick="loadToolsPage()">9. টুলস</div>
   
   <!-- নতুন যোগকৃত সোশ্যাল বাটন -->
@@ -122,26 +122,61 @@
     <!-- Display Area -->
     <div id="random-display"></div>
 
-   <!-- Info & Footer -->   
-      <button onclick="toggleInfo()">ℹ️ Info</button>
-</p>
-<div id="info-box" style="display:none;">
-  <button type="button" id="info-close" onclick="toggleInfo()" aria-label="বন্ধ করুন">✕</button>
-   Developed by<br>
-  <strong>Dr. Md. Mostafizur Rahman</strong><br>
-  🔷 উদ্দেশ্য - শুধুমাত্র মহান আল্লাহর সন্তুষ্টি।<br>
-  🔷 উৎসর্গ - পরিবার, শুভাকাঙ্ক্ষী ও সকল দ্বীনি ভাই-বোনদের জন্য।<br>
-  ©sirdap
-  <div class="info-install-guide">
-    <div class="info-install-title">📲 ফোনে অ্যাপসটি ইনস্টল করার নিয়ম (অফলাইন ও অনলাইন):</div>
-    <p class="info-install-steps">
-      ১. লিংকটি Google Chrome ব্রাউজারে ওপেন করুন।<br>
-      ২. ব্রাউজারের উপরে ডানপাশে থ্রি-ডট (⋮) মেনুতে ট্যাপ করুন।<br>
-      ৩. "Install app" (অথবা "Add to Home screen") অপশনে ক্লিক করে ইনস্টল করুন।
-    </p>
-    <p class="info-install-note">
-      (বিঃদ্রঃ একবার ইনস্টল করলে ইন্টারনেট ছাড়াও অফলাইন ও অনলাইন—উভয়ভাবেই ব্যবহার করতে পারবেন।)
-    </p>
+   <!-- Info & Footer -->
+<div id="info-btn-row" class="info-btn-row">
+  <button type="button" id="info-toggle-btn" class="info-3d-btn" onclick="toggleInfo()" aria-label="INFO">INFO</button>
+</div>
+<div id="info-backdrop" onclick="if (event.target === this) toggleInfo()" style="display:none;">
+  <div id="info-box" style="display:none;">
+    <button type="button" id="info-close" onclick="toggleInfo()" aria-label="বন্ধ করুন">✕</button>
+
+    <div class="info-card info-dev-card">
+      Developed by<br>
+      <strong>Dr. Md. Mostafizur Rahman</strong><br>
+      🔷 উদ্দেশ্য - শুধুমাত্র মহান আল্লাহর সন্তুষ্টি।<br>
+      🔷 উৎসর্গ - পরিবার, শুভাকাঙ্ক্ষী ও সকল দ্বীনি ভাই-বোনদের জন্য।<br>
+      ©sirdap
+    </div>
+
+    <div class="info-card info-install-guide">
+      <div class="info-install-title">📲 ফোনে অ্যাপসটি ইনস্টল করার নিয়ম (অফলাইন ও অনলাইন):</div>
+      <p class="info-install-steps">
+        ১. লিংকটি Google Chrome ব্রাউজারে ওপেন করুন।<br>
+        ২. ব্রাউজারের উপরে ডানপাশে থ্রি-ডট (⋮) মেনুতে ট্যাপ করুন।<br>
+        ৩. "Install app" (অথবা "Add to Home screen") অপশনে ক্লিক করে ইনস্টল করুন।
+      </p>
+      <p class="info-install-note">
+        (বিঃদ্রঃ একবার ইনস্টল করলে ইন্টারনেট ছাড়াও অফলাইন ও অনলাইন—উভয়ভাবেই ব্যবহার করতে পারবেন।)
+      </p>
+    </div>
+
+    <div class="info-card info-features-card">
+      <div class="info-install-title">🕌 এই অ্যাপসে যা যা থাকছে:</div>
+      <p class="info-feature-text">
+        আসসালামু আলাইকুম<br>
+        এটি একটি মিশ্র জ্ঞানভিত্তিক ইসলামিক অ্যাপস।
+      </p>
+      <div class="info-feature-subtitle">ফ্রন্ট পেজে পাবেন:</div>
+      <ul class="info-feature-list">
+        <li>আজকের আয়াত, হাদিস, দোয়া ও জিকির যা প্রতি ক্লিকে পরিবর্তনশীল।</li>
+        <li>সলাতের সময়সূচী, কিবলা কম্পাস, কোরআন শব্দাবলি, ও রাসুলুল্লাহ ﷺ এর সীরাত।</li>
+      </ul>
+      <div class="info-feature-subtitle">মেনুতে পাবেন:</div>
+      <ul class="info-feature-list">
+        <li>বিষয়ভিত্তিক দোয়া ও ফজিলতপূর্ণ আমল</li>
+        <li>রুকিয়াহ</li>
+        <li>আয়াত, হাদিস ও ইসলামের মৌলিক বিষয় সমূহ</li>
+        <li>অডিও, ভিডিও এবং লাইব্রেরি সেকশন</li>
+        <li>উত্তরাধিকার ও যাকাত ক্যালকুলেটর সহ আরও অনেক কিছু।</li>
+      </ul>
+      <p class="info-feature-footer">
+        বিভিন্ন কনটেন্ট কপি, শেয়ার ও বুকমার্ক 📌 করা যাবে। দোয়াকে আজকের দোয়ায় যুক্ত করতে 🎯 ক্লিক করুন।
+      </p>
+    </div>
+
+    <div class="info-modal-footer">
+      <button type="button" class="info-bottom-close" onclick="toggleInfo()">বন্ধ করুন</button>
+    </div>
   </div>
 </div>
 

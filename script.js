@@ -420,14 +420,37 @@ function closeSidebar() {
 
 function toggleInfo() {
   const info = document.getElementById("info-box");
+  const backdrop = document.getElementById("info-backdrop");
+  const infoRow = document.getElementById("info-btn-row");
+  const toggleBtn = document.getElementById("info-toggle-btn");
+  if (!info) return;
 
-  if (info.style.display === "block") {
-    info.style.display = "none"; // লুকাবে
+  const isOpen = info.style.display === "block";
+
+  if (isOpen) {
+    info.style.display = "none";
+    if (backdrop) backdrop.style.display = "none";
+    if (infoRow) infoRow.classList.remove("info-open");
+    if (toggleBtn) toggleBtn.setAttribute("aria-expanded", "false");
   } else {
-    info.style.display = "block"; // দেখাবে
-    info.scrollIntoView({ behavior: "smooth" }); // অটো স্ক্রল
+    info.style.display = "block";
+    info.scrollTop = 0;
+    if (backdrop) backdrop.style.display = "flex";
+    if (infoRow) infoRow.classList.add("info-open");
+    if (toggleBtn) toggleBtn.setAttribute("aria-expanded", "true");
   }
 }
+
+document.addEventListener("DOMContentLoaded", function () {
+  const section = document.getElementById("content-section");
+  const infoRow = document.getElementById("info-btn-row");
+  if (!section || !infoRow) return;
+  const syncInfoVisibility = () => {
+    infoRow.style.display = section.innerHTML.trim() === "" ? "" : "none";
+  };
+  syncInfoVisibility();
+  new MutationObserver(syncInfoVisibility).observe(section, { childList: true });
+});
 
 // র‍্যান্ডম কনটেন্ট
 const zikirs = [

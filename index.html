@@ -133,6 +133,13 @@
 </div>
 <div id="info-backdrop" onclick="if (event.target === this) toggleInfo()" style="display:none;">
   <div id="info-box" style="display:none;">
+    <button type="button" id="info-update-btn" class="info-update-btn" onclick="checkForAppUpdate(this)" aria-label="আপডেট চেক করুন">
+      <svg class="info-update-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+        <polyline points="21 3 21 9 15 9" />
+      </svg>
+      <span>আপডেট চেক করুন</span>
+    </button>
     <button type="button" id="info-close" onclick="toggleInfo()" aria-label="বন্ধ করুন">✕</button>
 
     <div class="info-card info-dev-card">

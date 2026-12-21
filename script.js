@@ -441,6 +441,57 @@ function toggleInfo() {
   }
 }
 
+function showUpdateToast(message) {
+  let toast = document.getElementById("app-update-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "app-update-toast";
+    toast.className = "app-update-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  // Trigger fade-in
+  requestAnimationFrame(() => {
+    toast.classList.add("show");
+  });
+}
+
+async function checkForAppUpdate(btn) {
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add("is-updating");
+  }
+
+  showUpdateToast("অ্যাপ আপডেট হচ্ছে...");
+
+  try {
+    if ("serviceWorker" in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.allSettled(registrations.map((reg) => reg.unregister()));
+    }
+  } catch (err) {
+    console.warn("Service worker unregister warning:", err);
+  }
+
+  try {
+    if ("caches" in window) {
+      const cacheKeys = await caches.keys();
+      await Promise.allSettled(cacheKeys.map((key) => caches.delete(key)));
+    }
+  } catch (err) {
+    console.warn("Cache storage clear warning:", err);
+  }
+
+  // Note: localStorage and indexedDB are intentionally preserved.
+  setTimeout(() => {
+    const reloadUrl = new URL(window.location.href);
+    reloadUrl.searchParams.set("_updated", Date.now().toString());
+    window.location.replace(reloadUrl.toString());
+  }, 600);
+}
+
 document.addEventListener("DOMContentLoaded", function () {
   const section = document.getElementById("content-section");
   const infoRow = document.getElementById("info-btn-row");

@@ -2610,7 +2610,7 @@ li {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
   color: #222;
   text-align: center;
@@ -2626,7 +2626,7 @@ li {
   border: 1px solid #ccc;
   border-radius: 8px;
   padding: 6px 13px;
-  font-size: 13px;
+  font-size: 14.5px;
   color: #333;
   cursor: pointer;
   font-weight: 600;
@@ -2645,7 +2645,7 @@ li {
 
 .vocab-home-title {
   text-align: center;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   color: #111;
   margin-bottom: 4px;
@@ -2653,7 +2653,7 @@ li {
 
 .vocab-home-subtitle {
   text-align: center;
-  font-size: 13px;
+  font-size: 15px;
   color: #777;
   margin-bottom: 6px;
 }
@@ -2668,7 +2668,7 @@ li {
   padding: 7px 18px;
   margin: 0 auto 18px;
   width: fit-content;
-  font-size: 13px;
+  font-size: 15px;
   color: #555;
 }
 
@@ -2698,7 +2698,7 @@ li {
 .vocab-quick-btn .icon { font-size: 24px; }
 
 .vocab-quick-btn .label {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   color: #333;
   margin-top: 6px;
@@ -2718,7 +2718,7 @@ li {
   border: none;
   border-radius: 20px;
   padding: 11px 32px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
   letter-spacing: 0.3px;
@@ -2733,7 +2733,7 @@ li {
 }
 
 .vocab-cat-section-label {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: #888;
   letter-spacing: 1px;
@@ -2755,7 +2755,7 @@ li {
 }
 
 .vocab-cat-item-title {
-  font-size: 17px;
+  font-size: 18.5px;
   font-weight: 600;
   color: #111;
   margin-bottom: 8px;
@@ -2772,7 +2772,7 @@ li {
   border: 1px solid #ccc;
   border-radius: 8px;
   padding: 7px 4px;
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
   color: #333;
   cursor: pointer;
@@ -2795,7 +2795,7 @@ li {
   border: 1.5px solid #ccc;
   border-radius: 10px;
   padding: 10px 36px 10px 13px;
-  font-size: 14px;
+  font-size: 16px;
   color: #222;
   outline: none;
   box-sizing: border-box;
@@ -2812,7 +2812,7 @@ li {
   border: none;
   color: #aaa;
   cursor: pointer;
-  font-size: 16px;
+  font-size: 17.5px;
 }
 
 .vocab-filter-chips {
@@ -2828,7 +2828,7 @@ li {
   border: 1.5px solid #ddd;
   border-radius: 20px;
   padding: 5px 11px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: #666;
   cursor: pointer;
@@ -2858,16 +2858,16 @@ li {
   position: absolute;
   top: 4px;
   left: 8px;
-  font-size: 12px;
+  font-size: 13.5px;
   color: #bbb;
   font-weight: 700;
 }
 
-.vocab-word-dot { font-size: 9px; color: #ccc; }
+.vocab-word-dot { font-size: 10.5px; color: #ccc; }
 .vocab-word-dot.learned { color: #2a7a4f; }
 
 .vocab-word-arabic {
-  font-size: 26px;
+  font-size: 28px;
   font-family: me_quran;
   min-width: 50px;
   text-align: right;
@@ -2878,20 +2878,20 @@ li {
 .vocab-word-info { flex: 1; }
 
 .vocab-word-bangla {
-  font-size: 15px;
+  font-size: 17px;
   font-family: tiro_bangla;
   font-weight: 600;
   color: #111;
 }
 
 .vocab-word-english {
-  font-size: 14px;
+  font-size: 15.5px;
   font-weight: 600;
   color: #666;
 }
 
 .vocab-word-sub {
-  font-size: 13px;
+  font-size: 14.5px;
   color: #071b6e;
   margin-top: 2px;
 }
@@ -2911,7 +2911,7 @@ li {
   border: 1px solid #ccc;
   border-radius: 9px;
   padding: 8px 15px;
-  font-size: 13px;
+  font-size: 14.5px;
   cursor: pointer;
   color: #333;
 }
@@ -2946,7 +2946,7 @@ li {
   border: 1px solid #2a7a4f;
   border-radius: 20px;
   padding: 4px 14px;
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 600;
   color: #2a7a4f;
 }
@@ -2970,18 +2970,18 @@ li {
 .vocab-fc-card.flipped { background: #fae8ca; }
 
 .vocab-fc-arabic {
-  font-size: 40px;
+  font-size: 42px;
   font-family: me_quran;
   line-height: 1.2;
   color: #111;
 }
 
-.vocab-fc-pro { font-size: 17px; font-family: tiro_bangla; color: #666; margin-top: 10px; }
-.vocab-fc-hint { font-size: 12px; color: #bbb; margin-top: 16px; }
+.vocab-fc-pro { font-size: 19px; font-family: tiro_bangla; color: #666; margin-top: 10px; }
+.vocab-fc-hint { font-size: 14px; color: #bbb; margin-top: 16px; }
 
-.vocab-fc-bangla { font-size: 24px;font-family: tiro_bangla; font-weight: 700; color: #111; }
-.vocab-fc-english { font-size: 17px; color: #666; margin-top: 6px; }
-.vocab-fc-arabic-sm { font-size: 40px; font-family: me_quran; color: #827f7f; margin-top: 10px; }
+.vocab-fc-bangla { font-size: 25.5px;font-family: tiro_bangla; font-weight: 700; color: #111; }
+.vocab-fc-english { font-size: 18.5px; color: #666; margin-top: 6px; }
+.vocab-fc-arabic-sm { font-size: 42px; font-family: me_quran; color: #827f7f; margin-top: 10px; }
 
 .vocab-fc-actions { display: flex; gap: 10px; }
 
@@ -2992,7 +2992,7 @@ li {
   border-radius: 12px;
   padding: 12px 0;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 15.5px;
   color: #333;
   font-weight: 600;
 }
@@ -3005,7 +3005,7 @@ li {
   padding: 12px 0;
   cursor: pointer;
   font-family: 'tiro_bangla', 'me_quran';
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 700;
   color: #333;
   transition: all 0.2s;
@@ -3021,7 +3021,7 @@ li {
 .vocab-quiz-body { padding: 16px 14px; background: #fffde7; }
 
 .vocab-quiz-score {
-  font-size: 14px;
+  font-size: 15.5px;
   font-weight: 700;
   color: #2a7a4f;
 }
@@ -3031,10 +3031,10 @@ li {
   margin-bottom: 22px;
 }
 
-.vocab-quiz-qnum { font-size: 12px; color: #aaa; margin-bottom: 8px; }
-.vocab-quiz-arabic { font-size: 45px; font-family: me_quran; line-height: 1.2; color: #111; }
-.vocab-quiz-pro { font-size: 17px; font-family: tiro_bangla; color: #777; margin-top: 8px; }
-.vocab-quiz-label { font-size: 14px; font-family: tiro_bangla; color: #aaa; margin-top: 8px; }
+.vocab-quiz-qnum { font-size: 14px; color: #aaa; margin-bottom: 8px; }
+.vocab-quiz-arabic { font-size: 47px; font-family: me_quran; line-height: 1.2; color: #111; }
+.vocab-quiz-pro { font-size: 19px; font-family: tiro_bangla; color: #777; margin-top: 8px; }
+.vocab-quiz-label { font-size: 16px; font-family: tiro_bangla; color: #aaa; margin-top: 8px; }
 
 .vocab-quiz-opt {
   background: #fff;
@@ -3042,7 +3042,7 @@ li {
   border-radius: 12px;
   padding: 14px 16px;
   cursor: pointer;
-  font-size: 15px;
+  font-size: 17px;
   font-family: me_quran, tiro_bangla;
   font-weight: 200;
   text-align: left;
@@ -3056,12 +3056,12 @@ li {
 .vocab-quiz-opt.correct { background: #e8f5ee; border-color: #2a7a4f; }
 .vocab-quiz-opt.wrong { background: #fdecea; border-color: #c0392b; }
 
-.vocab-quiz-opt-sub { color: #aaa; font-size: 12px; margin-left: 4px; }
+.vocab-quiz-opt-sub { color: #aaa; font-size: 13.5px; margin-left: 4px; }
 
 /* রেজাল্ট */
 .vocab-result-body { padding: 28px 16px; text-align: center; background: #fffde7; }
 .vocab-result-emoji { font-size: 54px; margin-bottom: 12px; }
-.vocab-result-title { font-size: 22px; font-weight: 700; color: #111; }
+.vocab-result-title { font-size: 23.5px; font-weight: 700; color: #111; }
 
 .vocab-result-box {
   background: #fff8e1;
@@ -3072,7 +3072,7 @@ li {
 }
 
 .vocab-result-pct { font-size: 44px; font-weight: 700; color: #2a7a4f; }
-.vocab-result-sub { font-size: 14px; color: #888; margin-top: 4px; }
+.vocab-result-sub { font-size: 16px; color: #888; margin-top: 4px; }
 
 .vocab-result-btns { display: flex; flex-direction: column; gap: 10px; }
 
@@ -3083,7 +3083,7 @@ li {
   border-radius: 12px;
   padding: 14px;
   cursor: pointer;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
 }
 
@@ -3094,14 +3094,14 @@ li {
   border-radius: 12px;
   padding: 14px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 .vocab-fc-btn-row { display:flex; gap:10px; margin-top:16px; justify-content:center; }
 .vocab-fc-meaning-btn, .vocab-fc-form-btn { 
   width:120px; border:none; border-radius:12px; 
-  padding:10px 0; font-size:14px; cursor:pointer; text-align:center; 
+  padding:10px 0; font-size:15.5px; cursor:pointer; text-align:center; 
 }
 .vocab-fc-meaning-btn { background:#4CAF50; color:#fff; }
 .vocab-fc-form-btn { background:#1976D2; color:#fff; }
@@ -3125,13 +3125,13 @@ li {
 .vocab-forms-close { 
   float:right; background:#eee; border:none; 
   border-radius:50%; width:30px; height:30px; 
-  font-size:16px; cursor:pointer; 
+  font-size:17.5px; cursor:pointer; 
 }
 
-.vocab-forms-title { font-size:15px; font-family: me_quran, tiro_bangla; font-weight:700; margin-bottom:4px; color:#111; }
-.vocab-forms-root { font-size:13px; font-family: me_quran, tiro_bangla; color:#888; margin-bottom:14px; }
+.vocab-forms-title { font-size:17px; font-family: me_quran, tiro_bangla; font-weight:700; margin-bottom:4px; color:#111; }
+.vocab-forms-root { font-size:15px; font-family: me_quran, tiro_bangla; color:#888; margin-bottom:14px; }
 .vocab-forms-section { 
-  font-size:13px; font-weight:700; color:#1976D2; 
+  font-size:15px; font-weight:700; color:#1976D2; 
   margin:10px 0 6px; border-top:2px solid #f9a825; padding-top:8px; 
 }
 
@@ -3139,12 +3139,12 @@ li {
   display:flex; justify-content:space-between; 
   padding:7px 0; border-bottom:1px solid #f0cc60; 
 }
-.vocab-forms-ar { font-size:20px; font-family:me_quran; color:#111; }
-.vocab-forms-bn { font-size:15px; font-family: tiro_bangla; color:#555; align-self:center; }
+.vocab-forms-ar { font-size:22px; font-family:me_quran; color:#111; }
+.vocab-forms-bn { font-size:17px; font-family: tiro_bangla; color:#555; align-self:center; }
 .vocab-forms-close-btn { 
   display:block; width:100%; margin-top:16px; 
   background:#1976D2; color:#fff; border:none; 
-  border-radius:12px; padding:10px 0; font-size:14px; cursor:pointer; 
+  border-radius:12px; padding:10px 0; font-size:16px; cursor:pointer; 
 }
 
 .vocab-fc-slider {
@@ -3162,11 +3162,11 @@ li {
   margin: 10px 0;
   cursor: pointer;
   text-align: center;
-  font-size: 13px;
+  font-size: 14.5px;
   color: #333;
 }
-.vocab-last-arabic { font-size: 20px; font-family: me_quran; margin: 0 6px; color: #111; }
-.vocab-last-bangla { font-size: 15px; font-family: tiro_bangla; color: #555; }
+.vocab-last-arabic { font-size: 22px; font-family: me_quran; margin: 0 6px; color: #111; }
+.vocab-last-bangla { font-size: 16.5px; font-family: tiro_bangla; color: #555; }
 .vocab-last-btn { display: block; margin-top: 6px; color: #1976D2; font-weight: 600; }
 
 /* ================================================
@@ -3260,7 +3260,7 @@ body {
   border-radius: 20px;
   padding: 5px 14px;
   font-family: var(--font-bn);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   color: #fff;
   cursor: pointer;
@@ -3270,7 +3270,7 @@ body {
 .sirat-back-btn:active { background: rgba(255,255,255,0.65); }
 
 .header-label {
-  font-size: 15px;
+  font-size: 16.5px;
   letter-spacing: 3px;
   color: #fff;
   text-transform: uppercase;
@@ -3287,7 +3287,7 @@ body {
 }
 
 .header-sub {
-  font-size: 15px;
+  font-size: 16.5px;
   color: #fff;
   margin-bottom: 14px;
   font-style: italic;
@@ -3313,7 +3313,7 @@ body {
 }
 
 .header-dates {
-  font-size: 13px;
+  font-size: 15px;
   color: #fff;
   font-weight: 500;
 }
@@ -3340,7 +3340,7 @@ body {
   border: none;
   background: transparent;
   font-family: var(--font-bn);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--clr-muted);
   cursor: pointer;
@@ -3363,7 +3363,7 @@ body {
 .tab-btn.active { color: var(--clr-accent); }
 .tab-btn.active::after { transform: scaleX(1); }
 
-.tab-icon { font-size: 16px; }
+.tab-icon { font-size: 17.5px; }
 
 /* ================================================
    MAIN CONTENT
@@ -3379,7 +3379,7 @@ body {
 
 .tab-intro {
   text-align: center;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--clr-muted);
   margin-bottom: 18px;
   padding: 0 10px;
@@ -3445,7 +3445,7 @@ body {
 }
 
 .card-title {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   color: #1a1a1a;
   margin-bottom: 5px;
@@ -3453,7 +3453,7 @@ body {
 }
 
 .card-period {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--clr-muted);
   font-weight: 500;
 }
@@ -3461,7 +3461,7 @@ body {
 .card-arrow {
   display: inline-block;
   margin-top: 10px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--card-accent, var(--clr-accent));
   font-weight: 600;
   letter-spacing: 0.5px;
@@ -3536,7 +3536,7 @@ body {
   border-radius: 50%;
   width: 32px;
   height: 32px;
-  font-size: 14px;
+  font-size: 15.5px;
   cursor: pointer;
   color: var(--clr-muted);
   display: flex;
@@ -3553,7 +3553,7 @@ body {
   border-radius: 50%;
   width: 32px;
   height: 32px;
-  font-size: 14px;
+  font-size: 15.5px;
   cursor: pointer;
   color: var(--clr-muted);
   display: flex;
@@ -3570,7 +3570,7 @@ body {
   border: 1.5px solid #d6d0c4;
   border-radius: 10px;
   font-family: var(--font-bn);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   color: #6b7280;
   cursor: pointer;
@@ -3594,7 +3594,7 @@ body {
 
 .modal-meta {
   text-align: center;
-  font-size: 16px;
+  font-size: 17px;
   color: var(--clr-muted);
   margin-bottom: 14px;
 }
@@ -3606,9 +3606,9 @@ body {
 }
 
 .modal-body {
-  font-size: 16.5px;
+  font-size: 17px;
   color: var(--clr-text);
-  line-height: 1.5;
+  line-height: 1.25;
 }
 
 /* সাব-আইটেম (ইভেন্ট লিস্ট) */
@@ -3664,7 +3664,7 @@ body {
 }
 
 .info-card__body {
-  font-size: 16.5px;
+  font-size: 17px;
   color: #111111;
   line-height: 1.25;
 }
@@ -3685,7 +3685,7 @@ body {
   border: 1.5px dashed var(--clr-accent);
   border-radius: 10px;
   font-family: var(--font-bn);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--clr-accent);
   cursor: pointer;
@@ -3739,14 +3739,14 @@ body {
 }
 
 .submenu-label {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
   color: #1a1a1a;
   display: block;
 }
 
 .submenu-sub {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--clr-muted);
   display: block;
   margin-top: 2px;
@@ -3763,7 +3763,7 @@ body {
   grid-template-columns: 1fr 1fr;
   background: #3a7d5a;
   color: #fff;
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 700;
 }
 .sariyya-header-cell {
@@ -3786,7 +3786,7 @@ body {
 .sariyya-row:nth-child(even) { background: #f5f3ee; }
 .sariyya-cell {
   padding: 9px 10px;
-  font-size: 12px;
+  font-size: 13.5px;
   line-height: 1.2;
   color: #2c2c2c;
   overflow-wrap: break-word;
@@ -3795,7 +3795,7 @@ body {
 .sariyya-cell:first-child { border-right: 1px solid #e5e0d8; }
 .s-name {
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13.5px;
   color: #1a1a1a;
   display: block;
   margin-bottom: 4px;
@@ -3804,7 +3804,7 @@ body {
 .point-label {
   color: #3a7d5a;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 
@@ -3835,7 +3835,7 @@ body {
   padding: 10px 14px;
   margin: 10px auto;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3848,7 +3848,7 @@ body {
   border: none;
   padding: 6px 12px;
   border-radius: 16px;
-  font-size: 13px;
+  font-size: 15px;
   cursor: pointer;
   white-space: nowrap;
 }

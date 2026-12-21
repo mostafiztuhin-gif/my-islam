@@ -6741,31 +6741,31 @@ function vocabCatHTML() {
 
     if (cat.locked) return `
       <div class="vocab-cat-item locked">
-        <div class="vocab-cat-item-title">${cat.label} <span style="font-size:11px;color:#aaa;">🔒 শীঘ্রই</span></div>
+        <div class="vocab-cat-item-title">${cat.label} <span style="font-size:13px;color:#aaa;">🔒 শীঘ্রই</span></div>
       </div>`;
 
    if (cat.type === 'grammar1') return `
       <div class="vocab-cat-item" onclick="showArabicGrammar1()" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;">
         <div class="vocab-cat-item-title" style="margin:0;">📖 ${cat.label}</div>
-        <span style="font-size:18px;color:#1a6b6b;">›</span>
+        <span style="font-size:19.5px;color:#1a6b6b;">›</span>
       </div>`;
 
     if (cat.type === 'grammar') return `
       <div class="vocab-cat-item" onclick="showArabicGrammar2()" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;">
         <div class="vocab-cat-item-title" style="margin:0;">📖 ${cat.label}</div>
-        <span style="font-size:18px;color:#1a6b6b;">›</span>
+        <span style="font-size:19.5px;color:#1a6b6b;">›</span>
       </div>`;
 
     if (cat.type === 'grammar2') return `
       <div class="vocab-cat-item" onclick="showArabicGrammar3()" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;">
         <div class="vocab-cat-item-title" style="margin:0;">📖 ${cat.label}</div>
-        <span style="font-size:18px;color:#1a6b6b;">›</span>
+        <span style="font-size:19.5px;color:#1a6b6b;">›</span>
       </div>`;
 
       if (cat.type === 'tajweed') return `
   <div class="vocab-cat-item" onclick="showArabicTajweed()" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;">
     <div class="vocab-cat-item-title" style="margin:0;">🗣️ ${cat.label}</div>
-    <span style="font-size:18px;color:#1a6b6b;">›</span>
+    <span style="font-size:19.5px;color:#1a6b6b;">›</span>
   </div>`;
 
     return `
@@ -6835,7 +6835,7 @@ function vocabListHTML() {
 
   
   const rows = pageWords.length === 0
-    ? `<div style="text-align:center;padding:36px 0;color:#aaa;font-size:15px;">🔍 কোনো শব্দ পাওয়া যায়নি</div>`
+    ? `<div style="text-align:center;padding:36px 0;color:#aaa;font-size:17px;">🔍 কোনো শব্দ পাওয়া যায়নি</div>`
     : pageWords.map(w => `
       <div class="vocab-word-row" id="vWord_${w.id}" onclick="vocabGoFcFromWord(${w.id})">
         <span class="vocab-word-dot ${vLearned.has(w.id)?'learned':''}">●</span>
@@ -6851,7 +6851,7 @@ function vocabListHTML() {
   const pages = total > 1 ? `
     <div class="vocab-pagination">
       <button class="vocab-page-btn" onclick="vocabChangePage(${vPage-1})" ${vPage===1?'disabled':''}>← আগে</button>
-      <span style="font-size:13px;color:#555;">${vPage} / ${total}</span>
+      <span style="font-size:14.5px;color:#555;">${vPage} / ${total}</span>
       <button class="vocab-page-btn" onclick="vocabChangePage(${vPage+1})" ${vPage===total?'disabled':''}>পরে →</button>
     </div>` : '';
 
@@ -6882,7 +6882,7 @@ function vocabDoSearch(v) {
   const filtered = vocabGetFiltered();
   const pageWords = filtered.slice(0, PER_PAGE);
   const rows = pageWords.length === 0
-    ? `<div style="text-align:center;padding:36px 0;color:#aaa;font-size:15px;">🔍 কোনো শব্দ পাওয়া যায়নি</div>`
+    ? `<div style="text-align:center;padding:36px 0;color:#aaa;font-size:17px;">🔍 কোনো শব্দ পাওয়া যায়নি</div>`
     : pageWords.map(w => `
       <div class="vocab-word-row" id="vWord_${w.id}" onclick="vocabGoFcFromWord(${w.id})">
         <span class="vocab-word-dot ${vLearned.has(w.id)?'learned':''}">●</span>
@@ -6949,7 +6949,7 @@ function vocabFcHTML() {
     const cardInner = !vFcFlip
   ? `<div class="vocab-fc-arabic">${word?.arabic}</div>
      <div class="vocab-fc-pro">${word?.pro}</div>
-     ${word?.count ? `<div style="margin-top:10px;background:#f0d99e;border:1px solid #ffe082;border-radius:20px;padding:4px 14px;display:inline-block;font-size:12px;color:#333;">📖 কুরআনে ${word.count} বার</div>` : ''}
+     ${word?.count ? `<div style="margin-top:10px;background:#f0d99e;border:1px solid #ffe082;border-radius:20px;padding:4px 14px;display:inline-block;font-size:14px;color:#333;">📖 কুরআনে ${word.count} বার</div>` : ''}
      <div class="vocab-fc-btn-row">
        <button class="vocab-fc-meaning-btn" onclick="event.stopPropagation();vocabFlip()">অর্থ দেখুন</button>
        ${word?.forms ? `<button class="vocab-fc-form-btn" onclick="event.stopPropagation();vocabShowForms(${word.id})">রূপান্তর</button>` : ''}
@@ -6970,13 +6970,13 @@ function vocabFcHTML() {
   onchange="vocabSliderNav(this.value)">
      <div class="vocab-fc-badge">
   <span>${catLabel}</span>
-  ${word?.sub ? `<span style="margin-left:6px;background:#000000;border:1px solid #ffe082;border-radius:12px;padding:3px 10px;font-size:13px;color:#fff;">${word.sub}</span>` : ''}
+  ${word?.sub ? `<span style="margin-left:6px;background:#000000;border:1px solid #ffe082;border-radius:12px;padding:3px 10px;font-size:14.5px;color:#fff;">${word.sub}</span>` : ''}
 </div>
       <div class="vocab-fc-card ${vFcFlip?'flipped':''}" onclick="vocabFlip()">
         ${cardInner}
       </div>
       <div style="text-align:center;margin-bottom:10px;">
-  <button onclick="vocabFcGoToList()" style="background:#bef5f7;border:1px solid #6cabad;border-radius:10px;padding:6px 16px;font-size:12px;color:#111;cursor:pointer;">
+  <button onclick="vocabFcGoToList()" style="background:#bef5f7;border:1px solid #6cabad;border-radius:10px;padding:6px 16px;font-size:14px;color:#111;cursor:pointer;">
     📋 শব্দতালিকায় দেখুন
   </button>
 </div>
@@ -7150,7 +7150,7 @@ function vocabShowForms(id) {
         <div class="vocab-forms-section">কর্মবাচক</div>
         ${items.map(f => `
           <div class="vocab-forms-row">
-            <div class="vocab-forms-ar">${f.arabic} <span style="font-size:12px;color:#888;font-family:tiro_bangla;">(${f.pro})</span></div>
+            <div class="vocab-forms-ar">${f.arabic} <span style="font-size:14px;color:#888;font-family:tiro_bangla;">(${f.pro})</span></div>
             <div class="vocab-forms-bn">${f.bangla}</div>
           </div>`).join('')}`;
     }
@@ -7158,7 +7158,7 @@ function vocabShowForms(id) {
       <div class="vocab-forms-section">${label}</div>
       ${items.map(f => `
         <div class="vocab-forms-row">
-          <div class="vocab-forms-ar">${f.arabic} <span style="font-size:12px;color:#888;font-family:tiro_bangla;">(${f.pro})</span></div>
+          <div class="vocab-forms-ar">${f.arabic} <span style="font-size:14px;color:#888;font-family:tiro_bangla;">(${f.pro})</span></div>
           <div class="vocab-forms-bn">${f.bangla}</div>
         </div>`).join('')}`;
   };
@@ -7266,7 +7266,7 @@ function grammarInitStyles() {
       border-bottom: 3px solid transparent;
       color: #6b6045;
       font-family: 'tiro_bangla', sans-serif;
-      font-size: .8rem;
+      font-size: 14.5px;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
@@ -7294,12 +7294,12 @@ function grammarInitStyles() {
       border-radius: 10px;
       padding: 1.1rem 1.3rem;
       margin-bottom: 1.4rem;
-      font-size: .9rem;
+      font-size: 16px;
       color: #1e1a10;
     }
     #grm-wrap .grm-intro .ar-big {
       font-family: 'me_quran', serif;
-      font-size: 1.7rem;
+      font-size: calc(1.7rem + 2px);
       color: #b07d20;
       direction: rtl;
       display: block;
@@ -7333,24 +7333,24 @@ function grammarInitStyles() {
       background: linear-gradient(135deg, #b07d20, #8a5e10);
       border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
-      font-size: .8rem; font-weight: 700; color: #fff;
+      font-size: 14.5px; font-weight: 700; color: #fff;
       flex-shrink: 0;
     }
     #grm-wrap .grm-card-title {
-      font-size: .9rem;
+      font-size: 16px;
       font-weight: 600;
       flex: 1;
       color: #1e1a10;
     }
     #grm-wrap .grm-card-ar {
       font-family: 'me_quran', serif;
-      font-size: 1.3rem;
+      font-size: calc(1.3rem + 2px);
       color: #b07d20;
       direction: rtl;
     }
     #grm-wrap .grm-chevron {
       color: #6b6045;
-      font-size: .75rem;
+      font-size: 13.5px;
       transition: transform .25s;
     }
     #grm-wrap .grm-card.open .grm-chevron { transform: rotate(180deg); }
@@ -7366,11 +7366,11 @@ function grammarInitStyles() {
       border-radius: 8px;
       padding: .85rem 1rem;
       margin-bottom: .9rem;
-      font-size: .90rem;
+      font-size: 16px;
       color: #1e1a10;
     }
     #grm-wrap .grm-def-lbl {
-      font-size: .7rem;
+      font-size: 13px;
       font-weight: 700;
       color: #b07d20;
       text-transform: uppercase;
@@ -7379,7 +7379,7 @@ function grammarInitStyles() {
     }
     /* ── Ex grid ── */
     #grm-wrap .grm-ex-title {
-      font-size: .75rem;
+      font-size: 14px;
       font-weight: 700;
       color: #1a7a74;
       margin: .9rem 0 .4rem;
@@ -7404,7 +7404,7 @@ function grammarInitStyles() {
       gap: .45rem;
     }
     #grm-wrap .grm-col-head {
-      font-size: .7rem;
+      font-size: 13px;
       font-weight: 700;
       color: #6b6045;
       text-align: center;
@@ -7413,17 +7413,17 @@ function grammarInitStyles() {
     }
     #grm-wrap .ex-ar {
       font-family: 'me_quran', serif;
-      font-size: 1.75rem;
+      font-size: calc(1.75rem + 2px);
       color: #7a4e00;
       direction: rtl;
       text-align: right;
     }
     #grm-wrap .ex-trans {
-      font-size: .90rem;
+      font-size: 16px;
       color: #1a7a74;
       font-style: italic;
     }
-    #grm-wrap .ex-meaning { font-size: .85rem; color: #1e1a10; }
+    #grm-wrap .ex-meaning { font-size: 15.5px; color: #1e1a10; }
     /* ── Chips ── */
     #grm-wrap .chip {
       display: inline-block;
@@ -7432,7 +7432,7 @@ function grammarInitStyles() {
       color: #1a7a74;
       border-radius: 20px;
       padding: .12rem .6rem;
-      font-size: .75rem;
+      font-size: 13.5px;
       font-weight: 600;
       margin: .12rem;
     }
@@ -7450,7 +7450,7 @@ function grammarInitStyles() {
     #grm-wrap .grm-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: .8rem;
+      font-size: 14.5px;
       margin-top: .55rem;
     }
     #grm-wrap .grm-table th {
@@ -7460,7 +7460,7 @@ function grammarInitStyles() {
       padding: .45rem .65rem;
       text-align: center;
       border: 1px solid #e2cc90;
-      font-size: .76rem;
+      font-size: 14px;
     }
     #grm-wrap .grm-table td {
       padding: .45rem .65rem;
@@ -7472,7 +7472,7 @@ function grammarInitStyles() {
     #grm-wrap .grm-table tr:nth-child(even) td { background: #fafaf5; }
     #grm-wrap .td-ar {
       font-family: 'me_quran', serif;
-      font-size: 1.1rem;
+      font-size: calc(1.1rem + 2px);
       color: #7a4e00;
       direction: rtl;
     }
@@ -7484,7 +7484,7 @@ function grammarInitStyles() {
       border-radius: 0 8px 8px 0;
       padding: .65rem .9rem;
       margin-top: .85rem;
-      font-size: .85rem;
+      font-size: 15.5px;
       color: #3d3560;
     }
     #grm-wrap .grm-tip strong { color: #6b5fa0; }
@@ -7505,17 +7505,17 @@ function grammarInitStyles() {
     }
     #grm-wrap .grm-sum-card .s-ar {
       font-family: 'me_quran', serif;
-      font-size: 1.65rem;
+      font-size: calc(1.65rem + 2px);
       color: #7a4e00;
       direction: rtl;
     }
     #grm-wrap .grm-sum-card .s-lbl {
-      font-size: .80rem;
+      font-size: 14.5px;
       color: #6b6045;
       margin-top: .25rem;
     }
     #grm-wrap .grm-sum-card .s-val {
-      font-size: .90rem;
+      font-size: 16px;
       color: #1e1a10;
       font-weight: 500;
       margin-top: .18rem;
@@ -7527,26 +7527,26 @@ function grammarInitStyles() {
     }
     #grm-wrap .grm-ayah-ar {
       font-family: 'me_quran', serif;
-      font-size: 1.8rem;
+      font-size: calc(1.8rem + 2px);
       color: #7a4e00;
       direction: rtl;
       margin-bottom: .4rem;
       line-height: 2;
     }
-    #grm-wrap .grm-ayah-trans { color: #1a7a74; font-size: .88rem; }
-    #grm-wrap .grm-ayah-meaning { color: #6b6045; font-size: .82rem; margin-top: .25rem; }
+    #grm-wrap .grm-ayah-trans { color: #1a7a74; font-size: 16px; }
+    #grm-wrap .grm-ayah-meaning { color: #6b6045; font-size: 15px; margin-top: .25rem; }
     /* ── Responsive ── */
     @media (max-width: 480px) {
       #grm-wrap .grm-ex-row { grid-template-columns: 1fr; gap: .25rem; }
       #grm-wrap .grm-col-heads { display: none; }
       #grm-wrap .ex-ar { text-align: center; }
-      #grm-wrap .grm-hdr-ar { font-size: 1.45rem; }
-      #grm-wrap .grm-hdr-title { font-size: 1.1rem; }
+      #grm-wrap .grm-hdr-ar { font-size: calc(1.45rem + 2px); }
+      #grm-wrap .grm-hdr-title { font-size: calc(1.1rem + 1.5px); }
     }
    #grm-wrap .grm-table {
   width: 105%;
   border-collapse: collapse;
-  font-size: .8rem;
+  font-size: 14.5px;
   margin-top: .55rem;
   table-layout: fixed;        /* ← এটা যোগ করুন */
   word-break: break-word;     /* ← এটা যোগ করুন */
@@ -7690,8 +7690,8 @@ function grammarBodyHTML() {
             </div>
           </div>
           <div class="grm-tip"><strong>💡 ব্যতিক্রম:</strong> কিছু শব্দ ة ছাড়াই স্ত্রীলিঙ্গ — যেমন
-            <span style="font-family:'me_quran',serif;font-size:1.05rem;color:#7a4e00">أُمٌّ</span> (মা),
-            <span style="font-family:'me_quran',serif;font-size:1.05rem;color:#7a4e00">شَمْسٌ</span> (সূর্য)।
+            <span style="font-family:'me_quran',serif;font-size:calc(1.05rem + 2px);color:#7a4e00">أُمٌّ</span> (মা),
+            <span style="font-family:'me_quran',serif;font-size:calc(1.05rem + 2px);color:#7a4e00">شَمْسٌ</span> (সূর্য)।
           </div>
         </div>
       </div>
@@ -7801,7 +7801,7 @@ function grammarBodyHTML() {
             </div>
           </div>
           <div class="grm-tip"><strong>💡 কুরআনে:</strong>
-            <span style="font-family:'me_quran',serif;font-size:1.1rem;color:#7a4e00">الْحَمْدُ لِلَّهِ</span>
+            <span style="font-family:'me_quran',serif;font-size:calc(1.1rem + 2px);color:#7a4e00">الْحَمْدُ لِلَّهِ</span>
             — এখানে <strong>الْحَمْد</strong> মা'রিফা, মানে "সমস্ত প্রশংসা"।
           </div>
         </div>
@@ -8152,7 +8152,7 @@ function grammarBodyHTML() {
             </tbody>
           </table>
           <div class="grm-tip"><strong>💡 কুরআনে:</strong>
-            <span style="font-family:'me_quran',serif;font-size:1.1rem;color:#7a4e00">رَبِّ الْعَالَمِينَ</span>
+            <span style="font-family:'me_quran',serif;font-size:calc(1.1rem + 2px);color:#7a4e00">رَبِّ الْعَالَمِينَ</span>
             — <strong>رَبِّ</strong> মাজরূর কারণ এর আগে <strong>لِ</strong> (লিল্লাহি) আছে।
           </div>
         </div>
@@ -8246,7 +8246,7 @@ function grammarBodyHTML() {
             </div>
           </div>
           <div class="grm-tip"><strong>💡 মজার বিষয়:</strong>
-            মূল <span style="font-family:'me_quran',serif;font-size:1rem;color:#7a4e00">ع-ل-م</span> থেকে:
+            মূল <span style="font-family:'me_quran',serif;font-size:calc(1rem + 2px);color:#7a4e00">ع-ل-م</span> থেকে:
             عِلْمٌ (জ্ঞান) • عَالِمٌ (আলেম) • مُعَلِّمٌ (শিক্ষক) • تَعْلِيمٌ (শিক্ষাদান) — সব একই মূল!
           </div>
         </div>
@@ -8408,7 +8408,7 @@ function showArabicGrammar2() {
           ['jumlah','জুমলা']
         ].map(([id,label],i) => `
           <button onclick="grTab('${id}')" id="grtab-${id}"
-            style="flex-shrink:0;padding:11px 14px;font-size:13px;font-weight:600;
+            style="flex-shrink:0;padding:11px 14px;font-size:14.5px;font-weight:600;
             border:none;background:none;border-bottom:3px solid ${i===0?'#1a6b6b':'transparent'};
             color:${i===0?'#1a6b6b':'#6b6050'};cursor:pointer;white-space:nowrap;
             font-family:inherit;margin-bottom:-2px;">
@@ -8444,31 +8444,31 @@ function grCard(num, title, badge, badgeColor, bodyHTML) {
   <div style="background:#fff;border:1px solid #d6ccb8;border-radius:12px;margin-bottom:16px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
     <div onclick="this.classList.toggle('gropen');this.nextElementSibling.style.display=this.classList.contains('gropen')?'block':'none';"
       style="display:flex;align-items:center;gap:10px;padding:13px 14px;background:#ede8df;cursor:pointer;">
-      <div style="width:28px;height:28px;border-radius:50%;background:#1a6b6b;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${num}</div>
-      <div style="flex:1;font-size:15px;font-weight:700;">${title} <span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;background:${badgeColor[0]};color:${badgeColor[1]};margin-left:4px;">${badge}</span></div>
-      <div style="color:#6b6050;font-size:12px;">▼</div>
+      <div style="width:28px;height:28px;border-radius:50%;background:#1a6b6b;color:#fff;font-size:13.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${num}</div>
+      <div style="flex:1;font-size:17px;font-weight:700;">${title} <span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:12.5px;font-weight:700;background:${badgeColor[0]};color:${badgeColor[1]};margin-left:4px;">${badge}</span></div>
+      <div style="color:#6b6050;font-size:13.5px;">▼</div>
     </div>
     <div style="display:none;padding:14px;">${bodyHTML}</div>
   </div>`;
 }
 
 function grTable(headers, rows) {
-  return `<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;">
-    <tr>${headers.map(h=>`<th style="background:#ede8df;padding:7px 8px;text-align:left;font-size:11px;font-weight:700;color:#6b6050;border-bottom:1px solid #d6ccb8;">${h}</th>`).join('')}</tr>
-    ${rows.map(r=>`<tr>${r.map((c,i)=>`<td style="padding:9px 8px;border-bottom:1px solid #eee;${i===0?'font-family:\'me_quran\',serif;font-size:20px;direction:rtl;text-align:right;':''}">${c}</td>`).join('')}</tr>`).join('')}
+  return `<table style="width:100%;border-collapse:collapse;font-size:14.5px;margin-top:8px;">
+    <tr>${headers.map(h=>`<th style="background:#ede8df;padding:7px 8px;text-align:left;font-size:12.5px;font-weight:700;color:#6b6050;border-bottom:1px solid #d6ccb8;">${h}</th>`).join('')}</tr>
+    ${rows.map(r=>`<tr>${r.map((c,i)=>`<td style="padding:9px 8px;border-bottom:1px solid #eee;${i===0?'font-family:\'me_quran\',serif;font-size:22px;direction:rtl;text-align:right;':''}">${c}</td>`).join('')}</tr>`).join('')}
   </table>`;
 }
 
 function grDef(text) {
-  return `<div style="background:#d4eeee;border-left:4px solid #1a6b6b;border-radius:6px;padding:11px 13px;margin-bottom:12px;font-size:13px;line-height:1.7;">${text}</div>`;
+  return `<div style="background:#d4eeee;border-left:4px solid #1a6b6b;border-radius:6px;padding:11px 13px;margin-bottom:12px;font-size:15px;line-height:1.7;">${text}</div>`;
 }
 
 function grTip(text) {
-  return `<div style="background:linear-gradient(90deg,#fdf4e3,#fff9f0);border:1px solid #f0d9a8;border-left:4px solid #c9922a;border-radius:6px;padding:10px 13px;font-size:13px;color:#5a3e00;margin-top:10px;line-height:1.7;">💡 ${text}</div>`;
+  return `<div style="background:linear-gradient(90deg,#fdf4e3,#fff9f0);border:1px solid #f0d9a8;border-left:4px solid #c9922a;border-radius:6px;padding:10px 13px;font-size:15px;color:#5a3e00;margin-top:10px;line-height:1.7;">💡 ${text}</div>`;
 }
 
 function grContent(id) {
-  const ar = (t,sz=20) => '<span style="font-family:\'me_quran\',serif;font-size:'+sz+'px;direction:rtl;">'+t+'</span>';
+  const ar = (t,sz=20) => '<span style="font-family:\'me_quran\',serif;font-size:'+(Number(sz)+2)+'px;direction:rtl;">'+t+'</span>';
 
   const data = {
 
@@ -8556,7 +8556,7 @@ function grContent(id) {
             ['انْفَعَلَ','বাব ৭ — ইনফাআলা'],
             ['افْتَعَلَ','বাব ৮ — ইফতাআলা'],
             ['اسْتَفْعَلَ','বাব ১০ — ইস্তাফআলা'],
-          ].map(function(x){ return '<div style="background:#fde8e8;border:1px solid #e2bfbf;border-radius:8px;padding:10px 8px;text-align:center;"><span style="font-family:\'me_quran\',serif;font-size:22px;direction:rtl;display:block;color:#8b3a3a;">'+x[0]+'</span><span style="font-size:10px;color:#6b6050;margin-top:4px;display:block;font-weight:600;">'+x[1]+'</span></div>'; }).join('') +
+          ].map(function(x){ return '<div style="background:#fde8e8;border:1px solid #e2bfbf;border-radius:8px;padding:10px 8px;text-align:center;"><span style="font-family:\'me_quran\',serif;font-size:24px;direction:rtl;display:block;color:#8b3a3a;">'+x[0]+'</span><span style="font-size:12px;color:#6b6050;margin-top:4px;display:block;font-weight:600;">'+x[1]+'</span></div>'; }).join('') +
         '</div>' +
         grTip('যেমন '+ar('كَتَبَ','16')+' (লিখেছে) → '+ar('كَاتَبَ','16')+' (পত্র বিনিময়) → '+ar('اسْتَكْتَبَ','16')+' (লিখতে বলেছে)')
       ),
@@ -8667,7 +8667,7 @@ function showArabicGrammar3() {
           ['forms','ক্রিয়াপদের ক্যাটাগরি বা ফর্ম']
         ].map(([id,label],i) => `
           <button onclick="grMainTab3('${id}')" id="grmain3-${id}"
-            style="flex:1;padding:13px 10px;font-size:13px;font-weight:700;
+            style="flex:1;padding:13px 10px;font-size:15px;font-weight:700;
             border:none;background:none;border-bottom:3px solid ${i===0?'#1a6b6b':'transparent'};
             color:${i===0?'#1a6b6b':'#6b6050'};cursor:pointer;
             font-family:inherit;margin-bottom:-2px;">
@@ -8706,7 +8706,7 @@ function grMainTab3(id) {
 
   subTabsWrap.innerHTML = subs.map(([sid,label],i) => `
     <button onclick="grTab3('${sid}')" id="grtab3-${sid}"
-      style="flex-shrink:0;padding:11px 14px;font-size:12px;font-weight:600;
+      style="flex-shrink:0;padding:11px 14px;font-size:14px;font-weight:600;
       border:none;background:none;border-bottom:3px solid ${i===0?'#1a6b6b':'transparent'};
       color:${i===0?'#1a6b6b':'#6b6050'};cursor:pointer;white-space:nowrap;
       font-family:inherit;margin-bottom:-2px;">
@@ -8734,13 +8734,13 @@ function grTab3(id) {
 }
 
 function grRule3Table(rows) {
-  const ar = (t,sz=26) => '<span style="font-family:\'me_quran\',serif;font-size:'+sz+'px;direction:rtl;">'+t+'</span>';
+  const ar = (t,sz=26) => '<span style="font-family:\'me_quran\',serif;font-size:'+(Number(sz)+2)+'px;direction:rtl;">'+t+'</span>';
   return rows.map(r => `
     <div style="background:#fff;border:1px solid #d6ccb8;border-radius:10px;padding:13px;margin-bottom:12px;">
-      <div style="font-size:13px;line-height:1.7;margin-bottom:10px;">${r.niyom}</div>
+      <div style="font-size:15px;line-height:1.7;margin-bottom:10px;">${r.niyom}</div>
       <div style="display:flex;align-items:center;justify-content:space-between;background:#f7f3ec;border-radius:8px;padding:10px 12px;">
         <div>${ar(r.arabic)}</div>
-        <div style="font-size:13px;font-weight:600;color:#1a6b6b;text-align:right;">${r.orthho}</div>
+        <div style="font-size:15px;font-weight:600;color:#1a6b6b;text-align:right;">${r.orthho}</div>
       </div>
     </div>`).join('');
 }
@@ -8791,7 +8791,7 @@ function grRule3Content(id) {
 
   return `
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;padding:14px;background:#ede8df;border-radius:10px;">
-      <div style="font-size:15px;font-weight:700;color:#1a6b6b;">${d.title}</div>
+      <div style="font-size:17px;font-weight:700;color:#1a6b6b;">${d.title}</div>
     </div>
     ${grRule3Table(d.rows)}
   `;
@@ -8799,7 +8799,7 @@ function grRule3Content(id) {
 
 function grFormDef3() {
   return `
-  <div style="background:#d4eeee;border-left:4px solid #1a6b6b;border-radius:6px;padding:11px 13px;margin-bottom:16px;font-size:13px;line-height:1.7;">
+  <div style="background:#d4eeee;border-left:4px solid #1a6b6b;border-radius:6px;padding:11px 13px;margin-bottom:16px;font-size:15px;line-height:1.7;">
     💡 <strong>ফর্ম কী?</strong> আরবি একটি মূল ক্রিয়ামূল (৩ অক্ষর) থেকে অক্ষর যোগ/পরিবর্তন করে ১০টি ভিন্ন অর্থের ক্রিয়া বা "ক্যাটাগরি/ফর্ম" তৈরি হয়, যার প্রতিটির নিজস্ব অর্থ ও ব্যবহার আছে — যেমন কে করছে, কাকে দিয়ে করানো হচ্ছে, বা পরস্পর করা হচ্ছে কিনা।
   </div>`;
 }
@@ -8807,82 +8807,82 @@ function grFormDef3() {
 function grForm3Section(label, bodyHTML, color) {
   return `
   <div style="margin-bottom:12px;">
-    <div style="font-size:12px;font-weight:700;color:${color};margin-bottom:5px;">${label}</div>
-    <div style="background:#fff;border:1px solid #d6ccb8;border-radius:8px;padding:11px 13px;font-size:13px;line-height:1.7;">${bodyHTML}</div>
+    <div style="font-size:14px;font-weight:700;color:${color};margin-bottom:5px;">${label}</div>
+    <div style="background:#fff;border:1px solid #d6ccb8;border-radius:8px;padding:11px 13px;font-size:15px;line-height:1.7;">${bodyHTML}</div>
   </div>`;
 }
 
 function grForm3Content(id) {
-  const ar = (t,sz=26) => '<span style="font-family:\'me_quran\',serif;font-size:'+sz+'px;direction:rtl;">'+t+'</span>';
+  const ar = (t,sz=26) => '<span style="font-family:\'me_quran\',serif;font-size:'+(Number(sz)+2)+'px;direction:rtl;">'+t+'</span>';
 
   const data = {
     f1: {
       title: 'ফর্ম - I (মৌলিক/সরল ক্রিয়া)', patternAr:'فَعَلَ', patternEn:'Fa\u2019ala',
       bujhi: 'এটাই ক্রিয়ার সবচেয়ে মূল/আসল রূপ। অক্ষর সংখ্যা তিনটি, কোনো বাড়তি অক্ষর যোগ হয় না।',
-      udaharan: ar('عَلِمَ') + ' <span style="font-size:13px;color:#6b6050;">(আলিমা)</span>',
+      udaharan: ar('عَلِمَ') + ' <span style="font-size:15px;color:#6b6050;">(আলিমা)</span>',
       orthho: 'সে জেনেছে',
       niyom: 'মূল অক্ষর সংখ্যা তিনটি ('+ar('ف ع ل',18)+' প্যাটার্নে)। এটাই বাকি সব ফর্মের ভিত্তি — অন্য ফর্মগুলো এই মূল ক্রিয়ায় অক্ষর যোগ করেই তৈরি হয়।'
     },
     f2: {
       title: 'ফর্ম - II (২য় অক্ষরে তাশদীদ)', patternAr:'فَعَّلَ', patternEn:'Fa\u2019\u2019ala',
       bujhi: '২য় অক্ষরে তাশদীদ (দ্বিত্ব) হয়। প্রায়ই causative (কাউকে দিয়ে করানো) বা intensive অর্থ প্রকাশ করে।',
-      udaharan: ar('كَذَّبَ') + ' <span style="font-size:13px;color:#6b6050;">(কাযযাবা)</span>',
+      udaharan: ar('كَذَّبَ') + ' <span style="font-size:15px;color:#6b6050;">(কাযযাবা)</span>',
       orthho: 'সে অস্বীকার করেছে',
       niyom: '২য় অক্ষরে তাশদীদ (ّ) যোগ হয় — প্যাটার্ন হয় '+ar('فَعَّلَ',18)+'।'
     },
     f3: {
       title: 'ফর্ম - III (১ম ও ২য় অক্ষরের মাঝে আলিফ)', patternAr:'فَاعَلَ', patternEn:'Fa\u0101\u2019ala',
       bujhi: '১ম ও ২য় অক্ষরের মাঝে একটি আলিফ (ا) যোগ হয়। প্রায়ই পারস্পরিক ক্রিয়া (দুইজনের মধ্যে) বোঝায়।',
-      udaharan: ar('قَاتَلَ') + ' <span style="font-size:13px;color:#6b6050;">(কাতালা)</span>',
+      udaharan: ar('قَاتَلَ') + ' <span style="font-size:15px;color:#6b6050;">(কাতালা)</span>',
       orthho: 'সে যুদ্ধ করেছে',
       niyom: '১ম ও ২য় মূল অক্ষরের মাঝে আলিফ যোগ হয় — প্যাটার্ন হয় '+ar('فَاعَلَ',18)+'।'
     },
     f4: {
       title: 'ফর্ম - IV (শুরুতে আলিফ, অক্ষর সংখ্যা ৪)', patternAr:'أَفْعَلَ', patternEn:'Af\u2019ala',
       bujhi: 'অক্ষর সংখ্যা চারটি — শুরুতে আলিফ যোগ হয়। সাধারণ causative ফর্ম — "কাউকে দিয়ে কিছু করানো/ঘটানো"।',
-      udaharan: ar('أَنْزَلَ') + ' <span style="font-size:13px;color:#6b6050;">(আনযালা)</span>',
+      udaharan: ar('أَنْزَلَ') + ' <span style="font-size:15px;color:#6b6050;">(আনযালা)</span>',
       orthho: 'সে নাযিল করেছে',
       niyom: 'শুরুতে '+ar('أَ',18)+' যোগ হয় — প্যাটার্ন হয় '+ar('أَفْعَلَ',18)+'।'
     },
     f5: {
       title: 'ফর্ম - V (শুরুতে তা, ২য় অক্ষরে তাশদীদ)', patternAr:'تَفَعَّلَ', patternEn:'Tafa\u2019\u2019ala',
       bujhi: 'শুরুতে ت আসে এবং ২য় অক্ষরে তাশদীদ হয়। প্রায়ই reflexive (নিজের উপর প্রভাব) বোঝায়।',
-      udaharan: ar('تَفَكَّرَ') + ' <span style="font-size:13px;color:#6b6050;">(তাফাক্কারা)</span>',
+      udaharan: ar('تَفَكَّرَ') + ' <span style="font-size:15px;color:#6b6050;">(তাফাক্কারা)</span>',
       orthho: 'সে চিন্তা-ভাবনা করেছে',
       niyom: 'শুরুতে ت এবং ২য় অক্ষরে তাশদীদ — প্যাটার্ন হয় '+ar('تَفَعَّلَ',18)+'।'
     },
     f6: {
       title: 'ফর্ম - VI (শুরুতে তা, ১ম-২য় অক্ষরের মাঝে আলিফ)', patternAr:'تَفَاعَلَ', patternEn:'Tafa\u0101\u2019ala',
       bujhi: 'শুরুতে ت আসে। ১ম ও ২য় অক্ষরের মাঝে আলিফ হয়। পারস্পরিক ক্রিয়া বোঝায় (দুই পক্ষ একে অপরের সাথে জড়িত)।',
-      udaharan: ar('تَبَارَكَ') + ' <span style="font-size:13px;color:#6b6050;">(তাবারাকা)</span>',
+      udaharan: ar('تَبَارَكَ') + ' <span style="font-size:15px;color:#6b6050;">(তাবারাকা)</span>',
       orthho: 'সে বরকতময় হয়েছে',
       niyom: 'শুরুতে ت এবং মাঝে আলিফ — প্যাটার্ন হয় '+ar('تَفَاعَلَ',18)+'।'
     },
     f7: {
       title: 'ফর্ম - VII (শুরুতে আলিফ ও নুন)', patternAr:'اِنْفَعَلَ', patternEn:'Infa\u2019ala',
       bujhi: 'শুরুতে আলিফ এবং নুন আসে। সাধারণত passive/reflexive ভাব বোঝায় — নিজে থেকে কোনো অবস্থা ঘটা।',
-      udaharan: ar('اِنْقَلَبَ') + ' <span style="font-size:13px;color:#6b6050;">(ইনকালাবা)</span>',
+      udaharan: ar('اِنْقَلَبَ') + ' <span style="font-size:15px;color:#6b6050;">(ইনকালাবা)</span>',
       orthho: 'সে ফিরে গিয়েছে',
       niyom: 'শুরুতে '+ar('اِنْ',18)+' যোগ হয় — প্যাটার্ন হয় '+ar('اِنْفَعَلَ',18)+'। কুরআনে এই ফর্ম কম ব্যবহৃত হয়।'
     },
     f8: {
       title: 'ফর্ম - VIII (শুরুতে আলিফ, ১ম-২য় অক্ষরের মাঝে তা)', patternAr:'اِفْتَعَلَ', patternEn:'Ifta\u2019ala',
       bujhi: 'শুরুতে আলিফ আসে। ১ম ও ২য় অক্ষরের মাঝে ت আসে। প্রায়ই reflexive বা "নিজের জন্য করা" বোঝায়।',
-      udaharan: ar('اِخْتَلَفَ') + ' <span style="font-size:13px;color:#6b6050;">(ইখতালাফা)</span>',
+      udaharan: ar('اِخْتَلَفَ') + ' <span style="font-size:15px;color:#6b6050;">(ইখতালাফা)</span>',
       orthho: 'সে মতবিরোধ করেছে',
       niyom: 'শুরুতে اِ এবং ১ম-২য় অক্ষরের মাঝে ت — প্যাটার্ন হয় '+ar('اِفْتَعَلَ',18)+'।'
     },
     f9: {
       title: 'ফর্ম - IX (বিরল ব্যবহার)', patternAr:'اِفْعَلَّ', patternEn:'If\u2019alla',
       bujhi: 'শেষ অক্ষরে তাশদীদ যোগ হয়। প্রধানত রং বা শারীরিক অবস্থা/ত্রুটি বোঝাতে ব্যবহৃত হয়।',
-      udaharan: ar('اِحْمَرَّ') + ' <span style="font-size:13px;color:#6b6050;">(ইহমাররা)</span>',
+      udaharan: ar('اِحْمَرَّ') + ' <span style="font-size:15px;color:#6b6050;">(ইহমাররা)</span>',
       orthho: 'সেটা লাল হয়ে গেছে',
       niyom: 'শেষ অক্ষরে দ্বিত্ব — প্যাটার্ন হয় '+ar('اِفْعَلَّ',18)+'। কুরআনে এই ফর্মের ব্যবহার খুবই কম।'
     },
     f10: {
       title: 'ফর্ম - X (শুরুতে আলিফ, সীন, তা)', patternAr:'اِسْتَفْعَلَ', patternEn:'Istaf\u2019ala',
       bujhi: 'শুরুতে আলিফ, সীন ও তা আসে। "চাওয়া/অনুরোধ করা" বা "বিবেচনা করা" ভাব বোঝায়।',
-      udaharan: ar('اِسْتَغْفَرَ') + ' <span style="font-size:13px;color:#6b6050;">(ইস্তাগফারা)</span>',
+      udaharan: ar('اِسْتَغْفَرَ') + ' <span style="font-size:15px;color:#6b6050;">(ইস্তাগফারা)</span>',
       orthho: 'সে ক্ষমা চেয়েছে',
       niyom: 'শুরুতে '+ar('اِسْتَ',18)+' যোগ হয় — প্যাটার্ন হয় '+ar('اِسْتَفْعَلَ',18)+'।'
     },
@@ -8893,11 +8893,11 @@ function grForm3Content(id) {
 
   return `
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;padding:14px;background:#ede8df;border-radius:10px;">
-      <div style="font-size:15px;font-weight:700;color:#1a6b6b;">${d.title}</div>
+      <div style="font-size:17px;font-weight:700;color:#1a6b6b;">${d.title}</div>
     </div>
     <div style="text-align:center;background:#fde8e8;border:1px solid #e2bfbf;border-radius:10px;padding:16px;margin-bottom:16px;">
-      <span style="font-family:'me_quran',serif;font-size:34px;direction:rtl;color:#8b3a3a;">${d.patternAr}</span>
-      <div style="font-size:11px;color:#6b6050;margin-top:4px;font-weight:600;">${d.patternEn}</div>
+      <span style="font-family:'me_quran',serif;font-size:36px;direction:rtl;color:#8b3a3a;">${d.patternAr}</span>
+      <div style="font-size:13px;color:#6b6050;margin-top:4px;font-weight:600;">${d.patternEn}</div>
     </div>
   ${grForm3Section('🔹 নিয়ম', d.niyom, '#c9922a')}
    ${grForm3Section('🔹 কি বুঝবো ?', d.bujhi, '#1a3a8b')}
@@ -8938,7 +8938,7 @@ var TR_TABS = [
 
 // ---------- ছোট সহায়ক ফাংশন ----------
 function trAr(t, sz, color) {
-  return '<span style="font-family:Noto Naskh Arabic,serif;font-size:' + (sz || 20) + 'px;direction:rtl;' + (color ? 'color:' + color + ';' : '') + '">' + t + '</span>';
+  return '<span style="font-family:Noto Naskh Arabic,serif;font-size:' + ((sz || 20) + 2) + 'px;direction:rtl;' + (color ? 'color:' + color + ';' : '') + '">' + t + '</span>';
 }
 
 function trToggle(el) {
@@ -8949,21 +8949,21 @@ function trToggle(el) {
 function trCard(num, title, badge, color, body) {
   return '<div style="background:#fff;border:1px solid #d6ccb8;border-left:5px solid ' + color + ';border-radius:12px;margin-bottom:16px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.04);">' +
     '<div onclick="trToggle(this)" style="display:flex;align-items:center;gap:10px;padding:13px 14px;background:' + color + '1a;cursor:pointer;">' +
-      '<div style="width:28px;height:28px;border-radius:50%;background:' + color + ';color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' + num + '</div>' +
-      '<div style="flex:1;font-size:15px;font-weight:700;color:' + color + ';">' + title +
-        ' <span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;background:#fff;color:' + color + ';border:1px solid ' + color + ';margin-left:4px;">' + badge + '</span></div>' +
-      '<div style="color:#6b6050;font-size:12px;">▼</div>' +
+      '<div style="width:28px;height:28px;border-radius:50%;background:' + color + ';color:#fff;font-size:13.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' + num + '</div>' +
+      '<div style="flex:1;font-size:17px;font-weight:700;color:' + color + ';">' + title +
+        ' <span style="display:inline-block;padding:2px 8px;border-radius:20px;font-size:12.5px;font-weight:700;background:#fff;color:' + color + ';border:1px solid ' + color + ';margin-left:4px;">' + badge + '</span></div>' +
+      '<div style="color:#6b6050;font-size:13.5px;">▼</div>' +
     '</div>' +
     '<div style="display:block;padding:14px;">' + body + '</div>' +
   '</div>';
 }
 
 function trDef(color, text) {
-  return '<div style="background:' + color + '14;border-left:4px solid ' + color + ';border-radius:6px;padding:11px 13px;margin-bottom:12px;font-size:13px;line-height:1.7;">' + text + '</div>';
+  return '<div style="background:' + color + '14;border-left:4px solid ' + color + ';border-radius:6px;padding:11px 13px;margin-bottom:12px;font-size:15px;line-height:1.7;">' + text + '</div>';
 }
 
 function trTip(text) {
-  return '<div style="background:linear-gradient(90deg,#fdf4e3,#fff9f0);border:1px solid #f0d9a8;border-left:4px solid #c9922a;border-radius:6px;padding:10px 13px;font-size:13px;color:#5a3e00;margin-top:10px;line-height:1.7;">💡 ' + text + '</div>';
+  return '<div style="background:linear-gradient(90deg,#fdf4e3,#fff9f0);border:1px solid #f0d9a8;border-left:4px solid #c9922a;border-radius:6px;padding:10px 13px;font-size:15px;color:#5a3e00;margin-top:10px;line-height:1.7;">💡 ' + text + '</div>';
 }
 
 function trLetters(color, letters, size) {
@@ -8972,22 +8972,22 @@ function trLetters(color, letters, size) {
 
 function trTable(color, headers, rows) {
   var h = headers.map(function (x) {
-    return '<th style="background:' + color + '1a;color:' + color + ';padding:7px 8px;text-align:left;font-size:11px;font-weight:700;border-bottom:1px solid #d6ccb8;">' + x + '</th>';
+    return '<th style="background:' + color + '1a;color:' + color + ';padding:7px 8px;text-align:left;font-size:12.5px;font-weight:700;border-bottom:1px solid #d6ccb8;">' + x + '</th>';
   }).join('');
   var r = rows.map(function (row) {
     return '<tr>' + row.map(function (c, i) {
-      return '<td style="padding:9px 8px;border-bottom:1px solid #eee;' + (i === 0 ? 'font-family:Noto Naskh Arabic,serif;font-size:20px;direction:rtl;text-align:right;' : '') + '">' + c + '</td>';
+      return '<td style="padding:9px 8px;border-bottom:1px solid #eee;' + (i === 0 ? 'font-family:Noto Naskh Arabic,serif;font-size:22px;direction:rtl;text-align:right;' : '') + '">' + c + '</td>';
     }).join('') + '</tr>';
   }).join('');
-  return '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;"><tr>' + h + '</tr>' + r + '</table></div>';
+  return '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:14.5px;margin-top:8px;"><tr>' + h + '</tr>' + r + '</table></div>';
 }
 
 function trWaqfRow(bg, sym, symSize, title, sub, count) {
   return '<div style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #eee;">' +
     '<div style="width:48px;height:48px;border-radius:50%;background:' + bg + ';color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:Noto Naskh Arabic,serif;font-size:' + symSize + 'px;">' + sym + '</div>' +
-    '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:700;">' + title + '</div>' +
-    '<div style="font-size:12px;color:#6b6050;margin-top:2px;">' + sub + '</div></div>' +
-    '<div style="font-size:12px;color:#6b6050;text-align:right;flex-shrink:0;max-width:90px;">' + count + '</div>' +
+    '<div style="flex:1;min-width:0;"><div style="font-size:17px;font-weight:700;">' + title + '</div>' +
+    '<div style="font-size:13.5px;color:#6b6050;margin-top:2px;">' + sub + '</div></div>' +
+    '<div style="font-size:13.5px;color:#6b6050;text-align:right;flex-shrink:0;max-width:90px;">' + count + '</div>' +
   '</div>';
 }
 
@@ -8995,7 +8995,7 @@ function trWaqfRow(bg, sym, symSize, title, sub, count) {
 function showArabicTajweed() {
   var tabs = TR_TABS.map(function (t, i) {
     return `<button onclick="trTab('` + t[0] + `')" id="trtab-` + t[0] + `"
-      style="flex-shrink:0;padding:11px 14px;font-size:13px;font-weight:700;
+      style="flex-shrink:0;padding:11px 14px;font-size:14.5px;font-weight:700;
       border:none;background:none;border-bottom:3px solid ` + (i === 0 ? t[2] : 'transparent') + `;
       color:` + (i === 0 ? t[2] : '#6b6050') + `;cursor:pointer;white-space:nowrap;
       font-family:inherit;margin-bottom:-2px;">` + t[1] + `</button>`;
@@ -9094,7 +9094,7 @@ function trContent(id) {
     ikhfa: [
       trCard('১', 'ইখফা', 'গোপন করা / অস্পষ্ট করে পড়া', C.ikhfa,
         trDef(C.ikhfa, '<strong>নিয়ম:</strong> ' + ar('ن', 20, C.ikhfa) + ' (নুন সাকিন) অথবা তানভীনের ( ً ٍ ٌ ) পরে ইখফার বর্ণগুলো (১৫টি) এলে ঐ বর্ণটিকে অস্পষ্ট করে গুন্নাহ করতে হবে।') +
-        '<div style="font-size:13px;color:' + C.ikhfa + ';font-weight:700;margin-top:6px;">ইখফার বর্ণগুলো হলো:</div>' +
+        '<div style="font-size:15px;color:' + C.ikhfa + ';font-weight:700;margin-top:6px;">ইখফার বর্ণগুলো হলো:</div>' +
         trLetters(C.ikhfa, 'ت  ث  ج  د  ذ  ز  س  ش  ص  ض  ط  ظ  ف  ق  ك', 26) +
         trTable(C.ikhfa, ['আরবি', 'উচ্চারণ', 'অর্থ'], [
           [ar('مِنْ قَبْلُ'), 'মিন কাবলু', 'আগে থেকে'],
@@ -9346,7 +9346,7 @@ const openModal = (itemId, gridId) => {
     renderCards(bodyEl, item);
   } else {
     bodyEl.innerHTML = `
-      <p style="text-align:center; color:#9ca3af; padding: 24px 0; font-size:14px;">
+      <p style="text-align:center; color:#9ca3af; padding: 24px 0; font-size:16px;">
         কন্টেন্ট শীঘ্রই যুক্ত হবে...
       </p>
     `;
@@ -9392,7 +9392,7 @@ function scrollModalToTop() {
 /* ---- গাযওয়া সাব-মেনু ---- */
 const renderGhazwaSubMenu = (bodyEl) => {
   bodyEl.innerHTML = `
-    <p style="text-align:center; font-size:13px; color:#6b7280; margin-bottom:16px;">
+    <p style="text-align:center; font-size:15px; color:#6b7280; margin-bottom:16px;">
       একটি বিভাগ বেছে নিন
     </p>
     <div class="submenu-grid">
@@ -9423,7 +9423,7 @@ const renderGhazwaSubMenu = (bodyEl) => {
 /* ---- মজেজা সাব-মেনু ---- */
 const renderMojezaSubMenu = (bodyEl) => {
   bodyEl.innerHTML = `
-    <p style="text-align:center; font-size:13px; color:#6b7280; margin-bottom:16px;">
+    <p style="text-align:center; font-size:15px; color:#6b7280; margin-bottom:16px;">
       একটি বিভাগ বেছে নিন
     </p>
     <div class="submenu-grid">

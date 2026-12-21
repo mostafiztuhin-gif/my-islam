@@ -3418,21 +3418,21 @@ function loadPrayerTimes() {
   };
 
   content.innerHTML = `
-    <div class="content-box">
+    <div class="content-box prayer-times-box">
       <h3>🕌 নামাজের সময়সূচী</h3>
 
      <p style="margin-bottom:4px;">🌍 দেশ বেছে নিন:</p>
       <div style="display:flex; gap:8px; margin-bottom:12px;">
-        <button onclick="switchRegion('bangladesh')" id="btn-bangladesh" style="flex:1; padding:10px; background:#2e7d32; color:white; border:none; border-radius:8px; font-size:15px; cursor:pointer;">🇧🇩 বাংলাদেশ</button>
-        <button onclick="switchRegion('international')" id="btn-international" style="flex:1; padding:10px; background:#aaa; color:white; border:none; border-radius:8px; font-size:15px; cursor:pointer;">🌍 বিদেশ</button>
+        <button onclick="switchRegion('bangladesh')" id="btn-bangladesh" style="flex:1; padding:10px; background:#2e7d32; color:white; border:none; border-radius:8px; font-size:17px; cursor:pointer;">🇧🇩 বাংলাদেশ</button>
+        <button onclick="switchRegion('international')" id="btn-international" style="flex:1; padding:10px; background:#aaa; color:white; border:none; border-radius:8px; font-size:17px; cursor:pointer;">🌍 বিদেশ</button>
       </div>
       <p style="margin-bottom:4px;">📍 শহর বেছে নিন:</p>
       <div style="display:flex; align-items:stretch; gap:8px; margin-bottom:12px; width:100%;">
-        <select id="city-select" style="flex:1; min-width:0; padding:10px; font-size:15px; border-radius:8px; border:1px solid #ccc; overflow:hidden; text-overflow:ellipsis;"></select>
-        <button onclick="loadSelectedCity()" style="flex-shrink:0; width:110px; padding:10px 0; background:#2e7d32; color:white; border:none; border-radius:8px; font-size:15px; cursor:pointer;">✅ দেখুন</button>
+        <select id="city-select" style="flex:1; min-width:0; padding:10px; font-size:17px; border-radius:8px; border:1px solid #ccc; overflow:hidden; text-overflow:ellipsis;"></select>
+        <button onclick="loadSelectedCity()" style="flex-shrink:0; width:110px; padding:10px 0; background:#2e7d32; color:white; border:none; border-radius:8px; font-size:17px; cursor:pointer;">✅ দেখুন</button>
       </div>
 
-      <button onclick="clearContent()" style="width:100%; padding:10px; background:#c62828; color:white; border:none; border-radius:8px; font-size:15px; cursor:pointer;">🔙 বন্ধ করুন</button>
+      <button onclick="clearContent()" style="width:100%; padding:10px; background:#c62828; color:white; border:none; border-radius:8px; font-size:17px; cursor:pointer;">🔙 বন্ধ করুন</button>
     </div>
   `;
   content.scrollIntoView({ behavior: "smooth" });
@@ -3460,7 +3460,7 @@ function loadPrayerTimes() {
   };
 
   function fetchPrayerTimes(lat, lon, cityName, method = 1) {
-    content.innerHTML = `<div class="content-box"><p>⏳ সময় লোড হচ্ছে...</p></div>`;
+    content.innerHTML = `<div class="content-box prayer-times-box"><p>⏳ সময় লোড হচ্ছে...</p></div>`;
 
     const API_URL = `https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=${method}`;
 
@@ -3560,11 +3560,11 @@ function loadPrayerTimes() {
       </div>
      
      <div style="display:flex; gap:8px; margin-top:16px;">
-        <button onclick="loadPrayerTimes()" style="flex:1; padding:10px; background:#1565c0; color:white; border:none; border-radius:8px; font-size:15px; cursor:pointer;">🔄 শহর পরিবর্তন</button>
-        <button onclick="clearContent()" style="flex:1; padding:10px; background:#c62828; color:white; border:none; border-radius:8px; font-size:15px; cursor:pointer;">🔙 বন্ধ করুন</button>
+        <button onclick="loadPrayerTimes()" style="flex:1; padding:10px; background:#1565c0; color:white; border:none; border-radius:8px; font-size:17px; cursor:pointer;">🔄 শহর পরিবর্তন</button>
+        <button onclick="clearContent()" style="flex:1; padding:10px; background:#c62828; color:white; border:none; border-radius:8px; font-size:17px; cursor:pointer;">🔙 বন্ধ করুন</button>
       </div>
     `;
-    content.innerHTML = `<div class="content-box">${html}</div>`;
+    content.innerHTML = `<div class="content-box prayer-times-box">${html}</div>`;
     content.scrollIntoView({ behavior: "smooth" });
   }
 }

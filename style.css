@@ -9,7 +9,7 @@ body {
   background-color: #f9f9f9;
   color: #222;
   font-size: 16px;
-  line-height: 1.48;
+  line-height: 1.25;
   padding-top: 54px;
 }
 
@@ -173,6 +173,39 @@ body.sidebar-open #overlay {
   border-radius: 12px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
   margin: 15px 0;
+}
+
+/* Front-page random cards (আজকের আয়াত, হাদীস, দোয়া, যিকর) — slightly larger content font only */
+#random-display .content-box p {
+  font-size: 18px;
+}
+#random-display .content-box .arabic {
+  font-size: 26px;
+}
+#random-display .content-box .text2 {
+  font-size: 18px;
+}
+#random-display .content-box .note {
+  font-size: 17.5px;
+}
+#random-display .content-box .reference {
+  font-size: 16px;
+}
+
+/* Prayer Times view & schedule — slightly larger font only */
+.prayer-times-box h3 {
+  font-size: 21px;
+}
+.prayer-times-box h4 {
+  font-size: 18px;
+}
+.prayer-times-box p,
+.prayer-times-box li {
+  font-size: 18px;
+  line-height: 1.5;
+}
+.prayer-times-box .note {
+  font-size: 17.5px;
 }
 
 /* Grid layout for random buttons */
@@ -339,7 +372,7 @@ body.sidebar-open #overlay {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
   font-size: 15.5px;
   text-align: center;
-  line-height: 1.48;
+  line-height: 1.25;
 }
 
 .info-modal-footer {
@@ -637,7 +670,7 @@ body.sidebar-open #overlay {
 .info-feature-text {
   margin: 0 0 8px;
   font-size: 15.5px;
-  line-height: 1.48;
+  line-height: 1.25;
 }
 
 .info-feature-subtitle {
@@ -651,7 +684,7 @@ body.sidebar-open #overlay {
   margin: 0 0 6px;
   padding-left: 18px;
   font-size: 15.5px;
-  line-height: 1.48;
+  line-height: 1.25;
 }
 
 .info-feature-list li {
@@ -1038,7 +1071,7 @@ li {
   font-style: normal;
   text-align: left;
   color: #111111;
-  line-height: 1.48;
+  line-height: 1.25;
   margin-top: 6px;
   margin-bottom: 6px;
 }
@@ -1157,7 +1190,7 @@ li {
   text-align: left;
   padding: 12px 16px;
   font-size: 16px;
-  line-height: 1.48;
+  line-height: 1.25;
   border: 1px solid #ccc;
   border-radius: 8px;
   margin: 12px 0 12px -10px;
@@ -1197,14 +1230,14 @@ li {
 .transliteration {
   font-size: 17px;
   font-weight: 500;
-  line-height: 1.48;
+  line-height: 1.25;
   color: #111111;
 }
 
 .translation {
   font-size: 15.5px;
   font-weight: 400;
-  line-height: 1.48;
+  line-height: 1.25;
   color: #555555;
 }
 
@@ -1916,7 +1949,7 @@ li {
 .rules-translation {
   display: block;
   font-size: 15.5px;
-  line-height: 1.48;
+  line-height: 1.25;
   color: #555555;
   font-style: italic;
   margin-bottom: 4px;
@@ -2108,7 +2141,7 @@ li {
   font-size: 15.5px;
   color: #555555;
   font-style: italic;
-  line-height: 1.48;
+  line-height: 1.25;
 }
 
 /* ===== ওয়ারিশ বিস্তারিত ===== */
@@ -3598,7 +3631,7 @@ body {
 .event-text {
   font-size: 16px;
   color: var(--clr-text);
-  line-height: 1.48;
+  line-height: 1.25;
   flex: 1;
 }
 
@@ -3633,7 +3666,7 @@ body {
 .info-card__body {
   font-size: 16.5px;
   color: #111111;
-  line-height: 1.48;
+  line-height: 1.25;
 }
 
 /* রেফারেন্স কার্ড */

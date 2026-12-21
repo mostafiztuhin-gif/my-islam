@@ -503,6 +503,131 @@ document.addEventListener("DOMContentLoaded", function () {
   new MutationObserver(syncInfoVisibility).observe(section, { childList: true });
 });
 
+// Floating PWA Install Prompt Controller
+(function () {
+  const DISMISS_KEY = "myIslamInstallDismissed";
+  let deferredInstallPrompt = null;
+
+  function isStandaloneMode() {
+    return (
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function isIOSDevice() {
+    const ua = window.navigator.userAgent.toLowerCase();
+    return (
+      /iphone|ipad|ipod/.test(ua) ||
+      (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1)
+    );
+  }
+
+  function isDismissedThisSession() {
+    try {
+      return sessionStorage.getItem(DISMISS_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function initPWAInstallBanner() {
+    const banner = document.getElementById("pwa-install-banner");
+    const installBtn = document.getElementById("pwa-install-btn");
+    const dismissBtn = document.getElementById("pwa-install-dismiss");
+    const iosPopup = document.getElementById("ios-install-popup");
+    const iosCloseBtn = document.getElementById("ios-install-close");
+    if (!banner || !installBtn || !dismissBtn) return;
+
+    const hideBanner = () => {
+      banner.style.display = "none";
+    };
+
+    const showBanner = () => {
+      if (isStandaloneMode() || isDismissedThisSession()) return;
+      banner.style.display = "inline-flex";
+    };
+
+    const closeIOSPopup = () => {
+      if (iosPopup) iosPopup.style.display = "none";
+    };
+
+    // Hide completely if already installed / opened in standalone mode
+    if (isStandaloneMode()) {
+      hideBanner();
+      return;
+    }
+
+    // Show on iOS Safari (where beforeinstallprompt is not fired)
+    if (isIOSDevice()) {
+      showBanner();
+    }
+
+    // Android / Chrome installability event
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      showBanner();
+    });
+
+    // Immediately hide once installation succeeds
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      hideBanner();
+      closeIOSPopup();
+    });
+
+    // Click handler: native prompt on Android/Chrome, Bangla guide on iOS Safari
+    installBtn.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === "accepted") {
+            hideBanner();
+          }
+        } catch (err) {
+          console.warn("Install prompt warning:", err);
+        } finally {
+          deferredInstallPrompt = null;
+        }
+        return;
+      }
+
+      if (isIOSDevice() && iosPopup) {
+        iosPopup.style.display = "flex";
+      }
+    });
+
+    // Dismiss for current session only
+    dismissBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      try {
+        sessionStorage.setItem(DISMISS_KEY, "1");
+      } catch {
+        // Ignore storage errors in restricted contexts
+      }
+      hideBanner();
+      closeIOSPopup();
+    });
+
+    if (iosCloseBtn) {
+      iosCloseBtn.addEventListener("click", closeIOSPopup);
+    }
+    if (iosPopup) {
+      iosPopup.addEventListener("click", (e) => {
+        if (e.target === iosPopup) closeIOSPopup();
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initPWAInstallBanner);
+  } else {
+    initPWAInstallBanner();
+  }
+})();
+
 // র‍্যান্ডম কনটেন্ট
 const zikirs = [
   "১০ বার দরুদ পড়ুন, <br> <b>' সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম '</b><br> অথবা <br><b>' আল্লা-হুম্মা সাল্লি ওয়াসাল্লিম আলা নাবিয়্যিনা মুহাম্মাদ '</b><br> অথবা যে কোনো সহিহ দরুদ <br><span class='text2'>(' একবার দরুদ পাঠ করলে এর বিনিময়ে মহান আল্লাহ তার উপর ১০ বার রহমত বর্ষণ করেন। ')</span><br><span class='reference'> সহীহ মুসলিম - ৭৩৫ ( ই ফা )</span>",  

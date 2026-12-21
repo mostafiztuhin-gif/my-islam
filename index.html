@@ -196,6 +196,38 @@
     <div id="content-section"></div>
   </div>
 
+  <!-- Floating PWA Install Button -->
+  <div id="pwa-install-banner" class="pwa-install-banner" style="display:none;" role="region" aria-label="অ্যাপস ইনস্টল">
+    <button type="button" id="pwa-install-btn" class="pwa-install-btn" aria-label="অ্যাপস ইনস্টল করুন">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </svg>
+      <span>অ্যাপস ইনস্টল করুন</span>
+    </button>
+    <button type="button" id="pwa-install-dismiss" class="pwa-install-dismiss" aria-label="এই সেশনের জন্য বন্ধ করুন">✕</button>
+  </div>
+
+  <!-- iOS Safari Install Guide Popup -->
+  <div id="ios-install-popup" class="ios-install-popup" style="display:none;" role="dialog" aria-live="polite" aria-label="আইফোন বা আইপ্যাডে ইনস্টল করার নিয়ম">
+    <div class="ios-install-card">
+      <button type="button" id="ios-install-close" class="ios-install-close" aria-label="বন্ধ করুন">✕</button>
+      <div class="ios-install-title">📲 iPhone / iPad-এ ইনস্টল করুন</div>
+      <p class="ios-install-text">
+        ১. নিচের <strong>Share</strong> আইকনে (
+        <svg class="ios-share-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+          <polyline points="16 6 12 2 8 6" />
+          <line x1="12" y1="2" x2="12" y2="15" />
+        </svg>
+        ) ট্যাপ করুন।<br>
+        ২. নিচে স্ক্রল করে <strong>"Add to Home Screen"</strong> নির্বাচন করুন।<br>
+        ৩. উপরে ডানপাশে <strong>"Add"</strong>-এ ট্যাপ করুন।
+      </p>
+    </div>
+  </div>
+
   <!-- Scripts -->    
   <script src="amol/amol-data.js"></script>
   <script src="doa/doa-data.js"></script>

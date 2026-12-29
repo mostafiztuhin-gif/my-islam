@@ -390,12 +390,26 @@ body.sidebar-open #overlay {
   -webkit-overflow-scrolling: touch;
   box-sizing: border-box;
   background-color: #f7f9f9;
-  padding: 48px 14px 14px;
+  padding: 0 14px 14px;
   border-radius: 14px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
   font-size: 15.5px;
   text-align: center;
   line-height: 1.25;
+}
+
+.info-modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background-color: #f7f9f9;
+  padding: 10px 0 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(0, 128, 128, 0.12);
 }
 
 .info-modal-footer {
@@ -422,9 +436,7 @@ body.sidebar-open #overlay {
 }
 
 #info-close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
+  position: static;
   width: 28px;
   height: 28px;
   border: none;
@@ -439,6 +451,7 @@ body.sidebar-open #overlay {
   align-items: center;
   justify-content: center;
   padding: 0;
+  flex-shrink: 0;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
@@ -448,9 +461,7 @@ body.sidebar-open #overlay {
 }
 
 .info-update-btn {
-  position: absolute;
-  top: 10px;
-  left: 10px;
+  position: static;
   height: 28px;
   padding: 0 10px;
   border: 1px solid rgba(0, 128, 128, 0.25);
@@ -525,11 +536,11 @@ body.sidebar-open #overlay {
   z-index: 95;
   display: inline-flex;
   align-items: center;
-  background: linear-gradient(135deg, #008080 0%, #006666 100%);
-  color: #ffffff;
+  background: #FEF9E7;
+  color: #0F5132;
   border-radius: 999px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 102, 102, 0.35);
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 6px 18px rgba(15, 81, 50, 0.22), 0 2px 6px rgba(0, 0, 0, 0.14);
+  border: 1.5px solid #198754;
   overflow: hidden;
   max-width: calc(100vw - 24px);
   box-sizing: border-box;
@@ -541,7 +552,7 @@ body.sidebar-open #overlay {
   gap: 7px;
   background: transparent;
   border: none;
-  color: #ffffff;
+  color: #0F5132;
   font-size: 15.5px;
   font-weight: 600;
   line-height: 1;
@@ -552,17 +563,17 @@ body.sidebar-open #overlay {
 }
 
 .pwa-install-btn:active {
-  background-color: rgba(255, 255, 255, 0.14);
+  background-color: rgba(15, 81, 50, 0.08);
 }
 
 .pwa-install-dismiss {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(0, 0, 0, 0.14);
+  background-color: rgba(15, 81, 50, 0.08);
   border: none;
-  border-left: 1px solid rgba(255, 255, 255, 0.25);
-  color: #ffffff;
+  border-left: 1px solid rgba(25, 135, 84, 0.35);
+  color: #0F5132;
   font-size: 13px;
   font-weight: 700;
   width: 34px;
@@ -577,7 +588,100 @@ body.sidebar-open #overlay {
 
 .pwa-install-dismiss:hover,
 .pwa-install-dismiss:active {
-  background-color: rgba(0, 0, 0, 0.28);
+  background-color: rgba(15, 81, 50, 0.16);
+}
+
+/* Automatic App Update Available Modal */
+.app-update-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1900;
+  background-color: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.app-update-card {
+  width: 100%;
+  max-width: 360px;
+  background-color: #FEF9E7;
+  color: #0F5132;
+  border: 1.5px solid #198754;
+  border-radius: 14px;
+  padding: 18px 18px 16px;
+  box-shadow: 0 12px 30px rgba(15, 81, 50, 0.25), 0 4px 12px rgba(0, 0, 0, 0.18);
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.app-update-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0F5132;
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+
+.app-update-message {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #1f3b2c;
+}
+
+.app-update-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.app-update-btn-primary {
+  flex: 1 1 auto;
+  min-width: 132px;
+  padding: 10px 14px;
+  border: 1.5px solid #0F5132;
+  border-radius: 999px;
+  background-color: #0F5132;
+  color: #FEF9E7;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.app-update-btn-primary:hover,
+.app-update-btn-primary:active {
+  background-color: #198754;
+  border-color: #198754;
+}
+
+.app-update-btn-primary:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.app-update-btn-secondary {
+  flex: 0 1 auto;
+  padding: 10px 16px;
+  border: 1.5px solid rgba(25, 135, 84, 0.55);
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #0F5132;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.app-update-btn-secondary:hover,
+.app-update-btn-secondary:active {
+  background-color: rgba(15, 81, 50, 0.08);
 }
 
 /* iOS Safari Install Guide Popup */
@@ -677,17 +781,51 @@ body.sidebar-open #overlay {
   line-height: 1.4;
 }
 
-.info-install-steps {
-  margin: 0;
+.info-install-url-row {
+  font-size: 13.5px;
+  color: #0F5132;
+  background-color: #FEF9E7;
+  border: 1px solid rgba(25, 135, 84, 0.35);
+  border-radius: 6px;
+  padding: 5px 8px;
+  margin: 0 0 10px;
+  line-height: 1.35;
+  word-break: break-all;
+}
+
+.info-app-url {
+  font-weight: 600;
+  color: #0F5132;
+}
+
+.info-install-section-title {
+  font-weight: 700;
+  color: #006666;
   font-size: 15.5px;
-  line-height: 1.5;
+  line-height: 1.35;
+  margin: 10px 0 4px;
+}
+
+.info-install-method {
+  font-weight: 600;
+  color: #0F5132;
+  font-size: 14.5px;
+  line-height: 1.35;
+  margin: 6px 0 3px;
+}
+
+.info-install-steps {
+  margin: 0 0 6px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: #1f2933;
 }
 
 .info-install-note {
-  margin: 6px 0 0;
-  font-size: 14px;
+  margin: 2px 0 5px;
+  font-size: 13.5px;
   color: #3d5a58;
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .info-feature-text {

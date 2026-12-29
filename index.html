@@ -133,14 +133,16 @@
 </div>
 <div id="info-backdrop" onclick="if (event.target === this) toggleInfo()" style="display:none;">
   <div id="info-box" style="display:none;">
-    <button type="button" id="info-update-btn" class="info-update-btn" onclick="checkForAppUpdate(this)" aria-label="আপডেট চেক করুন">
-      <svg class="info-update-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-        <polyline points="21 3 21 9 15 9" />
-      </svg>
-      <span>আপডেট চেক করুন</span>
-    </button>
-    <button type="button" id="info-close" onclick="toggleInfo()" aria-label="বন্ধ করুন">✕</button>
+    <div class="info-modal-header">
+      <button type="button" id="info-update-btn" class="info-update-btn" onclick="checkForAppUpdate(this)" aria-label="আপডেট চেক করুন">
+        <svg class="info-update-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+          <polyline points="21 3 21 9 15 9" />
+        </svg>
+        <span>আপডেট চেক করুন</span>
+      </button>
+      <button type="button" id="info-close" onclick="toggleInfo()" aria-label="বন্ধ করুন">✕</button>
+    </div>
 
     <div class="info-card info-dev-card">
       Developed by<br>
@@ -148,18 +150,6 @@
       🔷 উদ্দেশ্য - শুধুমাত্র মহান আল্লাহর সন্তুষ্টি।<br>
       🔷 উৎসর্গ - পরিবার, শুভাকাঙ্ক্ষী ও সকল দ্বীনি ভাই-বোনদের জন্য।<br>
       ©sirdap
-    </div>
-
-    <div class="info-card info-install-guide">
-      <div class="info-install-title">📲 ফোনে অ্যাপসটি ইনস্টল করার নিয়ম (অফলাইন ও অনলাইন):</div>
-      <p class="info-install-steps">
-        ১. লিংকটি Google Chrome ব্রাউজারে ওপেন করুন।<br>
-        ২. ব্রাউজারের উপরে ডানপাশে থ্রি-ডট (⋮) মেনুতে ট্যাপ করুন।<br>
-        ৩. "Install app" (অথবা "Add to Home screen") অপশনে ক্লিক করে ইনস্টল করুন।
-      </p>
-      <p class="info-install-note">
-        (বিঃদ্রঃ একবার ইনস্টল করলে ইন্টারনেট ছাড়াও অফলাইন ও অনলাইন—উভয়ভাবেই ব্যবহার করতে পারবেন।)
-      </p>
     </div>
 
     <div class="info-card info-features-card">
@@ -183,6 +173,37 @@
       </ul>
       <p class="info-feature-footer">
         বিভিন্ন কনটেন্ট কপি, শেয়ার ও বুকমার্ক 📌 করা যাবে। দোয়াকে আজকের দোয়ায় যুক্ত করতে 🎯 ক্লিক করুন।
+      </p>
+    </div>
+
+    <div class="info-card info-install-guide">
+      <div class="info-install-title">📲 ফোনে অ্যাপসটি ইনস্টল করার নিয়ম (অফলাইন ও অনলাইন):</div>
+      <div class="info-install-url-row">লিংক: <span class="info-app-url"></span></div>
+
+      <div class="info-install-section-title">🤖 অ্যান্ড্রয়েড (Android) ফোনের জন্য:</div>
+      <div class="info-install-method">পদ্ধতি ১: স্ক্রিনের নিচের বাটন থেকে (সবচেয়ে সহজ)</div>
+      <p class="info-install-steps">
+        ১. ফোনের Chrome ব্রাউজারে অ্যাপটির লিংক ওপেন করুন।<br>
+        ২. স্ক্রিনের নিচে ভাসমান 'অ্যাপস ইনস্টল করুন' বাটনটিতে চাপ দিন।<br>
+        ৩. এরপর 'Install' কনফার্ম করলেই অ্যাপটি আপনার ফোনের হোম স্ক্রিনে যুক্ত হয়ে যাবে।
+      </p>
+
+      <div class="info-install-method">পদ্ধতি ২: Chrome ব্রাউজারের থ্রি-ডট (⋮) মেনু থেকে</div>
+      <p class="info-install-steps">
+        ১. Chrome ব্রাউজারে অ্যাপটি ওপেন থাকা অবস্থায় একদম উপরে ডান কোণায় থাকা ৩টি ডটে (⋮) ট্যাপ করুন।<br>
+        ২. মেনু থেকে 'Add to Home screen' অথবা 'Install app' অপশনটিতে ট্যাপ করুন।<br>
+        ৩. এরপর 'Install' বা 'Add'-এ চাপ দিলেই অ্যাপটি ফোনে ইনস্টল হয়ে যাবে।
+      </p>
+
+      <div class="info-install-section-title">🍎 আইফোন (iPhone / iPad) ব্যবহারকারীদের জন্য:</div>
+      <p class="info-install-note">
+        (আইফোনে নিরাপত্তার কারণে অটো-পপআপ আসে না, তাই নিচের নিয়মে ম্যানুয়ালি হোম স্ক্রিনে যুক্ত করতে হবে)
+      </p>
+      <p class="info-install-steps">
+        ১. আইফোনের Safari (অথবা Chrome) ব্রাউজারে অ্যাপটির লিংক ওপেন করুন।<br>
+        ২. ব্রাউজারের একদম নিচে মাঝখানে (অথবা Chrome-এ উপরে ডান কোণায়) থাকা Share আইকনে (বক্সের ভেতর উপরের দিকে তীর চিহ্ন ⬆️) ট্যাপ করুন।<br>
+        ৩. তালিকাটি একটু নিচের দিকে স্ক্রল করে 'Add to Home Screen' অপশনটিতে ট্যাপ করুন।<br>
+        ৪. উপরে ডান কোণায় 'Add' বাটনে চাপ দিলেই অ্যাপটি আপনার মোবাইলে ইনস্টল হয়ে যাবে।
       </p>
     </div>
 
@@ -228,6 +249,18 @@
     </div>
   </div>
 
+  <!-- Automatic App Update Available Modal -->
+  <div id="app-update-modal" class="app-update-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="app-update-title">
+    <div class="app-update-card">
+      <div id="app-update-title" class="app-update-title">✨ নতুন আপডেট এসেছে</div>
+      <p class="app-update-message">My Islam অ্যাপের নতুন ভার্সন পাওয়া যাচ্ছে। লেটেস্ট ফিচার পেতে আপডেট করুন।</p>
+      <div class="app-update-actions">
+        <button type="button" id="app-update-now-btn" class="app-update-btn-primary">এখনই আপডেট করুন</button>
+        <button type="button" id="app-update-later-btn" class="app-update-btn-secondary">পরে করব</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Scripts -->    
   <script src="amol/amol-data.js"></script>
   <script src="doa/doa-data.js"></script>
@@ -240,14 +273,5 @@
   <script src="quran/vocab-data.js"></script>  
   <script src="sirat/sirat-data.js"></script> 
   <script src="script.js"></script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch((err) => {
-          console.warn('Service worker registration failed:', err);
-        });
-      });
-    }
-  </script>
 </body>
 </html>

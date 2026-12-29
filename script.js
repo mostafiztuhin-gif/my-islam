@@ -628,6 +628,108 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 })();
 
+// Populate dynamic app URL inside Info Modal installation guide
+document.addEventListener("DOMContentLoaded", function () {
+  const origin = window.location.origin || "";
+  document.querySelectorAll(".info-app-url").forEach((el) => {
+    el.textContent = origin;
+  });
+});
+
+// Service Worker Registration & Automatic App Update Notification Controller
+(function () {
+  const UPDATE_DISMISS_KEY = "myIslamUpdateDismissed";
+  let isUpdatePromptShown = false;
+
+  function isUpdateDismissedThisSession() {
+    try {
+      return sessionStorage.getItem(UPDATE_DISMISS_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function showAppUpdateModal() {
+    if (isUpdatePromptShown || isUpdateDismissedThisSession()) return;
+    const modal = document.getElementById("app-update-modal");
+    if (!modal) return;
+    isUpdatePromptShown = true;
+    modal.style.display = "flex";
+  }
+
+  function initAppUpdateModalActions() {
+    const modal = document.getElementById("app-update-modal");
+    const updateNowBtn = document.getElementById("app-update-now-btn");
+    const updateLaterBtn = document.getElementById("app-update-later-btn");
+    if (!modal) return;
+
+    if (updateNowBtn) {
+      updateNowBtn.addEventListener("click", () => {
+        updateNowBtn.disabled = true;
+        if (updateLaterBtn) updateLaterBtn.disabled = true;
+        modal.style.display = "none";
+        checkForAppUpdate(updateNowBtn);
+      });
+    }
+
+    if (updateLaterBtn) {
+      updateLaterBtn.addEventListener("click", () => {
+        try {
+          sessionStorage.setItem(UPDATE_DISMISS_KEY, "1");
+        } catch {
+          // Ignore storage errors in restricted contexts
+        }
+        modal.style.display = "none";
+      });
+    }
+  }
+
+  function monitorServiceWorkerRegistration(registration) {
+    if (!registration) return;
+
+    // If an updated worker is already waiting while an active controller exists
+    if (registration.waiting && navigator.serviceWorker.controller) {
+      showAppUpdateModal();
+    }
+
+    registration.addEventListener("updatefound", () => {
+      const newWorker = registration.installing;
+      if (!newWorker) return;
+
+      newWorker.addEventListener("statechange", () => {
+        if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+          showAppUpdateModal();
+        }
+      });
+    });
+
+    // Check for a newer version when the user returns to the app
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        registration.update().catch(() => {});
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAppUpdateModalActions);
+  } else {
+    initAppUpdateModalActions();
+  }
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("sw.js")
+        .then(monitorServiceWorkerRegistration)
+        .catch((err) => {
+          console.warn("Service worker registration failed:", err);
+        });
+    });
+  }
+})();
+
+
 // র‍্যান্ডম কনটেন্ট
 const zikirs = [
   "১০ বার দরুদ পড়ুন, <br> <b>' সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম '</b><br> অথবা <br><b>' আল্লা-হুম্মা সাল্লি ওয়াসাল্লিম আলা নাবিয়্যিনা মুহাম্মাদ '</b><br> অথবা যে কোনো সহিহ দরুদ <br><span class='text2'>(' একবার দরুদ পাঠ করলে এর বিনিময়ে মহান আল্লাহ তার উপর ১০ বার রহমত বর্ষণ করেন। ')</span><br><span class='reference'> সহীহ মুসলিম - ৭৩৫ ( ই ফা )</span>",  

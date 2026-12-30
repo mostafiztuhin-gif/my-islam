@@ -3631,36 +3631,26 @@ function loadPrayerTimes() {
     const nightDuration = fajrMin - ishaMin;
     const tahajjud = minutesToTime((ishaMin + Math.floor(nightDuration * 2 / 3)) % (24 * 60));
 
-    const escapeAttr = (str) =>
-      String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/"/g, "&quot;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-
-    const renderAlarmBtn = (label, rawTime) =>
-      `<button type="button" class="prayer-alarm-btn" data-alarm-label="${escapeAttr(label)}" data-alarm-time="${escapeAttr(rawTime)}" data-alarm-city="${escapeAttr(city)}" aria-label="${escapeAttr(label)} অ্যালার্ম সেট করুন">⏰ অ্যালার্ম</button>`;
-
     const html = `
       <h3>🕌 নামাজের সময়সূচী</h3>
       <p>📍 ${city}</p>
       ${notice}
-      <ul class="prayer-list-with-alarms">
-        <li class="prayer-time-row"><span class="prayer-time-label">🕓 ফজর: ${timings.Fajr}</span>${renderAlarmBtn("ফজর", timings.Fajr)}</li>
-        <li class="prayer-time-row"><span class="prayer-time-label">🌤️ ইশরাক: ${ishrak}</span>${renderAlarmBtn("ইশরাক", ishrak)}</li>
-        <li class="prayer-time-row"><span class="prayer-time-label">☀️ চাশত: ${chasht}</span></li>
-        <li class="prayer-time-row"><span class="prayer-time-label">🕛 যোহর: ${timings.Dhuhr}</span>${renderAlarmBtn("যোহর", timings.Dhuhr)}</li>
-        <li class="prayer-time-row"><span class="prayer-time-label">🕓 আসর: ${timings.Asr}</span>${renderAlarmBtn("আসর", timings.Asr)}</li>
-        <li class="prayer-time-row"><span class="prayer-time-label">🕡 মাগরিব: ${timings.Maghrib}</span>${renderAlarmBtn("মাগরিব", timings.Maghrib)}</li>
-        <li class="prayer-time-row"><span class="prayer-time-label">🕗 ইশা: ${timings.Isha}</span>${renderAlarmBtn("ইশা", timings.Isha)}</li>
-        <li class="prayer-time-row"><span class="prayer-time-label">🌃 তাহাজ্জুদ: ${tahajjud}</span>${renderAlarmBtn("তাহাজ্জুদ", tahajjud)}</li>
+      <ul>
+        <li>🕓 ফজর: ${timings.Fajr}</li>
+        <li>🌤️ ইশরাক: ${ishrak}</li>
+        <li>☀️ চাশত: ${chasht}</li>
+        <li>🕛 যোহর: ${timings.Dhuhr}</li>
+        <li>🕓 আসর: ${timings.Asr}</li>
+        <li>🕡 মাগরিব: ${timings.Maghrib}</li>
+        <li>🕗 ইশা: ${timings.Isha}</li>
+        <li>🌃 তাহাজ্জুদ: ${tahajjud}</li>
       </ul>
       <div style="background:#E1FAE8; border:1px solid #ffe082; border-radius:10px; padding:12px; margin-top:16px;">
-        <ul class="prayer-list-with-alarms" style="margin:0; color:#5d4037;">
-          <li class="prayer-time-row"><span class="prayer-time-label">🌄 সূর্যোদয়: ${timings.Sunrise}</span>${renderAlarmBtn("সূর্যোদয়", timings.Sunrise)}</li>
-          <li class="prayer-time-row"><span class="prayer-time-label">🌅 সূর্যাস্ত: ${timings.Sunset}</span></li>
-          <li class="prayer-time-row"><span class="prayer-time-label">🌑 সেহেরী শেষ: ${timings.Imsak}</span></li>
-          <li class="prayer-time-row"><span class="prayer-time-label">🌇 ইফতার : ${timings.Maghrib}</span></li>
+        <ul style="margin:0; padding-left:18px; color:#5d4037;">
+          <li>🌄 সূর্যোদয়: ${timings.Sunrise}</li>
+          <li>🌅 সূর্যাস্ত: ${timings.Sunset}</li>
+          <li>🌑 সেহেরী শেষ: ${timings.Imsak}</li>
+          <li>🌇 ইফতার : ${timings.Maghrib}</li>
         </ul>
       </div>
 
@@ -3674,10 +3664,8 @@ function loadPrayerTimes() {
         </ul>
       </div>
 
-      <!-- ⏰ Native Phone Clock / Calendar Alarm Note -->
-      <div class="prayer-alarm-help-note" role="note">
-        ⏰ <strong>স্থায়ী অ্যালার্ম সেট করার নিয়ম:</strong> যেকোনো ওয়াক্ত বা সময়ের পাশের <strong>"⏰ অ্যালার্ম"</strong> বাটনে চাপ দিলে আপনার নির্বাচিত শহরের (<strong>${city}</strong>) সঠিক সময় অনুযায়ী সরাসরি ফোনের ঘড়ি (Clock) অথবা ক্যালেন্ডার (Calendar) অ্যাপে দৈনিক অ্যালার্ম সেট হয়ে যাবে—যা অ্যাপ বা ব্রাউজার পুরোপুরি বন্ধ থাকলেও ঠিক সময়ে বেজে উঠবে।
-      </div>
+      <!-- 🔔 Collapsible Notification & 8-Time Sound Settings (Directly Above Close Button) -->
+      <div id="prayer-notif-mount"></div>
      
      <div style="display:flex; gap:8px; margin-top:16px;">
         <button onclick="loadPrayerTimes()" style="flex:1; padding:10px; background:#1565c0; color:white; border:none; border-radius:8px; font-size:17px; cursor:pointer;">🔄 শহর পরিবর্তন</button>
@@ -3685,17 +3673,20 @@ function loadPrayerTimes() {
       </div>
     `;
     content.innerHTML = `<div class="content-box prayer-times-box">${html}</div>`;
-    if (typeof window.bindPrayerAlarmButtons === "function") {
-      window.bindPrayerAlarmButtons(content);
+    if (typeof window.mountPrayerNotificationPanel === "function") {
+      window.mountPrayerNotificationPanel(document.getElementById("prayer-notif-mount"), timings, city);
     }
     if (typeof window.updateNextPrayerBanner === "function") {
       window.updateNextPrayerBanner();
+    }
+    if (typeof window.syncKeepAliveMediaSession === "function") {
+      window.syncKeepAliveMediaSession();
     }
     content.scrollIntoView({ behavior: "smooth" });
   }
 }
 
-// ⏰ Native Phone Alarm / Calendar Reminder (.ics) + Live Next Prayer Countdown Controller
+// 🔔 Live Next Prayer Countdown + 8-Time Custom Notification/Sound + Android Silent Audio/MediaSession Keep-Alive Controller
 (function () {
   const DEFAULT_CITY = { name: "চট্টগ্রাম", lat: 22.3569, lon: 91.7832, method: 1 };
   const KNOWN_CITY_COORDS = {
@@ -3721,8 +3712,54 @@ function loadPrayerTimes() {
     { key: "Isha", label: "ইশা" },
   ];
 
+  // Chronological 8 scheduled times for per-prayer alerts
+  const SCHEDULED_EIGHT_ITEMS = [
+    { key: "Tahajjud", label: "তাহাজ্জুদ", icon: "🌃" },
+    { key: "Fajr", label: "ফজর", icon: "🕓" },
+    { key: "Sunrise", label: "সূর্যোদয়", icon: "🌄" },
+    { key: "Ishraq", label: "ইশরাক", icon: "🌤️" },
+    { key: "Dhuhr", label: "যোহর", icon: "🕛" },
+    { key: "Asr", label: "আসর", icon: "🕓" },
+    { key: "Maghrib", label: "মাগরিব", icon: "🕡" },
+    { key: "Isha", label: "ইশা", icon: "🕗" },
+  ];
+
+  const SOUND_OPTIONS = [
+    { value: "adhan", label: "আযানের সুর" },
+    { value: "mosque_bell", label: "মসজিদ ঘণ্টা" },
+    { value: "fajr_wakeup", label: "ফজর ওয়েক-আপ সুর" },
+    { value: "tasbih_ping", label: "তাসবীহ ক্রিস্টাল পিং" },
+    { value: "digital_alarm", label: "ডিজিটাল অ্যালার্ম" },
+    { value: "custom", label: "ফোন থেকে অডিও (Custom MP3)" },
+    { value: "silent", label: "সাইলেন্ট" },
+  ];
+
+  const DEFAULT_SOUNDS_BY_KEY = {
+    Tahajjud: "fajr_wakeup",
+    Fajr: "adhan",
+    Sunrise: "tasbih_ping",
+    Ishraq: "mosque_bell",
+    Dhuhr: "adhan",
+    Asr: "adhan",
+    Maghrib: "adhan",
+    Isha: "adhan",
+  };
+
+  const NOTIF_ENABLED_KEY = "myIslamPrayerNotifEnabled";
+  const SOUND_PREFS_KEY = "myIslamPrayerSoundPrefs";
+  const TRIGGER_PREFIX = "myIslamPrayerTriggered_";
+  const IDB_NAME = "MyIslamPrayerAudioDB";
+  const IDB_STORE = "customAudio";
+
   const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
   let toastHideTimer = null;
+  let sharedAudioCtx = null;
+  let activeCustomAudioEl = null;
+  let activeCustomAudioUrl = null;
+  let keepAliveAudioEl = null;
+  let keepAliveBlobUrl = null;
+  let pendingUserGestureListenerAttached = false;
+  let lastMediaSessionTitle = "";
 
   function toAsciiDigits(str) {
     return String(str).replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
@@ -3805,158 +3842,20 @@ function loadPrayerTimes() {
     return `${y}-${m}-${d}`;
   }
 
-  function showPrayerToast(message, actionLabel, onAction) {
+  function getCurrentHHMM(date) {
+    return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  }
+
+  function showPrayerToast(message) {
     const toast = document.getElementById("prayer-alert-toast");
     if (!toast) return;
-    toast.textContent = "";
-
-    const msgSpan = document.createElement("div");
-    msgSpan.textContent = message;
-    toast.appendChild(msgSpan);
-
-    if (actionLabel && typeof onAction === "function") {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "prayer-toast-action-btn";
-      btn.textContent = actionLabel;
-      btn.addEventListener("click", () => {
-        onAction();
-        toast.style.display = "none";
-      });
-      toast.appendChild(btn);
-    }
-
+    toast.textContent = message;
     toast.style.display = "block";
     if (toastHideTimer) clearTimeout(toastHideTimer);
     toastHideTimer = setTimeout(() => {
       toast.style.display = "none";
-    }, actionLabel ? 8000 : 5000);
+    }, 5500);
   }
-
-  function formatICSDate(dateObj, hour, minute) {
-    const y = dateObj.getFullYear();
-    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-    const d = String(dateObj.getDate()).padStart(2, "0");
-    const hh = String(hour).padStart(2, "0");
-    const mm = String(minute).padStart(2, "0");
-    return `${y}${m}${d}T${hh}${mm}00`;
-  }
-
-  function escapeICSText(text) {
-    return String(text || "")
-      .replace(/\\/g, "\\\\")
-      .replace(/\n/g, "\\n")
-      .replace(/,/g, "\\,")
-      .replace(/;/g, "\\;");
-  }
-
-  function downloadPrayerICS(label, hour, minute, city) {
-    const now = new Date();
-    const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute, 0);
-    if (startDate.getTime() <= now.getTime()) {
-      startDate.setDate(startDate.getDate() + 1);
-    }
-    const endDate = new Date(startDate.getTime() + 5 * 60 * 1000);
-
-    const summary = `${label} - My Islam (${city})`;
-    const uid = `myislam-${Date.now()}-${hour}${minute}@myislam.app`;
-    const dtStamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-
-    const icsLines = [
-      "BEGIN:VCALENDAR",
-      "VERSION:2.0",
-      "PRODID:-//My Islam//Prayer Alarm//BN",
-      "CALSCALE:GREGORIAN",
-      "METHOD:PUBLISH",
-      "BEGIN:VEVENT",
-      `UID:${uid}`,
-      `DTSTAMP:${dtStamp}`,
-      `DTSTART:${formatICSDate(startDate, startDate.getHours(), startDate.getMinutes())}`,
-      `DTEND:${formatICSDate(endDate, endDate.getHours(), endDate.getMinutes())}`,
-      "RRULE:FREQ=DAILY",
-      `SUMMARY:${escapeICSText(summary)}`,
-      `DESCRIPTION:${escapeICSText(`${label} সময় শুরু হয়েছে (${city}) — My Islam অ্যাপ থেকে দৈনিক রিমাইন্ডার।`)}`,
-      "BEGIN:VALARM",
-      "ACTION:DISPLAY",
-      `DESCRIPTION:${escapeICSText(summary)}`,
-      "TRIGGER:PT0M",
-      "END:VALARM",
-      "END:VEVENT",
-      "END:VCALENDAR",
-    ];
-
-    const blob = new Blob([icsLines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    const safeFile = `my-islam-alarm-${String(hour).padStart(2, "0")}${String(minute).padStart(2, "0")}.ics`;
-    link.download = safeFile;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-
-    const bnTime = toBanglaDigits(`${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`);
-    showPrayerToast(`📅 ${label} (${bnTime}) ক্যালেন্ডার রিমাইন্ডার (.ics) ডাউনলোড হয়েছে`);
-  }
-
-  function triggerNativePrayerAlarm(label, rawTime, city) {
-    const norm = normalizeTimeHHMM(rawTime);
-    if (!norm) {
-      showPrayerToast("⚠️ সময়টি সঠিক নয়");
-      return;
-    }
-
-    const [hour, minute] = norm.split(":").map(Number);
-    const safeCity = city || DEFAULT_CITY.name;
-    const alarmMessage = `${label} (${safeCity}) - My Islam`;
-    const isAndroid = /android/i.test(navigator.userAgent || "");
-    const bnTime = toBanglaDigits(norm);
-
-    if (isAndroid) {
-      const intentUrl =
-        `intent:#Intent;action=android.intent.action.SET_ALARM;` +
-        `i.android.intent.extra.alarm.HOUR=${hour};` +
-        `i.android.intent.extra.alarm.MINUTES=${minute};` +
-        `S.android.intent.extra.alarm.MESSAGE=${encodeURIComponent(alarmMessage)};` +
-        `B.android.intent.extra.alarm.SKIP_UI=false;end`;
-
-      try {
-        const a = document.createElement("a");
-        a.href = intentUrl;
-        a.style.display = "none";
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      } catch {
-        // Fallback button shown below
-      }
-
-      showPrayerToast(
-        `⏰ ${label} (${bnTime}) ফোনের ঘড়িতে অ্যালার্ম খুলছে... না খুললে নিচের বাটনে চাপুন`,
-        "📅 ক্যালেন্ডার (.ics) সেভ করুন",
-        () => downloadPrayerICS(label, hour, minute, safeCity)
-      );
-      return;
-    }
-
-    // iOS / Desktop / other browsers: download universal daily .ics calendar alarm
-    downloadPrayerICS(label, hour, minute, safeCity);
-  }
-
-  window.setNativePrayerAlarm = triggerNativePrayerAlarm;
-
-  window.bindPrayerAlarmButtons = function (container) {
-    const root = container || document;
-    root.querySelectorAll(".prayer-alarm-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const label = btn.getAttribute("data-alarm-label") || "নামাজ";
-        const rawTime = btn.getAttribute("data-alarm-time") || "";
-        const city = btn.getAttribute("data-alarm-city") || DEFAULT_CITY.name;
-        triggerNativePrayerAlarm(label, rawTime, city);
-      });
-    });
-  };
 
   function getSavedPrayerData() {
     try {
@@ -3969,21 +3868,301 @@ function loadPrayerTimes() {
     }
   }
 
-  function updateNextPrayerBanner() {
-    const bar = document.getElementById("next-prayer-bar");
-    if (!bar) return;
+  function isNotifEnabled() {
+    try {
+      return localStorage.getItem(NOTIF_ENABLED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
 
-    const savedData = getSavedPrayerData();
-    if (!savedData || !savedData.timings) {
-      bar.textContent = "🕌 পরবর্তী ওয়াক্তের সময় দেখতে ট্যাপ করুন";
+  function setNotifEnabled(enabled) {
+    try {
+      localStorage.setItem(NOTIF_ENABLED_KEY, enabled ? "1" : "0");
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function getSoundPrefs() {
+    try {
+      const raw = localStorage.getItem(SOUND_PREFS_KEY);
+      if (!raw) return { ...DEFAULT_SOUNDS_BY_KEY };
+      const parsed = JSON.parse(raw);
+      return { ...DEFAULT_SOUNDS_BY_KEY, ...(parsed && typeof parsed === "object" ? parsed : {}) };
+    } catch {
+      return { ...DEFAULT_SOUNDS_BY_KEY };
+    }
+  }
+
+  function saveSoundPref(prayerKey, soundValue) {
+    const prefs = getSoundPrefs();
+    prefs[prayerKey] = soundValue;
+    try {
+      localStorage.setItem(SOUND_PREFS_KEY, JSON.stringify(prefs));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function clearStaleTriggerFlags() {
+    try {
+      const keysToDelete = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(TRIGGER_PREFIX)) {
+          keysToDelete.push(k);
+        }
+      }
+      keysToDelete.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function cleanupOldDayTriggerFlags(todayKey) {
+    try {
+      const keysToDelete = [];
+      const todayPrefix = `${TRIGGER_PREFIX}${todayKey}_`;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(TRIGGER_PREFIX) && !k.startsWith(todayPrefix)) {
+          keysToDelete.push(k);
+        }
+      }
+      keysToDelete.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  // ===== IndexedDB Custom MP3 Storage (Per Prayer Key) =====
+  function openAudioDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error("IndexedDB unavailable"));
+        return;
+      }
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveCustomAudio(prayerKey, file) {
+    const db = await openAudioDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      const store = tx.objectStore(IDB_STORE);
+      store.put({ name: file.name, type: file.type || "audio/mpeg", blob: file }, prayerKey);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function loadCustomAudio(prayerKey) {
+    try {
+      const db = await openAudioDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.get(prayerKey);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  // ===== Web Audio API Rich Synthesized Sounds (100% Offline) =====
+  function getAudioContext() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx.state === "suspended") {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    return sharedAudioCtx;
+  }
+
+  function scheduleTone(ctx, freq, startOffset, duration, volume, type = "sine", overtoneGain = 0) {
+    const now = ctx.currentTime + startOffset;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + Math.min(0.04, duration * 0.15));
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.05);
+
+    if (overtoneGain > 0) {
+      const osc2 = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      osc2.type = "triangle";
+      osc2.frequency.setValueAtTime(freq * 2, now);
+      g2.gain.setValueAtTime(0.0001, now);
+      g2.gain.linearRampToValueAtTime(overtoneGain, now + 0.03);
+      g2.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.75);
+      osc2.connect(g2);
+      g2.connect(ctx.destination);
+      osc2.start(now);
+      osc2.stop(now + duration + 0.05);
+    }
+  }
+
+  function playSynthesizedSound(soundType) {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    if (soundType === "adhan") {
+      // Melodic Adhan-inspired phrase (Hijaz feel, warm & loud)
+      const phrase = [
+        [293.66, 0.0, 0.65, 0.42],  // D4
+        [311.13, 0.68, 0.48, 0.38], // Eb4
+        [369.99, 1.18, 0.75, 0.45], // F#4
+        [392.00, 1.98, 0.65, 0.46], // G4
+        [369.99, 2.68, 0.45, 0.40], // F#4
+        [311.13, 3.16, 0.45, 0.36], // Eb4
+        [293.66, 3.65, 0.95, 0.42], // D4
+      ];
+      phrase.forEach(([f, t, d, v]) => scheduleTone(ctx, f, t, d, v, "triangle", v * 0.25));
+    } else if (soundType === "mosque_bell") {
+      // Deep resonant double mosque chime / bell
+      [0.0, 1.1].forEach((offset) => {
+        scheduleTone(ctx, 261.63, offset, 1.35, 0.38, "sine", 0.14);
+        scheduleTone(ctx, 392.00, offset + 0.02, 1.1, 0.28, "sine", 0.08);
+        scheduleTone(ctx, 523.25, offset + 0.04, 0.9, 0.22, "triangle", 0);
+      });
+    } else if (soundType === "fajr_wakeup") {
+      // Bright, ascending wake-up chime sequence
+      const notes = [392.00, 493.88, 587.33, 783.99, 587.33, 783.99];
+      notes.forEach((f, idx) => {
+        const t = idx * 0.26;
+        scheduleTone(ctx, f, t, idx === notes.length - 1 ? 0.95 : 0.38, 0.38, "triangle", 0.12);
+      });
+    } else if (soundType === "tasbih_ping") {
+      // Crisp crystalline singing-bowl / tasbih pings
+      [0.0, 0.55, 1.1].forEach((offset, idx) => {
+        const freq = idx === 2 ? 1174.66 : 987.77;
+        scheduleTone(ctx, freq, offset, 0.85, 0.32, "sine", 0.1);
+      });
+    } else if (soundType === "digital_alarm") {
+      // Loud classic digital beep-beep alarm
+      [0.0, 0.22, 0.65, 0.87, 1.3, 1.52].forEach((offset, idx) => {
+        scheduleTone(ctx, idx % 2 === 0 ? 1046.5 : 880, offset, 0.16, 0.35, "square", 0);
+      });
+    }
+  }
+
+  function stopCustomAudio() {
+    if (activeCustomAudioEl) {
+      try {
+        activeCustomAudioEl.pause();
+        activeCustomAudioEl.currentTime = 0;
+      } catch {
+        // Ignore errors
+      }
+      activeCustomAudioEl = null;
+    }
+    if (activeCustomAudioUrl) {
+      URL.revokeObjectURL(activeCustomAudioUrl);
+      activeCustomAudioUrl = null;
+    }
+  }
+
+  async function playPrayerAlertSound(prayerKey, overrideSoundType) {
+    const prefs = getSoundPrefs();
+    const soundType = overrideSoundType || prefs[prayerKey] || DEFAULT_SOUNDS_BY_KEY[prayerKey] || "adhan";
+
+    if (soundType === "silent") return;
+
+    stopCustomAudio();
+
+    if (soundType === "custom") {
+      const savedAudio = await loadCustomAudio(prayerKey);
+      if (savedAudio && savedAudio.blob) {
+        try {
+          activeCustomAudioUrl = URL.createObjectURL(savedAudio.blob);
+          activeCustomAudioEl = new Audio(activeCustomAudioUrl);
+          activeCustomAudioEl.volume = 1.0;
+          activeCustomAudioEl.onended = () => stopCustomAudio();
+          await activeCustomAudioEl.play();
+          return;
+        } catch {
+          stopCustomAudio();
+        }
+      }
+      // Fallback if custom audio missing or blocked
+      playSynthesizedSound("adhan");
       return;
     }
+
+    playSynthesizedSound(soundType);
+  }
+
+  // ===== Android Background Keep-Alive: Silent Looping PCM WAV + MediaSession =====
+  function createSilentWavBlobUrl() {
+    const sampleRate = 8000;
+    const durationSec = 2;
+    const numChannels = 1;
+    const bitsPerSample = 16;
+    const numSamples = sampleRate * durationSec;
+    const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+    const blockAlign = numChannels * (bitsPerSample / 8);
+    const dataSize = numSamples * blockAlign;
+
+    const buffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buffer);
+
+    const writeString = (offset, str) => {
+      for (let i = 0; i < str.length; i++) {
+        view.setUint8(offset + i, str.charCodeAt(i));
+      }
+    };
+
+    writeString(0, "RIFF");
+    view.setUint32(4, 36 + dataSize, true);
+    writeString(8, "WAVE");
+    writeString(12, "fmt ");
+    view.setUint32(16, 16, true); // PCM chunk size
+    view.setUint16(20, 1, true); // AudioFormat = PCM
+    view.setUint16(22, numChannels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, byteRate, true);
+    view.setUint16(32, blockAlign, true);
+    view.setUint16(34, bitsPerSample, true);
+    writeString(36, "data");
+    view.setUint32(40, dataSize, true);
+    // Remaining PCM bytes are already zeroed (absolute silence)
+
+    const blob = new Blob([buffer], { type: "audio/wav" });
+    return URL.createObjectURL(blob);
+  }
+
+  function computeNextPrayerInfo(nowDate) {
+    const savedData = getSavedPrayerData();
+    if (!savedData || !savedData.timings) return null;
 
     const timings = savedData.timings;
     const resolved = getResolvedPrayerTimesMap(timings);
     const city = savedData.city || DEFAULT_CITY.name;
 
-    const now = new Date();
+    const now = nowDate || new Date();
     const nowSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
 
     let nextPrayer = null;
@@ -3994,25 +4173,411 @@ function loadPrayerTimes() {
       const prayerSeconds = hh * 3600 + mm * 60;
       if (prayerSeconds > nowSeconds) {
         nextPrayer = {
+          key: p.key,
           label: p.label,
           hhmm: hhmm,
           diffSeconds: prayerSeconds - nowSeconds,
+          city: city,
         };
         break;
       }
     }
 
-    // After Isha, next prayer is tomorrow's Fajr
     if (!nextPrayer && resolved.Fajr) {
       const [hh, mm] = resolved.Fajr.split(":").map(Number);
       const fajrSeconds = hh * 3600 + mm * 60;
       nextPrayer = {
+        key: "Fajr",
         label: "ফজর",
         hhmm: resolved.Fajr,
         diffSeconds: 86400 - nowSeconds + fajrSeconds,
+        city: city,
       };
     }
 
+    return nextPrayer;
+  }
+
+  function syncKeepAliveMediaSession() {
+    if (!("mediaSession" in navigator)) return;
+    if (!isNotifEnabled()) return;
+
+    const nextInfo = computeNextPrayerInfo(new Date());
+    const title = nextInfo
+      ? `🕌 পরবর্তী ওয়াক্ত: ${nextInfo.label} (${toBanglaDigits(nextInfo.hhmm)})`
+      : "🕌 পরবর্তী ওয়াক্ত: My Islam";
+
+    if (title === lastMediaSessionTitle && navigator.mediaSession.metadata) {
+      return;
+    }
+    lastMediaSessionTitle = title;
+
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: title,
+        artist: "My Islam",
+        album: nextInfo && nextInfo.city ? nextInfo.city : DEFAULT_CITY.name,
+        artwork: [
+          { src: "favicon.jpeg", sizes: "192x192", type: "image/jpeg" },
+          { src: "favicon.jpeg", sizes: "512x512", type: "image/jpeg" },
+        ],
+      });
+      navigator.mediaSession.playbackState = "playing";
+    } catch {
+      // Ignore MediaMetadata errors on older browsers
+    }
+  }
+
+  window.syncKeepAliveMediaSession = syncKeepAliveMediaSession;
+
+  function attachOneTimeGestureRetry() {
+    if (pendingUserGestureListenerAttached) return;
+    pendingUserGestureListenerAttached = true;
+
+    const retryStart = () => {
+      pendingUserGestureListenerAttached = false;
+      document.removeEventListener("pointerdown", retryStart, true);
+      document.removeEventListener("touchstart", retryStart, true);
+      if (isNotifEnabled()) {
+        startKeepAliveSession();
+      }
+    };
+
+    document.addEventListener("pointerdown", retryStart, { once: true, capture: true });
+    document.addEventListener("touchstart", retryStart, { once: true, capture: true });
+  }
+
+  function startKeepAliveSession() {
+    if (!isNotifEnabled()) return;
+
+    try {
+      if (!keepAliveBlobUrl) {
+        keepAliveBlobUrl = createSilentWavBlobUrl();
+      }
+      if (!keepAliveAudioEl) {
+        keepAliveAudioEl = document.createElement("audio");
+        keepAliveAudioEl.src = keepAliveBlobUrl;
+        keepAliveAudioEl.loop = true;
+        keepAliveAudioEl.preload = "auto";
+        keepAliveAudioEl.setAttribute("playsinline", "");
+        keepAliveAudioEl.setAttribute("aria-hidden", "true");
+        // Keep element volume at 1.0 with truly silent PCM samples so Android keeps the MediaSession alive
+        keepAliveAudioEl.volume = 1.0;
+      }
+
+      const playPromise = keepAliveAudioEl.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise
+          .then(() => {
+            syncKeepAliveMediaSession();
+          })
+          .catch(() => {
+            attachOneTimeGestureRetry();
+          });
+      } else {
+        syncKeepAliveMediaSession();
+      }
+
+      if ("mediaSession" in navigator) {
+        try {
+          navigator.mediaSession.setActionHandler("play", () => {
+            if (isNotifEnabled() && keepAliveAudioEl) {
+              keepAliveAudioEl.play().catch(() => {});
+              navigator.mediaSession.playbackState = "playing";
+            }
+          });
+          navigator.mediaSession.setActionHandler("pause", () => {
+            if (keepAliveAudioEl) {
+              keepAliveAudioEl.pause();
+            }
+            if ("mediaSession" in navigator) {
+              navigator.mediaSession.playbackState = "paused";
+            }
+          });
+        } catch {
+          // Ignore unsupported action handlers
+        }
+      }
+    } catch {
+      // Ignore audio initialization errors
+    }
+  }
+
+  function stopKeepAliveSession() {
+    lastMediaSessionTitle = "";
+    if (keepAliveAudioEl) {
+      try {
+        keepAliveAudioEl.pause();
+        keepAliveAudioEl.currentTime = 0;
+      } catch {
+        // Ignore errors
+      }
+    }
+    if ("mediaSession" in navigator) {
+      try {
+        navigator.mediaSession.metadata = null;
+        navigator.mediaSession.playbackState = "none";
+      } catch {
+        // Ignore errors
+      }
+    }
+  }
+
+  // ===== System Notification Delivery =====
+  function deliverSystemNotification(label, hhmm, city, isSilent) {
+    const bnTime = toBanglaDigits(hhmm);
+    const title = `🕌 ${label} এর সময় হয়েছে (${bnTime})`;
+    const body = `${city} — এখন ${label} এর সময় শুরু হয়েছে।`;
+    const tag = `my-islam-prayer-${hhmm}`;
+
+    if (!("Notification" in window) || Notification.permission !== "granted") {
+      return;
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.ready
+        .then((reg) => {
+          if (reg && reg.active) {
+            reg.active.postMessage({
+              type: "SHOW_PRAYER_NOTIFICATION",
+              title: title,
+              body: body,
+              tag: tag,
+              silent: isSilent,
+            });
+          } else if (reg && typeof reg.showNotification === "function") {
+            reg.showNotification(title, {
+              body: body,
+              icon: "favicon.jpeg",
+              badge: "favicon.jpeg",
+              tag: tag,
+              renotify: true,
+              requireInteraction: true,
+              silent: isSilent,
+            });
+          }
+        })
+        .catch(() => {
+          try {
+            new Notification(title, { body: body, icon: "favicon.jpeg", silent: isSilent });
+          } catch {
+            // Ignore fallback error
+          }
+        });
+    } else {
+      try {
+        new Notification(title, { body: body, icon: "favicon.jpeg", silent: isSilent });
+      } catch {
+        // Ignore fallback error
+      }
+    }
+  }
+
+  // ===== 5-Second Background Prayer Time Checker (All 8 Times) =====
+  function checkPrayerTimesNow() {
+    if (!isNotifEnabled()) return;
+
+    const savedData = getSavedPrayerData();
+    if (!savedData || !savedData.timings) return;
+
+    const now = new Date();
+    const todayKey = getTodayKey(now);
+    const currentHHMM = getCurrentHHMM(now);
+    const city = savedData.city || DEFAULT_CITY.name;
+    const resolved = getResolvedPrayerTimesMap(savedData.timings);
+    const prefs = getSoundPrefs();
+
+    cleanupOldDayTriggerFlags(todayKey);
+    syncKeepAliveMediaSession();
+
+    for (const item of SCHEDULED_EIGHT_ITEMS) {
+      const targetHHMM = resolved[item.key];
+      if (!targetHHMM || targetHHMM !== currentHHMM) continue;
+
+      const flagKey = `${TRIGGER_PREFIX}${todayKey}_${item.key}`;
+      try {
+        if (localStorage.getItem(flagKey) === "1") continue;
+        localStorage.setItem(flagKey, "1");
+      } catch {
+        // Continue even if storage fails
+      }
+
+      const soundChoice = prefs[item.key] || DEFAULT_SOUNDS_BY_KEY[item.key] || "adhan";
+      const isSilent = soundChoice === "silent";
+
+      deliverSystemNotification(item.label, targetHHMM, city, isSilent);
+      if (!isSilent) {
+        playPrayerAlertSound(item.key, soundChoice);
+      }
+      showPrayerToast(`${item.icon} ${item.label} (${toBanglaDigits(targetHHMM)}) এর সময় হয়েছে!`);
+    }
+  }
+
+  // ===== Render Collapsible 8-Time Notification & Sound Settings Panel =====
+  window.mountPrayerNotificationPanel = function (mountEl, timings, city) {
+    if (!mountEl) return;
+    const resolved = getResolvedPrayerTimesMap(timings);
+    const enabled = isNotifEnabled();
+    const prefs = getSoundPrefs();
+
+    const rowsHtml = SCHEDULED_EIGHT_ITEMS.map((item) => {
+      const selected = prefs[item.key] || DEFAULT_SOUNDS_BY_KEY[item.key] || "adhan";
+      const timeStr = resolved[item.key] ? toBanglaDigits(resolved[item.key]) : "--:--";
+      const optionsHtml = SOUND_OPTIONS.map(
+        (opt) =>
+          `<option value="${opt.value}"${opt.value === selected ? " selected" : ""}>${opt.label}</option>`
+      ).join("");
+
+      return `
+        <div class="prayer-sound-row" data-prayer-key="${item.key}">
+          <div class="prayer-sound-row-main">
+            <div class="prayer-sound-label">
+              ${item.icon} ${item.label}
+              <span class="prayer-sound-time">${timeStr}</span>
+            </div>
+            <select class="prayer-sound-select" data-sound-for="${item.key}" aria-label="${item.label} সাউন্ড পছন্দ করুন">
+              ${optionsHtml}
+            </select>
+            <button type="button" class="prayer-sound-test-btn" data-test-for="${item.key}" title="${item.label} সাউন্ড টেস্ট" aria-label="${item.label} সাউন্ড টেস্ট">🔊</button>
+          </div>
+          <div class="prayer-custom-audio-row${selected === "custom" ? " is-visible" : ""}" data-custom-row="${item.key}">
+            <label class="prayer-custom-file-btn">
+              📂 অডিও সিলেক্ট করুন
+              <input type="file" accept="audio/*" class="prayer-custom-file-input" data-file-for="${item.key}" />
+            </label>
+            <span class="prayer-custom-file-name" data-filename-for="${item.key}">কোনো ফাইল নেই</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    mountEl.innerHTML = `
+      <div class="prayer-notif-panel">
+        <div class="prayer-notif-header">
+          <label class="prayer-notif-title" for="prayer-notif-master-toggle">🔔 নোটিফিকেশন চালু করুন</label>
+          <label class="prayer-switch" aria-label="নোটিফিকেশন চালু বা বন্ধ করুন">
+            <input type="checkbox" id="prayer-notif-master-toggle"${enabled ? " checked" : ""} />
+            <span class="prayer-switch-slider"></span>
+          </label>
+        </div>
+        <div class="prayer-notif-body${enabled ? "" : " is-hidden"}" id="prayer-notif-body">
+          <div class="prayer-sound-list">
+            ${rowsHtml}
+          </div>
+          <div class="prayer-notif-tip">
+            💡 <strong>জরুরি টিপস (নোটিফিকেশন সচল রাখতে):</strong> ৮টি সময়ের সঠিক নোটিফিকেশন ও আযান/অ্যালার্ট সাউন্ড পেতে অ্যাপসটি পুরোপুরি বন্ধ (Close) না করে মিনিমাইজ করে রাখুন। ফোনের রিসেন্ট অ্যাপস মেনু থেকে অ্যাপসটি লক 🔒 করে রাখুন যেন স্ক্রিন লক থাকলেও ব্যাকগ্রাউন্ডে সময়মতো সাউন্ড বাজে।
+          </div>
+        </div>
+      </div>
+    `;
+
+    const masterToggle = mountEl.querySelector("#prayer-notif-master-toggle");
+    const panelBody = mountEl.querySelector("#prayer-notif-body");
+
+    if (masterToggle && panelBody) {
+      masterToggle.addEventListener("change", async () => {
+        const turnOn = masterToggle.checked;
+        if (turnOn) {
+          // Clear stale daily trigger flags so fresh alerts/tests fire immediately
+          clearStaleTriggerFlags();
+          setNotifEnabled(true);
+          panelBody.classList.remove("is-hidden");
+
+          // Request browser notification permission
+          if ("Notification" in window && Notification.permission === "default") {
+            try {
+              await Notification.requestPermission();
+            } catch {
+              // Permission request ignored/blocked
+            }
+          }
+
+          // Start silent WAV + MediaSession keep-alive inside user gesture
+          startKeepAliveSession();
+          syncKeepAliveMediaSession();
+          playSynthesizedSound("tasbih_ping");
+          showPrayerToast("🔔 নামাজের নোটিফিকেশন ও ব্যাকগ্রাউন্ড অ্যালার্ট চালু হয়েছে");
+          checkPrayerTimesNow();
+        } else {
+          setNotifEnabled(false);
+          panelBody.classList.add("is-hidden");
+          stopCustomAudio();
+          stopKeepAliveSession();
+          showPrayerToast("🔕 নামাজের নোটিফিকেশন বন্ধ করা হয়েছে");
+        }
+      });
+    }
+
+    // Bind per-prayer sound selectors
+    mountEl.querySelectorAll(".prayer-sound-select").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        const prayerKey = sel.getAttribute("data-sound-for");
+        const val = sel.value;
+        saveSoundPref(prayerKey, val);
+
+        const customRow = mountEl.querySelector(`[data-custom-row="${prayerKey}"]`);
+        if (customRow) {
+          customRow.classList.toggle("is-visible", val === "custom");
+        }
+
+        if (val !== "silent" && val !== "custom") {
+          playPrayerAlertSound(prayerKey, val);
+        }
+      });
+    });
+
+    // Bind per-prayer test buttons
+    mountEl.querySelectorAll(".prayer-sound-test-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const prayerKey = btn.getAttribute("data-test-for");
+        const sel = mountEl.querySelector(`[data-sound-for="${prayerKey}"]`);
+        const val = sel ? sel.value : "adhan";
+        if (val === "silent") {
+          showPrayerToast("🔇 এই ওয়াক্তের জন্য 'সাইলেন্ট' নির্বাচন করা আছে");
+          return;
+        }
+        playPrayerAlertSound(prayerKey, val);
+        const item = SCHEDULED_EIGHT_ITEMS.find((i) => i.key === prayerKey);
+        showPrayerToast(`🔊 ${item ? item.label : "নামাজ"} সাউন্ড টেস্ট চলছে...`);
+      });
+    });
+
+    // Bind custom MP3 file inputs and restore saved filenames from IndexedDB
+    mountEl.querySelectorAll(".prayer-custom-file-input").forEach((input) => {
+      const prayerKey = input.getAttribute("data-file-for");
+      const nameEl = mountEl.querySelector(`[data-filename-for="${prayerKey}"]`);
+
+      loadCustomAudio(prayerKey).then((saved) => {
+        if (saved && saved.name && nameEl) {
+          nameEl.textContent = saved.name;
+        }
+      });
+
+      input.addEventListener("change", async () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        try {
+          await saveCustomAudio(prayerKey, file);
+          if (nameEl) nameEl.textContent = file.name;
+          showPrayerToast(`✅ কাস্টম অডিও সেভ হয়েছে: ${file.name}`);
+        } catch {
+          showPrayerToast("⚠️ অডিও ফাইল সেভ করা যায়নি");
+        }
+      });
+    });
+
+    // Refresh keep-alive status if opened while ON for this city
+    if (enabled && city) {
+      syncKeepAliveMediaSession();
+    }
+  };
+
+  // ===== Live Front-Page Next Prayer Countdown Banner (Intact) =====
+  function updateNextPrayerBanner() {
+    const bar = document.getElementById("next-prayer-bar");
+    if (!bar) return;
+
+    const nextPrayer = computeNextPrayerInfo(new Date());
     if (!nextPrayer) {
       bar.textContent = "🕌 পরবর্তী ওয়াক্তের সময় দেখতে ট্যাপ করুন";
       return;
@@ -4034,7 +4599,7 @@ function loadPrayerTimes() {
     const bnTime = toBanglaDigits(nextPrayer.hhmm);
     bar.innerHTML =
       `🕌 পরবর্তী ওয়াক্ত: ${nextPrayer.label} (${bnTime}) — বাকি ${remainingText}` +
-      `<span class="next-prayer-city">📍 ${city}</span>`;
+      `<span class="next-prayer-city">📍 ${nextPrayer.city}</span>`;
   }
 
   window.updateNextPrayerBanner = updateNextPrayerBanner;
@@ -4062,7 +4627,12 @@ function loadPrayerTimes() {
 
     updateNextPrayerBanner();
 
+    if (isNotifEnabled()) {
+      startKeepAliveSession();
+    }
+
     if (!needsRefresh) {
+      checkPrayerTimesNow();
       return;
     }
 
@@ -4097,15 +4667,21 @@ function loadPrayerTimes() {
           // Ignore storage errors
         }
         updateNextPrayerBanner();
+        syncKeepAliveMediaSession();
+        checkPrayerTimesNow();
       })
       .catch(() => {
         // Offline or unreachable — keep any existing saved timings
         updateNextPrayerBanner();
+        syncKeepAliveMediaSession();
       });
   }
 
   // Start live 1-second Next Prayer Countdown on the front page
   setInterval(updateNextPrayerBanner, 1000);
+  // Start 5-second background prayer time notification/sound checker
+  setInterval(checkPrayerTimesNow, 5000);
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", ensurePrayerTimesReadyOnStartup);
   } else {

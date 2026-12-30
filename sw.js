@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-islam-v-notification-fix';
+const CACHE_NAME = 'my-islam-v-keepalive-fix';
 const APP_SHELL = [
   '/',
   'index.html',

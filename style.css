@@ -231,273 +231,103 @@ body.sidebar-open #overlay {
   font-size: 17.5px;
 }
 
-/* Prayer Time Notification & Sound Alert Controls */
-.prayer-notif-panel {
-  background-color: #FEF9E7;
-  border: 1.5px solid rgba(25, 135, 84, 0.45);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin: 16px 0 0;
-  box-shadow: 0 2px 6px rgba(15, 81, 50, 0.08);
-  box-sizing: border-box;
+/* Prayer Times row with compact native alarm button */
+.prayer-times-box ul.prayer-list-with-alarms {
+  list-style: none;
+  padding-left: 0;
+  margin: 10px 0 0;
 }
 
-.prayer-notif-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.prayer-notif-toggle-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  cursor: pointer;
-  color: #0F5132;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.3;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.prayer-notif-checkbox {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
-.prayer-notif-switch {
-  position: relative;
-  flex-shrink: 0;
-  width: 44px;
-  height: 24px;
-  border-radius: 999px;
-  background-color: #b7c4bd;
-  transition: background-color 0.2s ease;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
-}
-
-.prayer-notif-switch::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background-color: #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-  transition: transform 0.2s ease;
-}
-
-.prayer-notif-checkbox:checked + .prayer-notif-switch {
-  background-color: #198754;
-}
-
-.prayer-notif-checkbox:checked + .prayer-notif-switch::after {
-  transform: translateX(20px);
-}
-
-.prayer-notif-checkbox:focus-visible + .prayer-notif-switch {
-  outline: 2px solid #0F5132;
-  outline-offset: 2px;
-}
-
-.prayer-notif-collapsible {
-  overflow: hidden;
-  max-height: 0;
-  opacity: 0;
-  transition: max-height 0.35s ease, opacity 0.25s ease;
-}
-
-.prayer-notif-collapsible.is-open {
-  max-height: 2400px;
-  opacity: 1;
-}
-
-.prayer-sound-group {
-  margin-top: 8px;
-  padding-top: 9px;
-  border-top: 1px dashed rgba(25, 135, 84, 0.3);
-}
-
-.prayer-sound-label {
-  display: block;
-  margin-bottom: 7px;
-  color: #0F5132;
-  font-size: 14.5px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-.prayer-per-sound-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.prayer-sound-item {
-  background-color: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(25, 135, 84, 0.28);
-  border-radius: 9px;
-  padding: 6px 8px;
-  box-sizing: border-box;
-}
-
-.prayer-sound-item-main {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.prayer-sound-item-name {
-  flex: 0 0 72px;
-  color: #0F5132;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-
-.prayer-sound-select {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 6px 8px;
-  border: 1.5px solid rgba(25, 135, 84, 0.45);
-  border-radius: 7px;
-  background-color: #ffffff;
-  color: #0F5132;
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.25;
-  cursor: pointer;
-}
-
-.prayer-sound-select:focus {
-  outline: 2px solid rgba(25, 135, 84, 0.35);
-  outline-offset: 1px;
-}
-
-.prayer-sound-mini-test {
-  flex: 0 0 34px;
-  width: 34px;
-  height: 34px;
-  border: 1.5px solid #198754;
-  border-radius: 50%;
-  background-color: #ffffff;
-  color: #0F5132;
-  font-size: 15px;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.1s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.prayer-sound-mini-test:hover,
-.prayer-sound-mini-test:active {
-  background-color: #0F5132;
-  color: #FEF9E7;
-  transform: scale(0.95);
-}
-
-.prayer-custom-audio-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px dashed rgba(25, 135, 84, 0.2);
-  flex-wrap: wrap;
-}
-
-.prayer-custom-audio-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  border: 1.5px solid rgba(25, 135, 84, 0.65);
-  border-radius: 7px;
-  background-color: #e8f5e9;
-  color: #0F5132;
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.2;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.prayer-custom-audio-btn:hover,
-.prayer-custom-audio-btn:active {
-  background-color: #198754;
-  color: #ffffff;
-}
-
-.prayer-custom-audio-name {
-  flex: 1 1 110px;
-  min-width: 0;
-  font-size: 12.5px;
-  color: #2c523d;
-  line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.prayer-custom-clear-btn {
-  padding: 4px 8px;
-  border: 1px solid rgba(198, 40, 40, 0.45);
-  border-radius: 6px;
-  background-color: #fff5f5;
-  color: #b71c1c;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-  cursor: pointer;
-}
-
-.prayer-custom-clear-btn:hover,
-.prayer-custom-clear-btn:active {
-  background-color: #c62828;
-  color: #ffffff;
-}
-
-.prayer-notif-actions {
+.prayer-times-box .prayer-time-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 6px;
-  flex-wrap: wrap;
+  padding: 5px 0;
+  border-bottom: 1px dashed rgba(15, 81, 50, 0.14);
 }
 
-.prayer-notif-status {
-  margin: 0;
+.prayer-times-box .prayer-time-row:last-child {
+  border-bottom: none;
+}
+
+.prayer-time-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.prayer-alarm-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1.5px solid #198754;
+  border-radius: 999px;
+  background-color: #FEF9E7;
+  color: #0F5132;
   font-size: 13px;
-  line-height: 1.3;
-  color: #2c523d;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(15, 81, 50, 0.12);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.prayer-bg-tip {
+.prayer-alarm-btn:hover,
+.prayer-alarm-btn:active {
+  background-color: #0F5132;
+  color: #FEF9E7;
+  transform: scale(0.96);
+}
+
+/* Clean help note replacing old Web Notification toggle section */
+.prayer-alarm-help-note {
   background: #f0fdf4;
   border-left: 4px solid #15803d;
   border-radius: 10px;
   padding: 12px 14px;
-  margin-top: 12px;
-  margin-bottom: 2px;
+  margin-top: 16px;
   font-size: 14.5px;
   line-height: 1.5;
   color: #14532d;
   text-align: left;
   box-sizing: border-box;
+}
+
+.prayer-alarm-help-note strong {
+  color: #0F5132;
+}
+
+/* Front-page live Next Prayer Countdown Banner */
+.next-prayer-bar {
+  margin: 8px 0 2px;
+  padding: 9px 12px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  background-color: #e8f5e9;
+  color: #0F5132;
+  border: 1px solid rgba(25, 135, 84, 0.38);
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(15, 81, 50, 0.12);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.next-prayer-bar:active {
+  background-color: #d7eed9;
+}
+
+.next-prayer-city {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #2c523d;
+  margin-top: 2px;
 }
 
 .info-install-bottom-note {
@@ -520,11 +350,25 @@ body.sidebar-open #overlay {
   border: 1.5px solid #198754;
   border-radius: 12px;
   padding: 10px 16px;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 600;
   line-height: 1.35;
   text-align: center;
   box-shadow: 0 8px 22px rgba(15, 81, 50, 0.24), 0 2px 6px rgba(0, 0, 0, 0.14);
+}
+
+.prayer-toast-action-btn {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 5px 12px;
+  border: 1.5px solid #0F5132;
+  border-radius: 999px;
+  background-color: #0F5132;
+  color: #FEF9E7;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
 }
 
 /* Grid layout for random buttons */

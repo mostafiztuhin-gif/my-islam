@@ -3631,33 +3631,38 @@ function loadPrayerTimes() {
     const nightDuration = fajrMin - ishaMin;
     const tahajjud = minutesToTime((ishaMin + Math.floor(nightDuration * 2 / 3)) % (24 * 60));
 
+    const escapeAttr = (str) =>
+      String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+    const renderAlarmBtn = (label, rawTime) =>
+      `<button type="button" class="prayer-alarm-btn" data-alarm-label="${escapeAttr(label)}" data-alarm-time="${escapeAttr(rawTime)}" data-alarm-city="${escapeAttr(city)}" aria-label="${escapeAttr(label)} অ্যালার্ম সেট করুন">⏰ অ্যালার্ম</button>`;
+
     const html = `
       <h3>🕌 নামাজের সময়সূচী</h3>
       <p>📍 ${city}</p>
       ${notice}
-  <ul>
-      <li>🕓 ফজর: ${timings.Fajr}</li>      
-      <li>🌤️ ইশরাক: ${ishrak}</li>
-      <li>☀️ চাশত: ${chasht}</li>
-      <li>🕛 যোহর: ${timings.Dhuhr}</li>
-      <li>🕓 আসর: ${timings.Asr}</li>
-      <li>🕡 মাগরিব: ${timings.Maghrib}</li>
-      <li>🕗 ইশা: ${timings.Isha}</li>
-      <li>🌃 তাহাজ্জুদ: ${tahajjud}</li>
+      <ul class="prayer-list-with-alarms">
+        <li class="prayer-time-row"><span class="prayer-time-label">🕓 ফজর: ${timings.Fajr}</span>${renderAlarmBtn("ফজর", timings.Fajr)}</li>
+        <li class="prayer-time-row"><span class="prayer-time-label">🌤️ ইশরাক: ${ishrak}</span>${renderAlarmBtn("ইশরাক", ishrak)}</li>
+        <li class="prayer-time-row"><span class="prayer-time-label">☀️ চাশত: ${chasht}</span></li>
+        <li class="prayer-time-row"><span class="prayer-time-label">🕛 যোহর: ${timings.Dhuhr}</span>${renderAlarmBtn("যোহর", timings.Dhuhr)}</li>
+        <li class="prayer-time-row"><span class="prayer-time-label">🕓 আসর: ${timings.Asr}</span>${renderAlarmBtn("আসর", timings.Asr)}</li>
+        <li class="prayer-time-row"><span class="prayer-time-label">🕡 মাগরিব: ${timings.Maghrib}</span>${renderAlarmBtn("মাগরিব", timings.Maghrib)}</li>
+        <li class="prayer-time-row"><span class="prayer-time-label">🕗 ইশা: ${timings.Isha}</span>${renderAlarmBtn("ইশা", timings.Isha)}</li>
+        <li class="prayer-time-row"><span class="prayer-time-label">🌃 তাহাজ্জুদ: ${tahajjud}</span>${renderAlarmBtn("তাহাজ্জুদ", tahajjud)}</li>
       </ul>
-      <br>
-     </ul>
       <div style="background:#E1FAE8; border:1px solid #ffe082; border-radius:10px; padding:12px; margin-top:16px;">
-        <ul style="margin:0; padding-left:18px; color:#5d4037;">
-      <li>🌄 সূর্যোদয়: ${timings.Sunrise}</li>
-      <li>🌅 সূর্যাস্ত: ${timings.Sunset}</li>
-      <li>🌑 সেহেরী শেষ: ${timings.Imsak}</li>
-      <li>🌇 ইফতার : ${timings.Maghrib}</li>
+        <ul class="prayer-list-with-alarms" style="margin:0; color:#5d4037;">
+          <li class="prayer-time-row"><span class="prayer-time-label">🌄 সূর্যোদয়: ${timings.Sunrise}</span>${renderAlarmBtn("সূর্যোদয়", timings.Sunrise)}</li>
+          <li class="prayer-time-row"><span class="prayer-time-label">🌅 সূর্যাস্ত: ${timings.Sunset}</span></li>
+          <li class="prayer-time-row"><span class="prayer-time-label">🌑 সেহেরী শেষ: ${timings.Imsak}</span></li>
+          <li class="prayer-time-row"><span class="prayer-time-label">🌇 ইফতার : ${timings.Maghrib}</span></li>
         </ul>
       </div>
-    </ul>
-      <br>
-      </ul>
 
       <!-- ✅ আজকের সালাতের নিষিদ্ধ সময় -->
       <div style="background:#FAE1E5; border:1px solid #ffe082; border-radius:10px; padding:12px; margin-top:16px;">
@@ -3669,29 +3674,9 @@ function loadPrayerTimes() {
         </ul>
       </div>
 
-      <!-- 🔔 Notification & Per-Prayer Sound Settings (Placed directly above Close button) -->
-      <div class="prayer-notif-panel" role="region" aria-label="নামাজের সময় নোটিফিকেশন ও সাউন্ড">
-        <div class="prayer-notif-row">
-          <label class="prayer-notif-toggle-label" for="prayer-notif-toggle">
-            <span>🔔 নোটিফিকেশন চালু করুন</span>
-            <input type="checkbox" id="prayer-notif-toggle" class="prayer-notif-checkbox">
-            <span class="prayer-notif-switch" aria-hidden="true"></span>
-          </label>
-        </div>
-        <div id="prayer-notif-collapsible" class="prayer-notif-collapsible">
-          <div class="prayer-notif-actions">
-            <span id="prayer-notif-status" class="prayer-notif-status"></span>
-          </div>
-          <div class="prayer-sound-group">
-            <div class="prayer-sound-label">🎵 প্রতিটি সময়ের জন্য আলাদা সাউন্ড পছন্দ করুন:</div>
-            <div id="prayer-per-sound-list" class="prayer-per-sound-list">
-              ${typeof window.renderPerPrayerSoundRows === "function" ? window.renderPerPrayerSoundRows() : ""}
-            </div>
-          </div>
-          <div class="prayer-bg-tip" role="note">
-            💡 জরুরি টিপস (নোটিফিকেশন সচল রাখতে): ৫ ওয়াক্ত নামাজের সময় সঠিক নোটিফিকেশন ও আযান/অ্যালার্ট সাউন্ড পেতে অ্যাপসটি পুরোপুরি বন্ধ (Close) না করে মিনিমাইজ করে রাখুন। ফোনের রিসেন্ট অ্যাপস লিস্ট থেকে অ্যাপসটির ওপর চেপে ধরে লক (🔒) করে রাখলে এটি ব্যাকগ্রাউন্ডে সবসময় সচল থাকবে এবং এতে অতিরিক্ত ব্যাটারি খরচ হয় না।
-          </div>
-        </div>
+      <!-- ⏰ Native Phone Clock / Calendar Alarm Note -->
+      <div class="prayer-alarm-help-note" role="note">
+        ⏰ <strong>স্থায়ী অ্যালার্ম সেট করার নিয়ম:</strong> যেকোনো ওয়াক্ত বা সময়ের পাশের <strong>"⏰ অ্যালার্ম"</strong> বাটনে চাপ দিলে আপনার নির্বাচিত শহরের (<strong>${city}</strong>) সঠিক সময় অনুযায়ী সরাসরি ফোনের ঘড়ি (Clock) অথবা ক্যালেন্ডার (Calendar) অ্যাপে দৈনিক অ্যালার্ম সেট হয়ে যাবে—যা অ্যাপ বা ব্রাউজার পুরোপুরি বন্ধ থাকলেও ঠিক সময়ে বেজে উঠবে।
       </div>
      
      <div style="display:flex; gap:8px; margin-top:16px;">
@@ -3700,22 +3685,18 @@ function loadPrayerTimes() {
       </div>
     `;
     content.innerHTML = `<div class="content-box prayer-times-box">${html}</div>`;
-    if (typeof window.initPrayerNotificationControls === "function") {
-      window.initPrayerNotificationControls();
+    if (typeof window.bindPrayerAlarmButtons === "function") {
+      window.bindPrayerAlarmButtons(content);
+    }
+    if (typeof window.updateNextPrayerBanner === "function") {
+      window.updateNextPrayerBanner();
     }
     content.scrollIntoView({ behavior: "smooth" });
   }
 }
 
-// 🔔 Per-Prayer Notification & Louder Custom Sound Alert Controller (Offline Web Audio API + Per-Prayer IndexedDB Custom MP3 + Service Worker Notification)
+// ⏰ Native Phone Alarm / Calendar Reminder (.ics) + Live Next Prayer Countdown Controller
 (function () {
-  const PREF_KEY = "prayerNotifEnabled";
-  const PER_PRAYER_SOUND_KEY = "prayerSoundPrefs";
-  const LEGACY_SOUND_TYPE_KEY = "prayerSoundType";
-  const CUSTOM_NAMES_MAP_KEY = "prayerCustomAudioNames";
-  const SENT_LOG_KEY = "prayerNotifSentLog";
-  const CHECK_INTERVAL_MS = 5000;
-
   const DEFAULT_CITY = { name: "চট্টগ্রাম", lat: 22.3569, lon: 91.7832, method: 1 };
   const KNOWN_CITY_COORDS = {
     "চট্টগ্রাম": { lat: 22.3569, lon: 91.7832, method: 1 },
@@ -3732,701 +3713,23 @@ function loadPrayerTimes() {
     "লক্ষ্মীপুর": { lat: 22.9425, lon: 90.8412, method: 1 },
   };
 
-  const AUDIO_DB_NAME = "myIslamPrayerAudioDB";
-  const AUDIO_DB_VERSION = 1;
-  const AUDIO_STORE_NAME = "audioFiles";
-
-  const SOUND_OPTIONS = [
-    { value: "adhan", label: "আযানের সুর (Adhan Melody)" },
-    { value: "bell", label: "মসজিদ ঘণ্টা (Deep Mosque Bell)" },
-    { value: "fajr-wakeup", label: "ফজর ওয়েক-আপ সুর (Fajr Wake-Up Chime)" },
-    { value: "crystal-ping", label: "তাসবীহ ক্রিস্টাল পিং (Crystal Bell Ping)" },
-    { value: "digital-beep", label: "ডিজিটাল অ্যালার্ম (Crisp Digital Beep)" },
-    { value: "custom", label: "ফোন থেকে অডিও (Custom MP3)" },
-    { value: "silent", label: "সাইলেন্ট (Silent - শুধু মেসেজ)" },
+  const FARZ_PRAYERS = [
+    { key: "Fajr", label: "ফজর" },
+    { key: "Dhuhr", label: "যোহর" },
+    { key: "Asr", label: "আসর" },
+    { key: "Maghrib", label: "মাগরিব" },
+    { key: "Isha", label: "ইশা" },
   ];
 
-  const VALID_SOUNDS = SOUND_OPTIONS.map((o) => o.value);
-
-  // Strict chronological 8-time list
-  const DAILY_PRAYERS = [
-    { key: "Tahajjud", label: "তাহাজ্জুদ", genitive: "তাহাজ্জুদের", term: "সময়", defaultSound: "fajr-wakeup" },
-    { key: "Fajr", label: "ফজর", genitive: "ফজরের", term: "ওয়াক্ত", defaultSound: "fajr-wakeup" },
-    { key: "Sunrise", label: "সূর্যোদয়", genitive: "সূর্যোদয়ের", term: "সময়", defaultSound: "crystal-ping" },
-    { key: "Ishraq", label: "ইশরাক", genitive: "ইশরাকের", term: "সময়", defaultSound: "bell" },
-    { key: "Dhuhr", label: "যোহর", genitive: "যোহরের", term: "ওয়াক্ত", defaultSound: "adhan" },
-    { key: "Asr", label: "আসর", genitive: "আসরের", term: "ওয়াক্ত", defaultSound: "adhan" },
-    { key: "Maghrib", label: "মাগরিব", genitive: "মাগরিবের", term: "ওয়াক্ত", defaultSound: "adhan" },
-    { key: "Isha", label: "ইশা", genitive: "ইশার", term: "ওয়াক্ত", defaultSound: "adhan" },
-  ];
-
-  let sharedAudioCtx = null;
-  let activeMasterBus = null;
+  const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
   let toastHideTimer = null;
-  let activeAudioEl = null;
-  let activeObjectUrl = null;
-
-  function getAudioContext() {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return null;
-    if (!sharedAudioCtx) {
-      sharedAudioCtx = new AudioCtx();
-    }
-    if (sharedAudioCtx.state === "suspended") {
-      sharedAudioCtx.resume().catch(() => {});
-    }
-    return sharedAudioCtx;
-  }
-
-  function stopActiveSynthAudio() {
-    if (activeMasterBus && sharedAudioCtx) {
-      try {
-        const t = sharedAudioCtx.currentTime;
-        activeMasterBus.gain.cancelScheduledValues(t);
-        activeMasterBus.gain.setValueAtTime(Math.max(activeMasterBus.gain.value, 0.0001), t);
-        activeMasterBus.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
-      } catch {
-        // Ignore fade errors
-      }
-      const oldBus = activeMasterBus;
-      setTimeout(() => {
-        try {
-          oldBus.disconnect();
-        } catch {
-          // Ignore disconnect errors
-        }
-      }, 80);
-      activeMasterBus = null;
-    }
-  }
-
-  function stopActiveCustomAudio() {
-    if (activeAudioEl) {
-      try {
-        activeAudioEl.pause();
-        activeAudioEl.currentTime = 0;
-      } catch {
-        // Ignore playback stop errors
-      }
-      activeAudioEl = null;
-    }
-    if (activeObjectUrl) {
-      try {
-        URL.revokeObjectURL(activeObjectUrl);
-      } catch {
-        // Ignore revoke errors
-      }
-      activeObjectUrl = null;
-    }
-  }
-
-  function stopAllPrayerAudio() {
-    stopActiveSynthAudio();
-    stopActiveCustomAudio();
-  }
-
-  // Loud, distortion-free master bus with soft compressor/limiter for mobile speakers
-  function createMasterBus(ctx, peakGain = 0.92) {
-    stopActiveSynthAudio();
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(peakGain, ctx.currentTime);
-
-    if (typeof ctx.createDynamicsCompressor === "function") {
-      const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.setValueAtTime(-6, ctx.currentTime);
-      compressor.knee.setValueAtTime(10, ctx.currentTime);
-      compressor.ratio.setValueAtTime(6, ctx.currentTime);
-      compressor.attack.setValueAtTime(0.004, ctx.currentTime);
-      compressor.release.setValueAtTime(0.18, ctx.currentTime);
-      master.connect(compressor);
-      compressor.connect(ctx.destination);
-    } else {
-      master.connect(ctx.destination);
-    }
-
-    activeMasterBus = master;
-    return master;
-  }
-
-  function getAudioRecordKey(prayerKey) {
-    return `customPrayerSound_${prayerKey}`;
-  }
-
-  function openAudioDB() {
-    return new Promise((resolve, reject) => {
-      if (!("indexedDB" in window)) {
-        reject(new Error("IndexedDB unavailable"));
-        return;
-      }
-      const req = indexedDB.open(AUDIO_DB_NAME, AUDIO_DB_VERSION);
-      req.onupgradeneeded = (e) => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains(AUDIO_STORE_NAME)) {
-          db.createObjectStore(AUDIO_STORE_NAME);
-        }
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
-    });
-  }
-
-  function getCustomNamesMap() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(CUSTOM_NAMES_MAP_KEY) || "{}");
-      return parsed && typeof parsed === "object" ? parsed : {};
-    } catch {
-      return {};
-    }
-  }
-
-  function setCustomNameForPrayer(prayerKey, name) {
-    try {
-      const map = getCustomNamesMap();
-      if (name) {
-        map[prayerKey] = name;
-      } else {
-        delete map[prayerKey];
-      }
-      localStorage.setItem(CUSTOM_NAMES_MAP_KEY, JSON.stringify(map));
-    } catch {
-      // Ignore storage errors
-    }
-  }
-
-  function getCustomNameForPrayer(prayerKey) {
-    const map = getCustomNamesMap();
-    return map[prayerKey] || "";
-  }
-
-  function saveCustomAudioFile(prayerKey, file) {
-    return openAudioDB().then(
-      (db) =>
-        new Promise((resolve, reject) => {
-          const tx = db.transaction(AUDIO_STORE_NAME, "readwrite");
-          const store = tx.objectStore(AUDIO_STORE_NAME);
-          const record = {
-            name: file.name || "custom-audio.mp3",
-            type: file.type || "audio/mpeg",
-            blob: file,
-            prayerKey: prayerKey,
-            savedAt: Date.now(),
-          };
-          const putReq = store.put(record, getAudioRecordKey(prayerKey));
-          putReq.onsuccess = () => {
-            setCustomNameForPrayer(prayerKey, record.name);
-            resolve(record);
-          };
-          putReq.onerror = () => reject(putReq.error || new Error("Failed to save audio"));
-          tx.oncomplete = () => db.close();
-        })
-    );
-  }
-
-  function loadCustomAudioRecord(prayerKey) {
-    return openAudioDB().then(
-      (db) =>
-        new Promise((resolve, reject) => {
-          const tx = db.transaction(AUDIO_STORE_NAME, "readonly");
-          const store = tx.objectStore(AUDIO_STORE_NAME);
-          const getReq = store.get(getAudioRecordKey(prayerKey));
-          getReq.onsuccess = () => resolve(getReq.result || null);
-          getReq.onerror = () => reject(getReq.error || new Error("Failed to read audio"));
-          tx.oncomplete = () => db.close();
-        })
-    );
-  }
-
-  function deleteCustomAudioFile(prayerKey) {
-    stopActiveCustomAudio();
-    setCustomNameForPrayer(prayerKey, "");
-    return openAudioDB()
-      .then(
-        (db) =>
-          new Promise((resolve, reject) => {
-            const tx = db.transaction(AUDIO_STORE_NAME, "readwrite");
-            const store = tx.objectStore(AUDIO_STORE_NAME);
-            const delReq = store.delete(getAudioRecordKey(prayerKey));
-            delReq.onsuccess = () => resolve();
-            delReq.onerror = () => reject(delReq.error || new Error("Failed to delete audio"));
-            tx.oncomplete = () => db.close();
-          })
-      )
-      .catch(() => {});
-  }
-
-  // 1) আযানের সুর (Adhan Melody) — rich, deep harmonic "Allahu Akbar" melodic call
-  function playAdhanMelody() {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime + 0.03;
-    const master = createMasterBus(ctx, 0.94);
-
-    const melody = [
-      { freq: 220.00, start: 0.0, dur: 0.92 },  // A3 (deep resonant call)
-      { freq: 293.66, start: 0.50, dur: 0.95 }, // D4
-      { freq: 369.99, start: 1.05, dur: 0.85 }, // F#4
-      { freq: 392.00, start: 1.56, dur: 0.85 }, // G4
-      { freq: 440.00, start: 2.08, dur: 1.15 }, // A4
-      { freq: 466.16, start: 2.80, dur: 0.78 }, // Bb4 (Hijaz color)
-      { freq: 440.00, start: 3.30, dur: 0.90 }, // A4
-      { freq: 369.99, start: 3.92, dur: 0.85 }, // F#4
-      { freq: 293.66, start: 4.48, dur: 1.45 }, // D4
-    ];
-
-    melody.forEach(({ freq, start, dur }) => {
-      const t0 = now + start;
-      const tEnd = t0 + dur;
-
-      // Fundamental warm voice
-      const oscMain = ctx.createOscillator();
-      const gMain = ctx.createGain();
-      oscMain.type = "sine";
-      oscMain.frequency.setValueAtTime(freq, t0);
-      gMain.gain.setValueAtTime(0.0001, t0);
-      gMain.gain.linearRampToValueAtTime(0.72, t0 + 0.07);
-      gMain.gain.setValueAtTime(0.62, tEnd - Math.min(0.25, dur * 0.35));
-      gMain.gain.exponentialRampToValueAtTime(0.0008, tEnd);
-      oscMain.connect(gMain);
-      gMain.connect(master);
-      oscMain.start(t0);
-      oscMain.stop(tEnd + 0.06);
-
-      // Rich triangle harmonic octave for clarity on phone speakers
-      const oscHarm = ctx.createOscillator();
-      const gHarm = ctx.createGain();
-      oscHarm.type = "triangle";
-      oscHarm.frequency.setValueAtTime(freq * 2, t0);
-      gHarm.gain.setValueAtTime(0.0001, t0);
-      gHarm.gain.linearRampToValueAtTime(0.26, t0 + 0.05);
-      gHarm.gain.exponentialRampToValueAtTime(0.0005, t0 + dur * 0.82);
-      oscHarm.connect(gHarm);
-      gHarm.connect(master);
-      oscHarm.start(t0);
-      oscHarm.stop(t0 + dur * 0.86 + 0.05);
-
-      // Subtle low body warmth
-      const oscSub = ctx.createOscillator();
-      const gSub = ctx.createGain();
-      oscSub.type = "sine";
-      oscSub.frequency.setValueAtTime(freq * 0.5, t0);
-      gSub.gain.setValueAtTime(0.0001, t0);
-      gSub.gain.linearRampToValueAtTime(0.16, t0 + 0.08);
-      gSub.gain.exponentialRampToValueAtTime(0.0005, tEnd);
-      oscSub.connect(gSub);
-      gSub.connect(master);
-      oscSub.start(t0);
-      oscSub.stop(tEnd + 0.05);
-    });
-  }
-
-  // 2) মসজিদ ঘণ্টা (Deep Mosque Bell) — resonant metallic bell chime
-  function playDeepMosqueBell() {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime + 0.03;
-    const master = createMasterBus(ctx, 0.94);
-
-    const strikes = [0.0, 1.85];
-    const partials = [
-      { ratio: 1.0, amp: 0.65, decay: 2.6, type: "sine" },
-      { ratio: 2.0, amp: 0.38, decay: 1.9, type: "triangle" },
-      { ratio: 2.76, amp: 0.24, decay: 1.35, type: "sine" },
-      { ratio: 4.07, amp: 0.16, decay: 0.95, type: "sine" },
-      { ratio: 5.4, amp: 0.09, decay: 0.6, type: "sine" },
-    ];
-    const baseFreq = 196.0; // Deep G3 resonance
-
-    strikes.forEach((offset) => {
-      const t0 = now + offset;
-      partials.forEach(({ ratio, amp, decay, type }) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(baseFreq * ratio, t0);
-        g.gain.setValueAtTime(0.0001, t0);
-        g.gain.linearRampToValueAtTime(amp, t0 + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0006, t0 + decay);
-        osc.connect(g);
-        g.connect(master);
-        osc.start(t0);
-        osc.stop(t0 + decay + 0.05);
-      });
-    });
-  }
-
-  // 3) ফজর ওয়েক-আপ সুর (Fajr Wake-Up Chime) — ascending, clear morning melody
-  function playFajrWakeUpChime() {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime + 0.03;
-    const master = createMasterBus(ctx, 0.95);
-
-    const notes = [
-      { freq: 523.25, start: 0.0, dur: 0.65 },  // C5
-      { freq: 587.33, start: 0.26, dur: 0.65 }, // D5
-      { freq: 659.25, start: 0.52, dur: 0.72 }, // E5
-      { freq: 783.99, start: 0.78, dur: 0.85 }, // G5
-      { freq: 880.00, start: 1.08, dur: 0.90 }, // A5
-      { freq: 1046.50, start: 1.40, dur: 1.35 }, // C6
-      // Bright second uplifting wave
-      { freq: 659.25, start: 2.30, dur: 0.75 }, // E5
-      { freq: 783.99, start: 2.58, dur: 0.80 }, // G5
-      { freq: 1046.50, start: 2.90, dur: 1.45 }, // C6
-    ];
-
-    notes.forEach(({ freq, start, dur }) => {
-      const t0 = now + start;
-      const tEnd = t0 + dur;
-
-      const osc1 = ctx.createOscillator();
-      const g1 = ctx.createGain();
-      osc1.type = "sine";
-      osc1.frequency.setValueAtTime(freq, t0);
-      g1.gain.setValueAtTime(0.0001, t0);
-      g1.gain.linearRampToValueAtTime(0.55, t0 + 0.02);
-      g1.gain.exponentialRampToValueAtTime(0.0008, tEnd);
-      osc1.connect(g1);
-      g1.connect(master);
-      osc1.start(t0);
-      osc1.stop(tEnd + 0.05);
-
-      const osc2 = ctx.createOscillator();
-      const g2 = ctx.createGain();
-      osc2.type = "triangle";
-      osc2.frequency.setValueAtTime(freq * 1.5, t0);
-      g2.gain.setValueAtTime(0.0001, t0);
-      g2.gain.linearRampToValueAtTime(0.18, t0 + 0.02);
-      g2.gain.exponentialRampToValueAtTime(0.0005, t0 + dur * 0.6);
-      osc2.connect(g2);
-      g2.connect(master);
-      osc2.start(t0);
-      osc2.stop(t0 + dur * 0.65 + 0.05);
-    });
-  }
-
-  // 4) তাসবীহ ক্রিস্টাল পিং (Crystal Bell Ping) — crisp, high-clarity bell ping
-  function playCrystalBellPing() {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime + 0.03;
-    const master = createMasterBus(ctx, 0.95);
-
-    const pings = [
-      { freq: 1174.66, start: 0.0, dur: 1.35 },  // D6
-      { freq: 1567.98, start: 0.72, dur: 1.65 }, // G6
-    ];
-
-    pings.forEach(({ freq, start, dur }) => {
-      const t0 = now + start;
-      const tEnd = t0 + dur;
-
-      const oscMain = ctx.createOscillator();
-      const gMain = ctx.createGain();
-      oscMain.type = "sine";
-      oscMain.frequency.setValueAtTime(freq, t0);
-      gMain.gain.setValueAtTime(0.0001, t0);
-      gMain.gain.linearRampToValueAtTime(0.68, t0 + 0.008);
-      gMain.gain.exponentialRampToValueAtTime(0.0006, tEnd);
-      oscMain.connect(gMain);
-      gMain.connect(master);
-      oscMain.start(t0);
-      oscMain.stop(tEnd + 0.05);
-
-      const oscShimmer = ctx.createOscillator();
-      const gShimmer = ctx.createGain();
-      oscShimmer.type = "triangle";
-      oscShimmer.frequency.setValueAtTime(freq * 2.003, t0);
-      gShimmer.gain.setValueAtTime(0.0001, t0);
-      gShimmer.gain.linearRampToValueAtTime(0.24, t0 + 0.006);
-      gShimmer.gain.exponentialRampToValueAtTime(0.0005, t0 + dur * 0.55);
-      oscShimmer.connect(gShimmer);
-      gShimmer.connect(master);
-      oscShimmer.start(t0);
-      oscShimmer.stop(t0 + dur * 0.6 + 0.05);
-    });
-  }
-
-  // 6) ডিজিটাল অ্যালার্ম (Crisp Digital Beep) — loud, clear digital alarm beep
-  function playDigitalAlarmBeep() {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime + 0.03;
-    const master = createMasterBus(ctx, 0.95);
-
-    const groups = [0.0, 0.72, 1.44];
-    groups.forEach((groupOffset) => {
-      [
-        { freq: 1046.5, offset: 0.0, dur: 0.16 },
-        { freq: 1318.5, offset: 0.21, dur: 0.18 },
-      ].forEach(({ freq, offset, dur }) => {
-        const t0 = now + groupOffset + offset;
-        const tEnd = t0 + dur;
-
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, t0);
-        g.gain.setValueAtTime(0.0001, t0);
-        g.gain.linearRampToValueAtTime(0.82, t0 + 0.01);
-        g.gain.setValueAtTime(0.78, tEnd - 0.025);
-        g.gain.exponentialRampToValueAtTime(0.0001, tEnd);
-        osc.connect(g);
-        g.connect(master);
-        osc.start(t0);
-        osc.stop(tEnd + 0.02);
-
-        const oscTop = ctx.createOscillator();
-        const gTop = ctx.createGain();
-        oscTop.type = "sine";
-        oscTop.frequency.setValueAtTime(freq * 2, t0);
-        gTop.gain.setValueAtTime(0.0001, t0);
-        gTop.gain.linearRampToValueAtTime(0.22, t0 + 0.01);
-        gTop.gain.exponentialRampToValueAtTime(0.0001, tEnd);
-        oscTop.connect(gTop);
-        gTop.connect(master);
-        oscTop.start(t0);
-        oscTop.stop(tEnd + 0.02);
-      });
-    });
-  }
-
-  async function playCustomAudio(prayerKey, isTest = false) {
-    stopAllPrayerAudio();
-    try {
-      const record = await loadCustomAudioRecord(prayerKey);
-      if (!record || !record.blob) {
-        if (isTest) {
-          showPrayerAlertToast("⚠️ আগে এই ওয়াক্তের জন্য একটি অডিও ফাইল বাছুন");
-        } else {
-          playDeepMosqueBell();
-        }
-        return false;
-      }
-      const objectUrl = URL.createObjectURL(record.blob);
-      activeObjectUrl = objectUrl;
-      const audio = new Audio(objectUrl);
-      audio.volume = 1.0;
-      activeAudioEl = audio;
-      audio.onended = () => {
-        if (activeObjectUrl === objectUrl) {
-          stopActiveCustomAudio();
-        }
-      };
-      await audio.play();
-      return true;
-    } catch (err) {
-      console.warn("Custom prayer audio playback warning:", err);
-      stopActiveCustomAudio();
-      if (isTest) {
-        showPrayerAlertToast("⚠️ অডিও ফাইলটি চালানো যায়নি");
-      } else {
-        playDeepMosqueBell();
-      }
-      return false;
-    }
-  }
-
-  function getDefaultPrayerSoundMap() {
-    const map = {};
-    let legacy = null;
-    try {
-      const savedLegacy = localStorage.getItem(LEGACY_SOUND_TYPE_KEY);
-      if (savedLegacy && VALID_SOUNDS.includes(savedLegacy) && savedLegacy !== "custom") {
-        legacy = savedLegacy;
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    DAILY_PRAYERS.forEach((p) => {
-      map[p.key] = legacy || p.defaultSound;
-    });
-    return map;
-  }
-
-  function getPrayerSoundPrefs() {
-    const defaults = getDefaultPrayerSoundMap();
-    try {
-      const raw = localStorage.getItem(PER_PRAYER_SOUND_KEY);
-      if (!raw) return defaults;
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") return defaults;
-      const result = { ...defaults };
-      DAILY_PRAYERS.forEach((p) => {
-        if (parsed[p.key] && VALID_SOUNDS.includes(parsed[p.key])) {
-          result[p.key] = parsed[p.key];
-        }
-      });
-      return result;
-    } catch {
-      return defaults;
-    }
-  }
-
-  function setPrayerSoundPref(prayerKey, soundType) {
-    if (!VALID_SOUNDS.includes(soundType)) return;
-    try {
-      const prefs = getPrayerSoundPrefs();
-      prefs[prayerKey] = soundType;
-      localStorage.setItem(PER_PRAYER_SOUND_KEY, JSON.stringify(prefs));
-    } catch {
-      // Ignore storage errors
-    }
-  }
-
-  function getSoundForPrayer(prayerKey) {
-    const prefs = getPrayerSoundPrefs();
-    return prefs[prayerKey] || "adhan";
-  }
-
-  function playSelectedPrayerSound(prayerKey, soundType, isTest = false) {
-    const selected = soundType || getSoundForPrayer(prayerKey);
-    stopAllPrayerAudio();
-
-    if (selected === "silent") {
-      return Promise.resolve(false);
-    }
-    if (selected === "custom") {
-      return playCustomAudio(prayerKey, isTest);
-    }
-
-    const runSynth = () => {
-      try {
-        switch (selected) {
-          case "bell":
-            playDeepMosqueBell();
-            break;
-          case "fajr-wakeup":
-            playFajrWakeUpChime();
-            break;
-          case "crystal-ping":
-            playCrystalBellPing();
-            break;
-          case "digital-beep":
-            playDigitalAlarmBeep();
-            break;
-          case "adhan":
-          default:
-            playAdhanMelody();
-            break;
-        }
-        return true;
-      } catch (err) {
-        console.warn("Prayer sound playback warning:", err);
-        return false;
-      }
-    };
-
-    try {
-      const ctx = getAudioContext();
-      if (ctx && ctx.state === "suspended" && typeof ctx.resume === "function") {
-        return ctx
-          .resume()
-          .then(runSynth)
-          .catch(() => runSynth());
-      }
-      return Promise.resolve(runSynth());
-    } catch (err) {
-      console.warn("Prayer sound playback warning:", err);
-      return Promise.resolve(false);
-    }
-  }
-
-  function getSoundOptionLabel(soundType) {
-    const found = SOUND_OPTIONS.find((o) => o.value === soundType);
-    return found ? found.label : "আযানের সুর";
-  }
-
-  window.renderPerPrayerSoundRows = function () {
-    const prefs = getPrayerSoundPrefs();
-    const namesMap = getCustomNamesMap();
-
-    return DAILY_PRAYERS.map((p) => {
-      const selected = prefs[p.key] || p.defaultSound;
-      const customName = namesMap[p.key] || "";
-      const optionsHtml = SOUND_OPTIONS.map(
-        (opt) =>
-          `<option value="${opt.value}"${selected === opt.value ? " selected" : ""}>${opt.label}</option>`
-      ).join("");
-
-      return `
-        <div class="prayer-sound-item" data-prayer-row="${p.key}">
-          <div class="prayer-sound-item-main">
-            <span class="prayer-sound-item-name">${p.label}</span>
-            <select class="prayer-sound-select" data-prayer-select="${p.key}" aria-label="${p.label} নামাজের সাউন্ড">
-              ${optionsHtml}
-            </select>
-            <button type="button" class="prayer-sound-mini-test" data-prayer-test="${p.key}" aria-label="${p.label} সাউন্ড টেস্ট" title="সাউন্ড টেস্ট">🔊</button>
-          </div>
-          <div class="prayer-custom-audio-row" data-prayer-custom-row="${p.key}" style="display:${selected === "custom" ? "flex" : "none"};">
-            <input type="file" accept="audio/*" data-prayer-file-input="${p.key}" style="display:none;">
-            <button type="button" class="prayer-custom-audio-btn" data-prayer-file-btn="${p.key}">📁 ফাইল বাছুন</button>
-            <span class="prayer-custom-audio-name" data-prayer-file-name="${p.key}" title="${customName.replace(/"/g, "&quot;")}">${customName || "কোনো ফাইল নির্বাচিত নয়"}</span>
-            <button type="button" class="prayer-custom-clear-btn" data-prayer-file-clear="${p.key}" style="display:${customName ? "inline-flex" : "none"};" aria-label="${p.label} অডিও ফাইল মুছুন">মুছুন</button>
-          </div>
-        </div>
-      `;
-    }).join("");
-  };
-
-  function showPrayerAlertToast(message) {
-    const toast = document.getElementById("prayer-alert-toast");
-    if (!toast) return;
-    toast.textContent = message;
-    toast.style.display = "block";
-    if (toastHideTimer) clearTimeout(toastHideTimer);
-    toastHideTimer = setTimeout(() => {
-      toast.style.display = "none";
-    }, 6500);
-  }
-
-  function isNotifEnabled() {
-    try {
-      return localStorage.getItem(PREF_KEY) === "true";
-    } catch {
-      return false;
-    }
-  }
-
-  function setNotifEnabled(enabled) {
-    try {
-      localStorage.setItem(PREF_KEY, enabled ? "true" : "false");
-    } catch {
-      // Ignore storage errors
-    }
-  }
-
-  function updateNotifStatusUI(statusEl, enabled) {
-    if (!statusEl) return;
-    if (!enabled) {
-      statusEl.textContent = "নোটিফিকেশন বন্ধ আছে";
-      return;
-    }
-    if (!("Notification" in window)) {
-      statusEl.textContent = "চালু আছে (অ্যাপের সাউন্ড ও মেসেজ দেখাবে)";
-    } else if (Notification.permission === "granted") {
-      statusEl.textContent = "চালু আছে ✓ (প্রতি ওয়াক্তের নির্ধারিত সাউন্ড বাজবে)";
-    } else if (Notification.permission === "denied") {
-      statusEl.textContent = "সাউন্ড চালু (ব্রাউজার নোটিফিকেশন ব্লক করা)";
-    } else {
-      statusEl.textContent = "চালু আছে (অনুমতি অপেক্ষমান)";
-    }
-  }
-
-  function getTodayKey(date) {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const d = String(date.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-  }
 
   function toAsciiDigits(str) {
-    const bn = "০১২৩৪৫৬৭৮৯";
-    return String(str).replace(/[০-৯]/g, (d) => String(bn.indexOf(d)));
+    return String(str).replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
+  }
+
+  function toBanglaDigits(str) {
+    return String(str).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
   }
 
   function normalizeTimeHHMM(raw) {
@@ -4450,122 +3753,6 @@ function loadPrayerTimes() {
     }
 
     return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
-  }
-
-  function getSentLog(todayKey) {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(SENT_LOG_KEY) || "{}");
-      if (!parsed || typeof parsed !== "object") return {};
-      // Keep only entries for today's "YYYY-MM-DD_prayerKey" so day changes auto-reset
-      const prefix = `${todayKey}_`;
-      const filtered = {};
-      Object.keys(parsed).forEach((k) => {
-        if (k.startsWith(prefix)) {
-          filtered[k] = parsed[k];
-        }
-      });
-      return filtered;
-    } catch {
-      return {};
-    }
-  }
-
-  function markPrayerSent(todayKey, prayerKey, matchedHHMM) {
-    try {
-      const log = getSentLog(todayKey);
-      const entryKey = `${todayKey}_${prayerKey}`;
-      log[entryKey] = matchedHHMM || true;
-      localStorage.setItem(SENT_LOG_KEY, JSON.stringify(log));
-    } catch {
-      // Ignore storage errors
-    }
-  }
-
-  function clearAllPrayerSentFlags() {
-    try {
-      localStorage.removeItem(SENT_LOG_KEY);
-      const keysToRemove = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && (/^prayerNotifSent/i.test(k) || /^prayer_alert_/i.test(k))) {
-          keysToRemove.push(k);
-        }
-      }
-      keysToRemove.forEach((k) => localStorage.removeItem(k));
-    } catch {
-      // Ignore storage errors
-    }
-  }
-
-  function hasPrayerAlreadyFired(sentLog, todayKey, prayerKey, prayerHHMM) {
-    const entryKey = `${todayKey}_${prayerKey}`;
-    const stored = sentLog[entryKey];
-    if (!stored) return false;
-    // If scheduled time changed (e.g., user changed city or device time), allow re-trigger
-    if (typeof stored === "string") {
-      return stored === prayerHHMM;
-    }
-    return true;
-  }
-
-  function showBrowserNotificationFallback(title, options) {
-    try {
-      new Notification(title, options);
-    } catch {
-      // Ignore notification errors in restricted contexts
-    }
-  }
-
-  function triggerSystemNotification(title, body, tag, isSilent = false) {
-    if (!("Notification" in window) || Notification.permission !== "granted") {
-      return;
-    }
-
-    const options = {
-      body: body,
-      icon: "favicon.jpeg",
-      badge: "favicon.jpeg",
-      tag: tag,
-      renotify: true,
-      requireInteraction: true,
-      silent: Boolean(isSilent),
-    };
-
-    if (!isSilent) {
-      options.vibrate = [300, 150, 300];
-    }
-
-    if ("serviceWorker" in navigator) {
-      let handled = false;
-      const fallbackTimer = setTimeout(() => {
-        if (!handled) {
-          handled = true;
-          showBrowserNotificationFallback(title, options);
-        }
-      }, 1500);
-
-      navigator.serviceWorker.ready
-        .then((reg) => {
-          if (handled) return;
-          if (reg && typeof reg.showNotification === "function") {
-            handled = true;
-            clearTimeout(fallbackTimer);
-            return reg.showNotification(title, options);
-          }
-          handled = true;
-          clearTimeout(fallbackTimer);
-          showBrowserNotificationFallback(title, options);
-        })
-        .catch(() => {
-          if (!handled) {
-            handled = true;
-            clearTimeout(fallbackTimer);
-            showBrowserNotificationFallback(title, options);
-          }
-        });
-    } else {
-      showBrowserNotificationFallback(title, options);
-    }
   }
 
   function timeStrToMinutes(raw) {
@@ -4611,15 +3798,249 @@ function loadPrayerTimes() {
 
   window.computeResolvedPrayerTimes = getResolvedPrayerTimesMap;
 
-  function ensurePrayerTimesReadyOnStartup() {
-    let savedData = null;
-    try {
-      const raw = localStorage.getItem("prayerTimes");
-      if (raw) savedData = JSON.parse(raw);
-    } catch {
-      savedData = null;
+  function getTodayKey(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function showPrayerToast(message, actionLabel, onAction) {
+    const toast = document.getElementById("prayer-alert-toast");
+    if (!toast) return;
+    toast.textContent = "";
+
+    const msgSpan = document.createElement("div");
+    msgSpan.textContent = message;
+    toast.appendChild(msgSpan);
+
+    if (actionLabel && typeof onAction === "function") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "prayer-toast-action-btn";
+      btn.textContent = actionLabel;
+      btn.addEventListener("click", () => {
+        onAction();
+        toast.style.display = "none";
+      });
+      toast.appendChild(btn);
     }
 
+    toast.style.display = "block";
+    if (toastHideTimer) clearTimeout(toastHideTimer);
+    toastHideTimer = setTimeout(() => {
+      toast.style.display = "none";
+    }, actionLabel ? 8000 : 5000);
+  }
+
+  function formatICSDate(dateObj, hour, minute) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const d = String(dateObj.getDate()).padStart(2, "0");
+    const hh = String(hour).padStart(2, "0");
+    const mm = String(minute).padStart(2, "0");
+    return `${y}${m}${d}T${hh}${mm}00`;
+  }
+
+  function escapeICSText(text) {
+    return String(text || "")
+      .replace(/\\/g, "\\\\")
+      .replace(/\n/g, "\\n")
+      .replace(/,/g, "\\,")
+      .replace(/;/g, "\\;");
+  }
+
+  function downloadPrayerICS(label, hour, minute, city) {
+    const now = new Date();
+    const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute, 0);
+    if (startDate.getTime() <= now.getTime()) {
+      startDate.setDate(startDate.getDate() + 1);
+    }
+    const endDate = new Date(startDate.getTime() + 5 * 60 * 1000);
+
+    const summary = `${label} - My Islam (${city})`;
+    const uid = `myislam-${Date.now()}-${hour}${minute}@myislam.app`;
+    const dtStamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+
+    const icsLines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//My Islam//Prayer Alarm//BN",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      "BEGIN:VEVENT",
+      `UID:${uid}`,
+      `DTSTAMP:${dtStamp}`,
+      `DTSTART:${formatICSDate(startDate, startDate.getHours(), startDate.getMinutes())}`,
+      `DTEND:${formatICSDate(endDate, endDate.getHours(), endDate.getMinutes())}`,
+      "RRULE:FREQ=DAILY",
+      `SUMMARY:${escapeICSText(summary)}`,
+      `DESCRIPTION:${escapeICSText(`${label} সময় শুরু হয়েছে (${city}) — My Islam অ্যাপ থেকে দৈনিক রিমাইন্ডার।`)}`,
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      `DESCRIPTION:${escapeICSText(summary)}`,
+      "TRIGGER:PT0M",
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ];
+
+    const blob = new Blob([icsLines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    const safeFile = `my-islam-alarm-${String(hour).padStart(2, "0")}${String(minute).padStart(2, "0")}.ics`;
+    link.download = safeFile;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+    const bnTime = toBanglaDigits(`${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`);
+    showPrayerToast(`📅 ${label} (${bnTime}) ক্যালেন্ডার রিমাইন্ডার (.ics) ডাউনলোড হয়েছে`);
+  }
+
+  function triggerNativePrayerAlarm(label, rawTime, city) {
+    const norm = normalizeTimeHHMM(rawTime);
+    if (!norm) {
+      showPrayerToast("⚠️ সময়টি সঠিক নয়");
+      return;
+    }
+
+    const [hour, minute] = norm.split(":").map(Number);
+    const safeCity = city || DEFAULT_CITY.name;
+    const alarmMessage = `${label} (${safeCity}) - My Islam`;
+    const isAndroid = /android/i.test(navigator.userAgent || "");
+    const bnTime = toBanglaDigits(norm);
+
+    if (isAndroid) {
+      const intentUrl =
+        `intent:#Intent;action=android.intent.action.SET_ALARM;` +
+        `i.android.intent.extra.alarm.HOUR=${hour};` +
+        `i.android.intent.extra.alarm.MINUTES=${minute};` +
+        `S.android.intent.extra.alarm.MESSAGE=${encodeURIComponent(alarmMessage)};` +
+        `B.android.intent.extra.alarm.SKIP_UI=false;end`;
+
+      try {
+        const a = document.createElement("a");
+        a.href = intentUrl;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } catch {
+        // Fallback button shown below
+      }
+
+      showPrayerToast(
+        `⏰ ${label} (${bnTime}) ফোনের ঘড়িতে অ্যালার্ম খুলছে... না খুললে নিচের বাটনে চাপুন`,
+        "📅 ক্যালেন্ডার (.ics) সেভ করুন",
+        () => downloadPrayerICS(label, hour, minute, safeCity)
+      );
+      return;
+    }
+
+    // iOS / Desktop / other browsers: download universal daily .ics calendar alarm
+    downloadPrayerICS(label, hour, minute, safeCity);
+  }
+
+  window.setNativePrayerAlarm = triggerNativePrayerAlarm;
+
+  window.bindPrayerAlarmButtons = function (container) {
+    const root = container || document;
+    root.querySelectorAll(".prayer-alarm-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const label = btn.getAttribute("data-alarm-label") || "নামাজ";
+        const rawTime = btn.getAttribute("data-alarm-time") || "";
+        const city = btn.getAttribute("data-alarm-city") || DEFAULT_CITY.name;
+        triggerNativePrayerAlarm(label, rawTime, city);
+      });
+    });
+  };
+
+  function getSavedPrayerData() {
+    try {
+      const raw = localStorage.getItem("prayerTimes");
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.timings ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function updateNextPrayerBanner() {
+    const bar = document.getElementById("next-prayer-bar");
+    if (!bar) return;
+
+    const savedData = getSavedPrayerData();
+    if (!savedData || !savedData.timings) {
+      bar.textContent = "🕌 পরবর্তী ওয়াক্তের সময় দেখতে ট্যাপ করুন";
+      return;
+    }
+
+    const timings = savedData.timings;
+    const resolved = getResolvedPrayerTimesMap(timings);
+    const city = savedData.city || DEFAULT_CITY.name;
+
+    const now = new Date();
+    const nowSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+
+    let nextPrayer = null;
+    for (const p of FARZ_PRAYERS) {
+      const hhmm = resolved[p.key];
+      if (!hhmm) continue;
+      const [hh, mm] = hhmm.split(":").map(Number);
+      const prayerSeconds = hh * 3600 + mm * 60;
+      if (prayerSeconds > nowSeconds) {
+        nextPrayer = {
+          label: p.label,
+          hhmm: hhmm,
+          diffSeconds: prayerSeconds - nowSeconds,
+        };
+        break;
+      }
+    }
+
+    // After Isha, next prayer is tomorrow's Fajr
+    if (!nextPrayer && resolved.Fajr) {
+      const [hh, mm] = resolved.Fajr.split(":").map(Number);
+      const fajrSeconds = hh * 3600 + mm * 60;
+      nextPrayer = {
+        label: "ফজর",
+        hhmm: resolved.Fajr,
+        diffSeconds: 86400 - nowSeconds + fajrSeconds,
+      };
+    }
+
+    if (!nextPrayer) {
+      bar.textContent = "🕌 পরবর্তী ওয়াক্তের সময় দেখতে ট্যাপ করুন";
+      return;
+    }
+
+    const hrs = Math.floor(nextPrayer.diffSeconds / 3600);
+    const mins = Math.floor((nextPrayer.diffSeconds % 3600) / 60);
+    const secs = nextPrayer.diffSeconds % 60;
+
+    let remainingText = "";
+    if (hrs > 0) {
+      remainingText = `${toBanglaDigits(String(hrs).padStart(2, "0"))} ঘণ্টা ${toBanglaDigits(String(mins).padStart(2, "0"))} মিনিট ${toBanglaDigits(String(secs).padStart(2, "0"))} সেকেন্ড`;
+    } else if (mins > 0) {
+      remainingText = `${toBanglaDigits(String(mins).padStart(2, "0"))} মিনিট ${toBanglaDigits(String(secs).padStart(2, "0"))} সেকেন্ড`;
+    } else {
+      remainingText = `${toBanglaDigits(String(secs).padStart(2, "0"))} সেকেন্ড`;
+    }
+
+    const bnTime = toBanglaDigits(nextPrayer.hhmm);
+    bar.innerHTML =
+      `🕌 পরবর্তী ওয়াক্ত: ${nextPrayer.label} (${bnTime}) — বাকি ${remainingText}` +
+      `<span class="next-prayer-city">📍 ${city}</span>`;
+  }
+
+  window.updateNextPrayerBanner = updateNextPrayerBanner;
+
+  function ensurePrayerTimesReadyOnStartup() {
+    const savedData = getSavedPrayerData();
     const todayKey = getTodayKey(new Date());
     let needsRefresh = true;
 
@@ -4639,8 +4060,9 @@ function loadPrayerTimes() {
       }
     }
 
+    updateNextPrayerBanner();
+
     if (!needsRefresh) {
-      checkPrayerTimeAlerts();
       return;
     }
 
@@ -4674,214 +4096,16 @@ function loadPrayerTimes() {
         } catch {
           // Ignore storage errors
         }
-        checkPrayerTimeAlerts();
+        updateNextPrayerBanner();
       })
       .catch(() => {
         // Offline or unreachable — keep any existing saved timings
-        checkPrayerTimeAlerts();
+        updateNextPrayerBanner();
       });
   }
 
-  function checkPrayerTimeAlerts() {
-    if (!isNotifEnabled()) return;
-
-    let savedData;
-    try {
-      const raw = localStorage.getItem("prayerTimes");
-      if (!raw) return;
-      savedData = JSON.parse(raw);
-    } catch {
-      return;
-    }
-
-    const timings = savedData && savedData.timings;
-    if (!timings) return;
-
-    const now = new Date();
-    const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-    const todayKey = getTodayKey(now);
-    const sentLog = getSentLog(todayKey);
-    const city = savedData.city || "চট্টগ্রাম";
-    const resolvedMap = getResolvedPrayerTimesMap(timings);
-
-    for (const prayer of DAILY_PRAYERS) {
-      const prayerHHMM = resolvedMap[prayer.key];
-      if (!prayerHHMM || prayerHHMM !== currentHHMM) continue;
-      if (hasPrayerAlreadyFired(sentLog, todayKey, prayer.key, prayerHHMM)) continue;
-
-      markPrayerSent(todayKey, prayer.key, prayerHHMM);
-      const selectedSound = getSoundForPrayer(prayer.key);
-      const isSilent = selectedSound === "silent";
-      const title = `🕌 ${prayer.label}-এর সময় হয়েছে`;
-      const body = `এখন ${prayer.genitive} ${prayer.term || "সময়"} শুরু হয়েছে (${city})`;
-      playSelectedPrayerSound(prayer.key, selectedSound, false);
-      triggerSystemNotification(title, body, `prayer-${todayKey}_${prayer.key}`, isSilent);
-      showPrayerAlertToast(`${title} — ${body}`);
-      break;
-    }
-  }
-
-  window.initPrayerNotificationControls = function () {
-    const toggle = document.getElementById("prayer-notif-toggle");
-    const collapsible = document.getElementById("prayer-notif-collapsible");
-    const statusEl = document.getElementById("prayer-notif-status");
-    if (!toggle) return;
-
-    const syncCollapsiblePanel = (isOpen) => {
-      if (!collapsible) return;
-      collapsible.classList.toggle("is-open", Boolean(isOpen));
-      collapsible.setAttribute("aria-hidden", isOpen ? "false" : "true");
-    };
-
-    toggle.checked = isNotifEnabled();
-    syncCollapsiblePanel(toggle.checked);
-    updateNotifStatusUI(statusEl, toggle.checked);
-
-    const syncPrayerCustomRow = (prayerKey, soundValue) => {
-      const customRow = document.querySelector(`[data-prayer-custom-row="${prayerKey}"]`);
-      const nameEl = document.querySelector(`[data-prayer-file-name="${prayerKey}"]`);
-      const clearBtn = document.querySelector(`[data-prayer-file-clear="${prayerKey}"]`);
-      const savedName = getCustomNameForPrayer(prayerKey);
-      if (customRow) {
-        customRow.style.display = soundValue === "custom" ? "flex" : "none";
-      }
-      if (nameEl) {
-        nameEl.textContent = savedName || "কোনো ফাইল নির্বাচিত নয়";
-        nameEl.title = savedName || "";
-      }
-      if (clearBtn) {
-        clearBtn.style.display = savedName ? "inline-flex" : "none";
-      }
-    };
-
-    DAILY_PRAYERS.forEach((p) => {
-      const selectEl = document.querySelector(`[data-prayer-select="${p.key}"]`);
-      const testBtn = document.querySelector(`[data-prayer-test="${p.key}"]`);
-      const fileBtn = document.querySelector(`[data-prayer-file-btn="${p.key}"]`);
-      const fileInput = document.querySelector(`[data-prayer-file-input="${p.key}"]`);
-      const clearBtn = document.querySelector(`[data-prayer-file-clear="${p.key}"]`);
-
-      if (selectEl) {
-        selectEl.value = getSoundForPrayer(p.key);
-        syncPrayerCustomRow(p.key, selectEl.value);
-
-        selectEl.addEventListener("change", () => {
-          stopAllPrayerAudio();
-          setPrayerSoundPref(p.key, selectEl.value);
-          syncPrayerCustomRow(p.key, selectEl.value);
-        });
-      }
-
-      // Sync custom audio filename from IndexedDB per prayer
-      loadCustomAudioRecord(p.key)
-        .then((record) => {
-          if (record && record.name) {
-            setCustomNameForPrayer(p.key, record.name);
-          } else if (getCustomNameForPrayer(p.key)) {
-            setCustomNameForPrayer(p.key, "");
-          }
-          if (selectEl) syncPrayerCustomRow(p.key, selectEl.value);
-        })
-        .catch(() => {});
-
-      if (fileBtn && fileInput) {
-        fileBtn.addEventListener("click", () => {
-          fileInput.click();
-        });
-
-        fileInput.addEventListener("change", async () => {
-          const file = fileInput.files && fileInput.files[0];
-          if (!file) return;
-          try {
-            await saveCustomAudioFile(p.key, file);
-            setPrayerSoundPref(p.key, "custom");
-            if (selectEl) selectEl.value = "custom";
-            syncPrayerCustomRow(p.key, "custom");
-            showPrayerAlertToast(`✅ ${p.label}: "${file.name}" সংরক্ষিত হয়েছে`);
-          } catch (err) {
-            console.warn("Failed to store custom audio:", err);
-            showPrayerAlertToast("⚠️ অডিও ফাইল সংরক্ষণ করা যায়নি");
-          } finally {
-            fileInput.value = "";
-          }
-        });
-      }
-
-      if (clearBtn) {
-        clearBtn.addEventListener("click", async () => {
-          await deleteCustomAudioFile(p.key);
-          if (selectEl) syncPrayerCustomRow(p.key, selectEl.value);
-          showPrayerAlertToast(`🗑️ ${p.label}-এর কাস্টম অডিও মুছে ফেলা হয়েছে`);
-        });
-      }
-
-      if (testBtn) {
-        testBtn.addEventListener("click", () => {
-          getAudioContext();
-          const selected = selectEl ? selectEl.value : getSoundForPrayer(p.key);
-          if (selected === "silent") {
-            stopAllPrayerAudio();
-            showPrayerAlertToast(`🔕 ${p.label}: সাইলেন্ট মোড — শুধু মেসেজ দেখাবে`);
-            return;
-          }
-          if (selected === "custom") {
-            playSelectedPrayerSound(p.key, "custom", true).then((played) => {
-              if (played) {
-                const name = getCustomNameForPrayer(p.key) || "কাস্টম অডিও";
-                showPrayerAlertToast(`🔊 ${p.label}: "${name}" চালানো হচ্ছে`);
-              }
-            });
-            return;
-          }
-          playSelectedPrayerSound(p.key, selected, true);
-          showPrayerAlertToast(`🔊 ${p.label}: ${getSoundOptionLabel(selected)} টেস্ট চলছে`);
-        });
-      }
-    });
-
-    toggle.addEventListener("change", async () => {
-      if (toggle.checked) {
-        // Clear any stale trigger flags so fresh live tests or daily alerts fire immediately
-        clearAllPrayerSentFlags();
-        syncCollapsiblePanel(true);
-        const ctx = getAudioContext();
-        if (ctx && ctx.state === "suspended" && typeof ctx.resume === "function") {
-          ctx.resume().catch(() => {});
-        }
-        if ("Notification" in window && Notification.permission === "default") {
-          try {
-            await Notification.requestPermission();
-          } catch {
-            // Permission prompt dismissed or unavailable
-          }
-        }
-        setNotifEnabled(true);
-        updateNotifStatusUI(statusEl, true);
-        ensurePrayerTimesReadyOnStartup();
-        const firstSound = getSoundForPrayer("Fajr");
-        if (firstSound !== "silent") {
-          playSelectedPrayerSound("Fajr", firstSound, false);
-        }
-        checkPrayerTimeAlerts();
-      } else {
-        stopAllPrayerAudio();
-        // Clear trigger flags on OFF so toggling back ON starts fresh
-        clearAllPrayerSentFlags();
-        syncCollapsiblePanel(false);
-        setNotifEnabled(false);
-        updateNotifStatusUI(statusEl, false);
-      }
-    });
-  };
-
-  // Run check automatically every 5 seconds, prepare all 8 times on startup, and re-check on focus
-  setInterval(checkPrayerTimeAlerts, CHECK_INTERVAL_MS);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
-      checkPrayerTimeAlerts();
-    }
-  });
-  window.addEventListener("focus", checkPrayerTimeAlerts);
+  // Start live 1-second Next Prayer Countdown on the front page
+  setInterval(updateNextPrayerBanner, 1000);
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", ensurePrayerTimesReadyOnStartup);
   } else {

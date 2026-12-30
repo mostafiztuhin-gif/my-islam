@@ -3631,12 +3631,30 @@ function loadPrayerTimes() {
           <label class="prayer-notif-toggle-label" for="prayer-notif-toggle">
             <input type="checkbox" id="prayer-notif-toggle" class="prayer-notif-checkbox">
             <span class="prayer-notif-switch" aria-hidden="true"></span>
-            <span>🔔 নামাজের সময় নোটিফিকেশন ও সাউন্ড চালু করুন</span>
+            <span>🔔 নামাজের সময় নোটিফিকেশন চালু করুন</span>
           </label>
+        </div>
+        <div class="prayer-sound-group">
+          <label class="prayer-sound-label" for="prayer-sound-select">🎵 সাউন্ড পছন্দ করুন:</label>
+          <div class="prayer-sound-controls">
+            <select id="prayer-sound-select" class="prayer-sound-select" aria-label="সাউন্ড পছন্দ করুন">
+              <option value="adhan">আযানের সুর (Adhan Melody)</option>
+              <option value="chime">মসজিদ সফট চাইম (Soft Chime)</option>
+              <option value="beep">সাধারণ অ্যালার্ট টোন (Simple Alert)</option>
+              <option value="custom">ফোন থেকে অডিও সিলেক্ট করুন (Custom MP3)</option>
+              <option value="silent">সাইলেন্ট (Silent - শুধু মেসেজ)</option>
+            </select>
+            <button type="button" id="prayer-sound-test-btn" class="prayer-sound-test-btn">🔊 সাউন্ড টেস্ট</button>
+          </div>
+          <div id="prayer-custom-audio-row" class="prayer-custom-audio-row" style="display:none;">
+            <input type="file" id="prayer-custom-audio-input" accept="audio/*" style="display:none;">
+            <button type="button" id="prayer-custom-audio-btn" class="prayer-custom-audio-btn">📁 অডিও ফাইল বাছুন</button>
+            <span id="prayer-custom-audio-name" class="prayer-custom-audio-name">কোনো ফাইল নির্বাচিত নয়</span>
+            <button type="button" id="prayer-custom-clear-btn" class="prayer-custom-clear-btn" style="display:none;" aria-label="অডিও ফাইল মুছুন">মুছুন</button>
+          </div>
         </div>
         <div class="prayer-notif-actions">
           <span id="prayer-notif-status" class="prayer-notif-status"></span>
-          <button type="button" id="prayer-sound-test-btn" class="prayer-sound-test-btn">🔊 সাউন্ড টেস্ট</button>
         </div>
       </div>
       ${notice}
@@ -3687,11 +3705,20 @@ function loadPrayerTimes() {
   }
 }
 
-// 🔔 Prayer Time Notification & Sound Alert Controller (Offline Web Audio API + Service Worker Notification)
+// 🔔 Prayer Time Notification & Custom Sound Alert Controller (Offline Web Audio API + IndexedDB Custom MP3 + Service Worker Notification)
 (function () {
   const PREF_KEY = "prayerNotifEnabled";
+  const SOUND_TYPE_KEY = "prayerSoundType";
+  const CUSTOM_NAME_KEY = "prayerCustomAudioName";
   const SENT_LOG_KEY = "prayerNotifSentLog";
   const CHECK_INTERVAL_MS = 30000;
+
+  const AUDIO_DB_NAME = "myIslamPrayerAudioDB";
+  const AUDIO_DB_VERSION = 1;
+  const AUDIO_STORE_NAME = "audioFiles";
+  const AUDIO_RECORD_KEY = "customPrayerSound";
+
+  const VALID_SOUNDS = ["adhan", "chime", "beep", "custom", "silent"];
 
   const DAILY_PRAYERS = [
     { key: "Fajr", label: "ফজর", genitive: "ফজরের" },
@@ -3703,6 +3730,8 @@ function loadPrayerTimes() {
 
   let sharedAudioCtx = null;
   let toastHideTimer = null;
+  let activeAudioEl = null;
+  let activeObjectUrl = null;
 
   function getAudioContext() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -3716,61 +3745,312 @@ function loadPrayerTimes() {
     return sharedAudioCtx;
   }
 
-  function playPrayerAlertSound() {
+  function stopActiveCustomAudio() {
+    if (activeAudioEl) {
+      try {
+        activeAudioEl.pause();
+        activeAudioEl.currentTime = 0;
+      } catch {
+        // Ignore playback stop errors
+      }
+      activeAudioEl = null;
+    }
+    if (activeObjectUrl) {
+      try {
+        URL.revokeObjectURL(activeObjectUrl);
+      } catch {
+        // Ignore revoke errors
+      }
+      activeObjectUrl = null;
+    }
+  }
+
+  function openAudioDB() {
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) {
+        reject(new Error("IndexedDB unavailable"));
+        return;
+      }
+      const req = indexedDB.open(AUDIO_DB_NAME, AUDIO_DB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(AUDIO_STORE_NAME)) {
+          db.createObjectStore(AUDIO_STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
+    });
+  }
+
+  function saveCustomAudioFile(file) {
+    return openAudioDB().then(
+      (db) =>
+        new Promise((resolve, reject) => {
+          const tx = db.transaction(AUDIO_STORE_NAME, "readwrite");
+          const store = tx.objectStore(AUDIO_STORE_NAME);
+          const record = {
+            name: file.name || "custom-audio.mp3",
+            type: file.type || "audio/mpeg",
+            blob: file,
+            savedAt: Date.now(),
+          };
+          const putReq = store.put(record, AUDIO_RECORD_KEY);
+          putReq.onsuccess = () => {
+            try {
+              localStorage.setItem(CUSTOM_NAME_KEY, record.name);
+            } catch {
+              // Ignore storage errors
+            }
+            resolve(record);
+          };
+          putReq.onerror = () => reject(putReq.error || new Error("Failed to save audio"));
+          tx.oncomplete = () => db.close();
+        })
+    );
+  }
+
+  function loadCustomAudioRecord() {
+    return openAudioDB().then(
+      (db) =>
+        new Promise((resolve, reject) => {
+          const tx = db.transaction(AUDIO_STORE_NAME, "readonly");
+          const store = tx.objectStore(AUDIO_STORE_NAME);
+          const getReq = store.get(AUDIO_RECORD_KEY);
+          getReq.onsuccess = () => resolve(getReq.result || null);
+          getReq.onerror = () => reject(getReq.error || new Error("Failed to read audio"));
+          tx.oncomplete = () => db.close();
+        })
+    );
+  }
+
+  function deleteCustomAudioFile() {
+    stopActiveCustomAudio();
     try {
-      const ctx = getAudioContext();
-      if (!ctx) return;
+      localStorage.removeItem(CUSTOM_NAME_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    return openAudioDB()
+      .then(
+        (db) =>
+          new Promise((resolve, reject) => {
+            const tx = db.transaction(AUDIO_STORE_NAME, "readwrite");
+            const store = tx.objectStore(AUDIO_STORE_NAME);
+            const delReq = store.delete(AUDIO_RECORD_KEY);
+            delReq.onsuccess = () => resolve();
+            delReq.onerror = () => reject(delReq.error || new Error("Failed to delete audio"));
+            tx.oncomplete = () => db.close();
+          })
+      )
+      .catch(() => {});
+  }
 
-      const now = ctx.currentTime + 0.04;
-      const master = ctx.createGain();
-      master.gain.setValueAtTime(0.001, now);
-      master.gain.linearRampToValueAtTime(0.26, now + 0.08);
-      master.gain.setValueAtTime(0.26, now + 3.4);
-      master.gain.exponentialRampToValueAtTime(0.001, now + 4.4);
-      master.connect(ctx.destination);
+  function playAdhanMelody() {
+    const ctx = getAudioContext();
+    if (!ctx) return;
 
-      // Gentle Hijaz-inspired chime sequence evocative of a calm call to prayer
-      const melody = [
-        { freq: 293.66, start: 0.0, dur: 0.9 },   // D4
-        { freq: 369.99, start: 0.48, dur: 0.9 },  // F#4
-        { freq: 392.00, start: 0.96, dur: 0.85 }, // G4
-        { freq: 440.00, start: 1.44, dur: 1.25 }, // A4
-        { freq: 369.99, start: 2.18, dur: 0.95 }, // F#4
-        { freq: 293.66, start: 2.72, dur: 1.65 }, // D4
-      ];
+    const now = ctx.currentTime + 0.04;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.001, now);
+    master.gain.linearRampToValueAtTime(0.28, now + 0.08);
+    master.gain.setValueAtTime(0.28, now + 4.3);
+    master.gain.exponentialRampToValueAtTime(0.001, now + 5.4);
+    master.connect(ctx.destination);
 
-      melody.forEach(({ freq, start, dur }) => {
+    // Expressive Hijaz-inspired melodic adhan-style phrase (100% offline Web Audio API)
+    const melody = [
+      { freq: 293.66, start: 0.0, dur: 0.78 },  // D4
+      { freq: 369.99, start: 0.45, dur: 0.85 }, // F#4
+      { freq: 392.00, start: 0.92, dur: 0.75 }, // G4
+      { freq: 440.00, start: 1.38, dur: 1.05 }, // A4
+      { freq: 466.16, start: 2.02, dur: 0.72 }, // Bb4
+      { freq: 440.00, start: 2.48, dur: 0.82 }, // A4
+      { freq: 392.00, start: 3.00, dur: 0.70 }, // G4
+      { freq: 369.99, start: 3.45, dur: 0.85 }, // F#4
+      { freq: 293.66, start: 4.00, dur: 1.35 }, // D4
+    ];
+
+    melody.forEach(({ freq, start, dur }) => {
+      const t0 = now + start;
+      const tEnd = t0 + dur;
+
+      const oscMain = ctx.createOscillator();
+      const gainMain = ctx.createGain();
+      oscMain.type = "sine";
+      oscMain.frequency.setValueAtTime(freq, t0);
+      gainMain.gain.setValueAtTime(0.0001, t0);
+      gainMain.gain.linearRampToValueAtTime(0.62, t0 + 0.07);
+      gainMain.gain.exponentialRampToValueAtTime(0.0008, tEnd);
+      oscMain.connect(gainMain);
+      gainMain.connect(master);
+      oscMain.start(t0);
+      oscMain.stop(tEnd + 0.05);
+
+      const oscHarm = ctx.createOscillator();
+      const gainHarm = ctx.createGain();
+      oscHarm.type = "triangle";
+      oscHarm.frequency.setValueAtTime(freq * 2, t0);
+      gainHarm.gain.setValueAtTime(0.0001, t0);
+      gainHarm.gain.linearRampToValueAtTime(0.14, t0 + 0.05);
+      gainHarm.gain.exponentialRampToValueAtTime(0.0005, t0 + dur * 0.72);
+      oscHarm.connect(gainHarm);
+      gainHarm.connect(master);
+      oscHarm.start(t0);
+      oscHarm.stop(t0 + dur * 0.76 + 0.05);
+    });
+  }
+
+  function playSoftChime() {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime + 0.04;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.24, now);
+    master.connect(ctx.destination);
+
+    // Gentle, peaceful mosque-style double chime
+    const strikes = [
+      { freqs: [523.25, 783.99], start: 0.0, dur: 1.55, peak: 0.45 },   // C5 + G5
+      { freqs: [659.25, 987.77, 1318.5], start: 0.72, dur: 2.0, peak: 0.42 }, // E5 + B5 + E6
+    ];
+
+    strikes.forEach(({ freqs, start, dur, peak }) => {
+      freqs.forEach((freq, idx) => {
         const t0 = now + start;
         const tEnd = t0 + dur;
-
-        // Warm fundamental sine tone
-        const oscMain = ctx.createOscillator();
-        const gainMain = ctx.createGain();
-        oscMain.type = "sine";
-        oscMain.frequency.setValueAtTime(freq, t0);
-        gainMain.gain.setValueAtTime(0.0001, t0);
-        gainMain.gain.linearRampToValueAtTime(0.65, t0 + 0.06);
-        gainMain.gain.exponentialRampToValueAtTime(0.0008, tEnd);
-        oscMain.connect(gainMain);
-        gainMain.connect(master);
-        oscMain.start(t0);
-        oscMain.stop(tEnd + 0.05);
-
-        // Soft upper harmonic triangle for gentle bell resonance
-        const oscHarm = ctx.createOscillator();
-        const gainHarm = ctx.createGain();
-        oscHarm.type = "triangle";
-        oscHarm.frequency.setValueAtTime(freq * 2, t0);
-        gainHarm.gain.setValueAtTime(0.0001, t0);
-        gainHarm.gain.linearRampToValueAtTime(0.14, t0 + 0.04);
-        gainHarm.gain.exponentialRampToValueAtTime(0.0005, t0 + dur * 0.7);
-        oscHarm.connect(gainHarm);
-        gainHarm.connect(master);
-        oscHarm.start(t0);
-        oscHarm.stop(t0 + dur * 0.75 + 0.05);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, t0);
+        const amp = peak / (idx + 1);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(amp, t0 + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0005, tEnd);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(t0);
+        osc.stop(tEnd + 0.05);
       });
+    });
+  }
+
+  function playSimpleAlert() {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime + 0.03;
+    const beeps = [
+      { freq: 880, start: 0.0, dur: 0.18 },
+      { freq: 1046.5, start: 0.24, dur: 0.24 },
+    ];
+
+    beeps.forEach(({ freq, start, dur }) => {
+      const t0 = now + start;
+      const tEnd = t0 + dur;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(0.22, t0 + 0.015);
+      gain.gain.setValueAtTime(0.22, tEnd - 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, tEnd);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(tEnd + 0.02);
+    });
+  }
+
+  async function playCustomAudio(isTest = false) {
+    stopActiveCustomAudio();
+    try {
+      const record = await loadCustomAudioRecord();
+      if (!record || !record.blob) {
+        if (isTest) {
+          showPrayerAlertToast("⚠️ আগে ফোন থেকে একটি অডিও ফাইল সিলেক্ট করুন");
+        } else {
+          playSoftChime();
+        }
+        return false;
+      }
+      const objectUrl = URL.createObjectURL(record.blob);
+      activeObjectUrl = objectUrl;
+      const audio = new Audio(objectUrl);
+      activeAudioEl = audio;
+      audio.onended = () => {
+        if (activeObjectUrl === objectUrl) {
+          stopActiveCustomAudio();
+        }
+      };
+      await audio.play();
+      return true;
+    } catch (err) {
+      console.warn("Custom prayer audio playback warning:", err);
+      stopActiveCustomAudio();
+      if (isTest) {
+        showPrayerAlertToast("⚠️ অডিও ফাইলটি চালানো যায়নি");
+      } else {
+        playSoftChime();
+      }
+      return false;
+    }
+  }
+
+  function getSelectedSoundType() {
+    try {
+      const saved = localStorage.getItem(SOUND_TYPE_KEY);
+      if (saved && VALID_SOUNDS.includes(saved)) {
+        return saved;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return "adhan";
+  }
+
+  function setSelectedSoundType(type) {
+    if (!VALID_SOUNDS.includes(type)) return;
+    try {
+      localStorage.setItem(SOUND_TYPE_KEY, type);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function getSavedCustomAudioName() {
+    try {
+      return localStorage.getItem(CUSTOM_NAME_KEY) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  function playSelectedPrayerSound(soundType, isTest = false) {
+    const selected = soundType || getSelectedSoundType();
+    stopActiveCustomAudio();
+
+    if (selected === "silent") {
+      return Promise.resolve(false);
+    }
+    if (selected === "custom") {
+      return playCustomAudio(isTest);
+    }
+
+    try {
+      if (selected === "chime") {
+        playSoftChime();
+      } else if (selected === "beep") {
+        playSimpleAlert();
+      } else {
+        playAdhanMelody();
+      }
+      return Promise.resolve(true);
     } catch (err) {
       console.warn("Prayer sound playback warning:", err);
+      return Promise.resolve(false);
     }
   }
 
@@ -3807,12 +4087,17 @@ function loadPrayerTimes() {
       statusEl.textContent = "বন্ধ আছে";
       return;
     }
+    const isSilent = getSelectedSoundType() === "silent";
     if (!("Notification" in window)) {
-      statusEl.textContent = "সাউন্ড চালু আছে (নোটিফিকেশন সমর্থিত নয়)";
+      statusEl.textContent = isSilent
+        ? "চালু আছে (শুধু অ্যাপের মেসেজ দেখাবে)"
+        : "সাউন্ড চালু আছে (নোটিফিকেশন সমর্থিত নয়)";
     } else if (Notification.permission === "granted") {
-      statusEl.textContent = "চালু আছে ✓";
+      statusEl.textContent = isSilent ? "চালু আছে ✓ (সাইলেন্ট মোড)" : "চালু আছে ✓";
     } else if (Notification.permission === "denied") {
-      statusEl.textContent = "সাউন্ড চালু (ব্রাউজার নোটিফিকেশন ব্লক করা)";
+      statusEl.textContent = isSilent
+        ? "সাইলেন্ট মোড (ব্রাউজার নোটিফিকেশন ব্লক করা)"
+        : "সাউন্ড চালু (ব্রাউজার নোটিফিকেশন ব্লক করা)";
     } else {
       statusEl.textContent = "চালু আছে (অনুমতি অপেক্ষমান)";
     }
@@ -3854,7 +4139,7 @@ function loadPrayerTimes() {
     }
   }
 
-  function triggerSystemNotification(title, body, tag) {
+  function triggerSystemNotification(title, body, tag, isSilent = false) {
     if (!("Notification" in window) || Notification.permission !== "granted") {
       return;
     }
@@ -3865,6 +4150,7 @@ function loadPrayerTimes() {
       badge: "favicon.jpeg",
       tag: tag,
       renotify: true,
+      silent: Boolean(isSilent),
     };
 
     if ("serviceWorker" in navigator) {
@@ -3920,10 +4206,12 @@ function loadPrayerTimes() {
       if (sentToday[prayer.key]) continue;
 
       markPrayerSent(todayKey, prayer.key);
+      const selectedSound = getSelectedSoundType();
+      const isSilent = selectedSound === "silent";
       const title = "🕌 নামাজের সময় হয়েছে";
       const body = `এখন ${prayer.genitive} ওয়াক্ত শুরু হয়েছে (${city})`;
-      playPrayerAlertSound();
-      triggerSystemNotification(title, body, `prayer-${prayer.key}-${todayKey}`);
+      playSelectedPrayerSound(selectedSound, false);
+      triggerSystemNotification(title, body, `prayer-${prayer.key}-${todayKey}`, isSilent);
       showPrayerAlertToast(`${title} — ${body}`);
       break;
     }
@@ -3931,12 +4219,58 @@ function loadPrayerTimes() {
 
   window.initPrayerNotificationControls = function () {
     const toggle = document.getElementById("prayer-notif-toggle");
+    const soundSelect = document.getElementById("prayer-sound-select");
     const testBtn = document.getElementById("prayer-sound-test-btn");
     const statusEl = document.getElementById("prayer-notif-status");
+    const customRow = document.getElementById("prayer-custom-audio-row");
+    const customInput = document.getElementById("prayer-custom-audio-input");
+    const customBtn = document.getElementById("prayer-custom-audio-btn");
+    const customNameEl = document.getElementById("prayer-custom-audio-name");
+    const customClearBtn = document.getElementById("prayer-custom-clear-btn");
     if (!toggle) return;
 
+    const syncCustomAudioUI = () => {
+      const isCustom = soundSelect && soundSelect.value === "custom";
+      if (customRow) customRow.style.display = isCustom ? "flex" : "none";
+      const savedName = getSavedCustomAudioName();
+      if (customNameEl) {
+        customNameEl.textContent = savedName || "কোনো ফাইল নির্বাচিত নয়";
+        customNameEl.title = savedName || "";
+      }
+      if (customClearBtn) {
+        customClearBtn.style.display = savedName ? "inline-flex" : "none";
+      }
+    };
+
     toggle.checked = isNotifEnabled();
+    if (soundSelect) {
+      soundSelect.value = getSelectedSoundType();
+    }
+    syncCustomAudioUI();
     updateNotifStatusUI(statusEl, toggle.checked);
+
+    // Sync custom audio name from IndexedDB in case localStorage was cleared separately
+    if (customNameEl) {
+      loadCustomAudioRecord()
+        .then((record) => {
+          if (record && record.name) {
+            try {
+              localStorage.setItem(CUSTOM_NAME_KEY, record.name);
+            } catch {
+              // Ignore storage errors
+            }
+            syncCustomAudioUI();
+          } else if (getSavedCustomAudioName()) {
+            try {
+              localStorage.removeItem(CUSTOM_NAME_KEY);
+            } catch {
+              // Ignore storage errors
+            }
+            syncCustomAudioUI();
+          }
+        })
+        .catch(() => {});
+    }
 
     toggle.addEventListener("change", async () => {
       if (toggle.checked) {
@@ -3950,18 +4284,80 @@ function loadPrayerTimes() {
         }
         setNotifEnabled(true);
         updateNotifStatusUI(statusEl, true);
-        playPrayerAlertSound();
+        if (getSelectedSoundType() !== "silent") {
+          playSelectedPrayerSound(getSelectedSoundType(), false);
+        }
         checkPrayerTimeAlerts();
       } else {
+        stopActiveCustomAudio();
         setNotifEnabled(false);
         updateNotifStatusUI(statusEl, false);
       }
     });
 
+    if (soundSelect) {
+      soundSelect.addEventListener("change", () => {
+        stopActiveCustomAudio();
+        setSelectedSoundType(soundSelect.value);
+        syncCustomAudioUI();
+        updateNotifStatusUI(statusEl, toggle.checked);
+      });
+    }
+
+    if (customBtn && customInput) {
+      customBtn.addEventListener("click", () => {
+        customInput.click();
+      });
+
+      customInput.addEventListener("change", async () => {
+        const file = customInput.files && customInput.files[0];
+        if (!file) return;
+        try {
+          await saveCustomAudioFile(file);
+          setSelectedSoundType("custom");
+          if (soundSelect) soundSelect.value = "custom";
+          syncCustomAudioUI();
+          showPrayerAlertToast(`✅ "${file.name}" সংরক্ষিত হয়েছে`);
+        } catch (err) {
+          console.warn("Failed to store custom audio:", err);
+          showPrayerAlertToast("⚠️ অডিও ফাইল সংরক্ষণ করা যায়নি");
+        } finally {
+          customInput.value = "";
+        }
+      });
+    }
+
+    if (customClearBtn) {
+      customClearBtn.addEventListener("click", async () => {
+        await deleteCustomAudioFile();
+        syncCustomAudioUI();
+        showPrayerAlertToast("🗑️ কাস্টম অডিও ফাইল মুছে ফেলা হয়েছে");
+      });
+    }
+
     if (testBtn) {
       testBtn.addEventListener("click", () => {
-        playPrayerAlertSound();
-        showPrayerAlertToast("🔊 নামাজের অ্যালার্ট সাউন্ড টেস্ট চলছে");
+        const selected = soundSelect ? soundSelect.value : getSelectedSoundType();
+        if (selected === "silent") {
+          stopActiveCustomAudio();
+          showPrayerAlertToast("🔕 সাইলেন্ট মোড — শুধু মেসেজ দেখাবে, সাউন্ড বাজবে না");
+          return;
+        }
+        if (selected === "custom") {
+          playSelectedPrayerSound("custom", true).then((played) => {
+            if (played) {
+              const name = getSavedCustomAudioName() || "কাস্টম অডিও";
+              showPrayerAlertToast(`🔊 "${name}" চালানো হচ্ছে`);
+            }
+          });
+          return;
+        }
+        const label =
+          soundSelect && soundSelect.options[soundSelect.selectedIndex]
+            ? soundSelect.options[soundSelect.selectedIndex].text
+            : "অ্যালার্ট সাউন্ড";
+        playSelectedPrayerSound(selected, true);
+        showPrayerAlertToast(`🔊 ${label} টেস্ট চলছে`);
       });
     }
   };

@@ -28,6 +28,7 @@ self.addEventListener('message', (event) => {
         badge: 'favicon.jpeg',
         tag: event.data.tag || 'prayer-time-alert',
         renotify: true,
+        silent: Boolean(event.data.silent),
       })
     );
   }

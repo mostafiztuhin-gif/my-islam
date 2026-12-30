@@ -449,6 +449,27 @@ body.sidebar-open #overlay {
   color: #2c523d;
 }
 
+.prayer-bg-tip {
+  background: #f0fdf4;
+  border-left: 4px solid #15803d;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-top: 12px;
+  margin-bottom: 12px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #14532d;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.info-install-bottom-note {
+  margin-top: 10px;
+  margin-bottom: 0;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(0, 128, 128, 0.25);
+}
+
 .prayer-alert-toast {
   position: fixed;
   top: 64px;

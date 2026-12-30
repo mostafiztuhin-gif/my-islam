@@ -237,7 +237,7 @@ body.sidebar-open #overlay {
   border: 1.5px solid rgba(25, 135, 84, 0.45);
   border-radius: 10px;
   padding: 10px 12px;
-  margin: 10px 0 14px;
+  margin: 16px 0 0;
   box-shadow: 0 2px 6px rgba(15, 81, 50, 0.08);
   box-sizing: border-box;
 }
@@ -252,12 +252,13 @@ body.sidebar-open #overlay {
 .prayer-notif-toggle-label {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex: 1 1 auto;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
   cursor: pointer;
   color: #0F5132;
-  font-size: 15.5px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   line-height: 1.3;
   -webkit-tap-highlight-color: transparent;
 }
@@ -307,8 +308,20 @@ body.sidebar-open #overlay {
   outline-offset: 2px;
 }
 
+.prayer-notif-collapsible {
+  overflow: hidden;
+  max-height: 0;
+  opacity: 0;
+  transition: max-height 0.35s ease, opacity 0.25s ease;
+}
+
+.prayer-notif-collapsible.is-open {
+  max-height: 2400px;
+  opacity: 1;
+}
+
 .prayer-sound-group {
-  margin-top: 10px;
+  margin-top: 8px;
   padding-top: 9px;
   border-top: 1px dashed rgba(25, 135, 84, 0.3);
 }
@@ -343,7 +356,7 @@ body.sidebar-open #overlay {
 }
 
 .prayer-sound-item-name {
-  flex: 0 0 60px;
+  flex: 0 0 72px;
   color: #0F5132;
   font-size: 14px;
   font-weight: 700;
@@ -479,7 +492,7 @@ body.sidebar-open #overlay {
   border-radius: 10px;
   padding: 12px 14px;
   margin-top: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 2px;
   font-size: 14.5px;
   line-height: 1.5;
   color: #14532d;

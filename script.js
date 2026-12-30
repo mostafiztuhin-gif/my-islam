@@ -3626,27 +3626,6 @@ function loadPrayerTimes() {
     const html = `
       <h3>🕌 নামাজের সময়সূচী</h3>
       <p>📍 ${city}</p>
-      <div class="prayer-notif-panel" role="region" aria-label="নামাজের সময় নোটিফিকেশন ও সাউন্ড">
-        <div class="prayer-notif-row">
-          <label class="prayer-notif-toggle-label" for="prayer-notif-toggle">
-            <input type="checkbox" id="prayer-notif-toggle" class="prayer-notif-checkbox">
-            <span class="prayer-notif-switch" aria-hidden="true"></span>
-            <span>🔔 নামাজের সময় নোটিফিকেশন চালু করুন</span>
-          </label>
-        </div>
-        <div class="prayer-notif-actions">
-          <span id="prayer-notif-status" class="prayer-notif-status"></span>
-        </div>
-        <div class="prayer-sound-group">
-          <div class="prayer-sound-label">🎵 প্রতি ওয়াক্তের জন্য আলাদা সাউন্ড পছন্দ করুন:</div>
-          <div id="prayer-per-sound-list" class="prayer-per-sound-list">
-            ${typeof window.renderPerPrayerSoundRows === "function" ? window.renderPerPrayerSoundRows() : ""}
-          </div>
-        </div>
-      </div>
-      <div class="prayer-bg-tip" role="note">
-        💡 জরুরি টিপস (নোটিফিকেশন সচল রাখতে): ৫ ওয়াক্ত নামাজের সময় সঠিক নোটিফিকেশন ও আযান/অ্যালার্ট সাউন্ড পেতে অ্যাপসটি পুরোপুরি বন্ধ (Close) না করে মিনিমাইজ করে রাখুন। ফোনের রিসেন্ট অ্যাপস লিস্ট থেকে অ্যাপসটির ওপর চেপে ধরে লক (🔒) করে রাখলে এটি ব্যাকগ্রাউন্ডে সবসময় সচল থাকবে এবং এতে অতিরিক্ত ব্যাটারি খরচ হয় না।
-      </div>
       ${notice}
   <ul>
       <li>🕓 ফজর: ${timings.Fajr}</li>      
@@ -3681,6 +3660,31 @@ function loadPrayerTimes() {
           <li>🌆 সূর্যাস্তকালীন: ${minutesToTime(timeToMinutes(timings.Sunset) - 15)} — ${timings.Sunset}</li>
         </ul>
       </div>
+
+      <!-- 🔔 Notification & Per-Prayer Sound Settings (Placed directly above Close button) -->
+      <div class="prayer-notif-panel" role="region" aria-label="নামাজের সময় নোটিফিকেশন ও সাউন্ড">
+        <div class="prayer-notif-row">
+          <label class="prayer-notif-toggle-label" for="prayer-notif-toggle">
+            <span>🔔 নোটিফিকেশন চালু করুন</span>
+            <input type="checkbox" id="prayer-notif-toggle" class="prayer-notif-checkbox">
+            <span class="prayer-notif-switch" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div id="prayer-notif-collapsible" class="prayer-notif-collapsible">
+          <div class="prayer-notif-actions">
+            <span id="prayer-notif-status" class="prayer-notif-status"></span>
+          </div>
+          <div class="prayer-sound-group">
+            <div class="prayer-sound-label">🎵 প্রতিটি সময়ের জন্য আলাদা সাউন্ড পছন্দ করুন:</div>
+            <div id="prayer-per-sound-list" class="prayer-per-sound-list">
+              ${typeof window.renderPerPrayerSoundRows === "function" ? window.renderPerPrayerSoundRows() : ""}
+            </div>
+          </div>
+          <div class="prayer-bg-tip" role="note">
+            💡 জরুরি টিপস (নোটিফিকেশন সচল রাখতে): ৫ ওয়াক্ত নামাজের সময় সঠিক নোটিফিকেশন ও আযান/অ্যালার্ট সাউন্ড পেতে অ্যাপসটি পুরোপুরি বন্ধ (Close) না করে মিনিমাইজ করে রাখুন। ফোনের রিসেন্ট অ্যাপস লিস্ট থেকে অ্যাপসটির ওপর চেপে ধরে লক (🔒) করে রাখলে এটি ব্যাকগ্রাউন্ডে সবসময় সচল থাকবে এবং এতে অতিরিক্ত ব্যাটারি খরচ হয় না।
+          </div>
+        </div>
+      </div>
      
      <div style="display:flex; gap:8px; margin-top:16px;">
         <button onclick="loadPrayerTimes()" style="flex:1; padding:10px; background:#1565c0; color:white; border:none; border-radius:8px; font-size:17px; cursor:pointer;">🔄 শহর পরিবর্তন</button>
@@ -3712,7 +3716,6 @@ function loadPrayerTimes() {
     { value: "adhan", label: "আযানের সুর (Adhan Melody)" },
     { value: "bell", label: "মসজিদ ঘণ্টা (Deep Mosque Bell)" },
     { value: "fajr-wakeup", label: "ফজর ওয়েক-আপ সুর (Fajr Wake-Up Chime)" },
-    { value: "triple-harmonic", label: "হারমোনিক অ্যালার্ট (Triple Harmonic Alert)" },
     { value: "crystal-ping", label: "তাসবীহ ক্রিস্টাল পিং (Crystal Bell Ping)" },
     { value: "digital-beep", label: "ডিজিটাল অ্যালার্ম (Crisp Digital Beep)" },
     { value: "custom", label: "ফোন থেকে অডিও (Custom MP3)" },
@@ -3721,12 +3724,16 @@ function loadPrayerTimes() {
 
   const VALID_SOUNDS = SOUND_OPTIONS.map((o) => o.value);
 
+  // Strict chronological 8-time list
   const DAILY_PRAYERS = [
-    { key: "Fajr", label: "ফজর", genitive: "ফজরের", defaultSound: "fajr-wakeup" },
-    { key: "Dhuhr", label: "যোহর", genitive: "যোহরের", defaultSound: "adhan" },
-    { key: "Asr", label: "আসর", genitive: "আসরের", defaultSound: "adhan" },
-    { key: "Maghrib", label: "মাগরিব", genitive: "মাগরিবের", defaultSound: "adhan" },
-    { key: "Isha", label: "ইশা", genitive: "ইশার", defaultSound: "adhan" },
+    { key: "Tahajjud", label: "তাহাজ্জুদ", genitive: "তাহাজ্জুদের", term: "সময়", defaultSound: "fajr-wakeup" },
+    { key: "Fajr", label: "ফজর", genitive: "ফজরের", term: "ওয়াক্ত", defaultSound: "fajr-wakeup" },
+    { key: "Sunrise", label: "সূর্যোদয়", genitive: "সূর্যোদয়ের", term: "সময়", defaultSound: "crystal-ping" },
+    { key: "Ishraq", label: "ইশরাক", genitive: "ইশরাকের", term: "সময়", defaultSound: "bell" },
+    { key: "Dhuhr", label: "যোহর", genitive: "যোহরের", term: "ওয়াক্ত", defaultSound: "adhan" },
+    { key: "Asr", label: "আসর", genitive: "আসরের", term: "ওয়াক্ত", defaultSound: "adhan" },
+    { key: "Maghrib", label: "মাগরিব", genitive: "মাগরিবের", term: "ওয়াক্ত", defaultSound: "adhan" },
+    { key: "Isha", label: "ইশা", genitive: "ইশার", term: "ওয়াক্ত", defaultSound: "adhan" },
   ];
 
   let sharedAudioCtx = null;
@@ -4076,48 +4083,13 @@ function loadPrayerTimes() {
     });
   }
 
-  // 4) হারমোনিক অ্যালার্ট (Triple Harmonic Alert) — three-step clear harmonic alert tone
-  function playTripleHarmonicAlert() {
-    const ctx = getAudioContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime + 0.03;
-    const master = createMasterBus(ctx, 0.94);
-
-    const steps = [
-      { freqs: [349.23, 523.25], start: 0.0, dur: 0.55 },           // F4 + C5
-      { freqs: [392.00, 587.33], start: 0.58, dur: 0.55 },          // G4 + D5
-      { freqs: [440.00, 659.25, 880.00], start: 1.16, dur: 1.25 },  // A4 + E5 + A5
-    ];
-
-    steps.forEach(({ freqs, start, dur }) => {
-      const t0 = now + start;
-      const tEnd = t0 + dur;
-      freqs.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = idx % 2 === 0 ? "triangle" : "sine";
-        osc.frequency.setValueAtTime(freq, t0);
-        const peak = 0.52 / Math.sqrt(idx + 1);
-        g.gain.setValueAtTime(0.0001, t0);
-        g.gain.linearRampToValueAtTime(peak, t0 + 0.018);
-        g.gain.setValueAtTime(peak * 0.85, tEnd - Math.min(0.18, dur * 0.3));
-        g.gain.exponentialRampToValueAtTime(0.0007, tEnd);
-        osc.connect(g);
-        g.connect(master);
-        osc.start(t0);
-        osc.stop(tEnd + 0.05);
-      });
-    });
-  }
-
-  // 5) তাসবীহ ক্রিস্টাল পিং (Crystal Bell Ping) — crisp, high-clarity bell ping
+  // 4) তাসবীহ ক্রিস্টাল পিং (Crystal Bell Ping) — crisp, high-clarity bell ping
   function playCrystalBellPing() {
     const ctx = getAudioContext();
     if (!ctx) return;
 
     const now = ctx.currentTime + 0.03;
-    const master = createMasterBus(ctx, 0.92);
+    const master = createMasterBus(ctx, 0.95);
 
     const pings = [
       { freq: 1174.66, start: 0.0, dur: 1.35 },  // D6
@@ -4306,9 +4278,6 @@ function loadPrayerTimes() {
         case "fajr-wakeup":
           playFajrWakeUpChime();
           break;
-        case "triple-harmonic":
-          playTripleHarmonicAlert();
-          break;
         case "crystal-ping":
           playCrystalBellPing();
           break;
@@ -4482,6 +4451,47 @@ function loadPrayerTimes() {
     }
   }
 
+  function timeStrToMinutes(raw) {
+    const norm = normalizeTimeHHMM(raw);
+    if (!norm) return null;
+    const [h, m] = norm.split(":").map(Number);
+    return h * 60 + m;
+  }
+
+  function minutesToHHMM(totalMin) {
+    const wrapped = ((totalMin % 1440) + 1440) % 1440;
+    const h = Math.floor(wrapped / 60);
+    const m = wrapped % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  }
+
+  function getResolvedPrayerTimesMap(timings) {
+    const map = {
+      Fajr: normalizeTimeHHMM(timings.Fajr),
+      Sunrise: normalizeTimeHHMM(timings.Sunrise),
+      Dhuhr: normalizeTimeHHMM(timings.Dhuhr),
+      Asr: normalizeTimeHHMM(timings.Asr),
+      Maghrib: normalizeTimeHHMM(timings.Maghrib),
+      Isha: normalizeTimeHHMM(timings.Isha),
+      Ishraq: null,
+      Tahajjud: null,
+    };
+
+    const sunriseMin = timeStrToMinutes(timings.Sunrise);
+    if (sunriseMin !== null) {
+      map.Ishraq = minutesToHHMM(sunriseMin + 15);
+    }
+
+    const ishaMin = timeStrToMinutes(timings.Isha);
+    const fajrMin = timeStrToMinutes(timings.Fajr);
+    if (ishaMin !== null && fajrMin !== null) {
+      const nightDuration = fajrMin + 1440 - ishaMin;
+      map.Tahajjud = minutesToHHMM(ishaMin + Math.floor((nightDuration * 2) / 3));
+    }
+
+    return map;
+  }
+
   function checkPrayerTimeAlerts() {
     if (!isNotifEnabled()) return;
 
@@ -4503,9 +4513,10 @@ function loadPrayerTimes() {
     const sentLog = getSentLog();
     const sentToday = sentLog[todayKey] || {};
     const city = savedData.city || "চট্টগ্রাম";
+    const resolvedMap = getResolvedPrayerTimesMap(timings);
 
     for (const prayer of DAILY_PRAYERS) {
-      const prayerHHMM = normalizeTimeHHMM(timings[prayer.key]);
+      const prayerHHMM = resolvedMap[prayer.key];
       if (!prayerHHMM || prayerHHMM !== currentHHMM) continue;
       if (sentToday[prayer.key]) continue;
 
@@ -4513,7 +4524,7 @@ function loadPrayerTimes() {
       const selectedSound = getSoundForPrayer(prayer.key);
       const isSilent = selectedSound === "silent";
       const title = `🕌 ${prayer.label}-এর সময় হয়েছে`;
-      const body = `এখন ${prayer.genitive} ওয়াক্ত শুরু হয়েছে (${city})`;
+      const body = `এখন ${prayer.genitive} ${prayer.term || "সময়"} শুরু হয়েছে (${city})`;
       playSelectedPrayerSound(prayer.key, selectedSound, false);
       triggerSystemNotification(title, body, `prayer-${prayer.key}-${todayKey}`, isSilent);
       showPrayerAlertToast(`${title} — ${body}`);
@@ -4523,10 +4534,18 @@ function loadPrayerTimes() {
 
   window.initPrayerNotificationControls = function () {
     const toggle = document.getElementById("prayer-notif-toggle");
+    const collapsible = document.getElementById("prayer-notif-collapsible");
     const statusEl = document.getElementById("prayer-notif-status");
     if (!toggle) return;
 
+    const syncCollapsiblePanel = (isOpen) => {
+      if (!collapsible) return;
+      collapsible.classList.toggle("is-open", Boolean(isOpen));
+      collapsible.setAttribute("aria-hidden", isOpen ? "false" : "true");
+    };
+
     toggle.checked = isNotifEnabled();
+    syncCollapsiblePanel(toggle.checked);
     updateNotifStatusUI(statusEl, toggle.checked);
 
     const syncPrayerCustomRow = (prayerKey, soundValue) => {
@@ -4632,6 +4651,7 @@ function loadPrayerTimes() {
 
     toggle.addEventListener("change", async () => {
       if (toggle.checked) {
+        syncCollapsiblePanel(true);
         getAudioContext();
         if ("Notification" in window && Notification.permission === "default") {
           try {
@@ -4649,6 +4669,7 @@ function loadPrayerTimes() {
         checkPrayerTimeAlerts();
       } else {
         stopAllPrayerAudio();
+        syncCollapsiblePanel(false);
         setNotifEnabled(false);
         updateNotifStatusUI(statusEl, false);
       }

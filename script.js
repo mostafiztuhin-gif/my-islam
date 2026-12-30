@@ -3626,6 +3626,19 @@ function loadPrayerTimes() {
     const html = `
       <h3>🕌 নামাজের সময়সূচী</h3>
       <p>📍 ${city}</p>
+      <div class="prayer-notif-panel" role="region" aria-label="নামাজের সময় নোটিফিকেশন ও সাউন্ড">
+        <div class="prayer-notif-row">
+          <label class="prayer-notif-toggle-label" for="prayer-notif-toggle">
+            <input type="checkbox" id="prayer-notif-toggle" class="prayer-notif-checkbox">
+            <span class="prayer-notif-switch" aria-hidden="true"></span>
+            <span>🔔 নামাজের সময় নোটিফিকেশন ও সাউন্ড চালু করুন</span>
+          </label>
+        </div>
+        <div class="prayer-notif-actions">
+          <span id="prayer-notif-status" class="prayer-notif-status"></span>
+          <button type="button" id="prayer-sound-test-btn" class="prayer-sound-test-btn">🔊 সাউন্ড টেস্ট</button>
+        </div>
+      </div>
       ${notice}
   <ul>
       <li>🕓 ফজর: ${timings.Fajr}</li>      
@@ -3667,9 +3680,300 @@ function loadPrayerTimes() {
       </div>
     `;
     content.innerHTML = `<div class="content-box prayer-times-box">${html}</div>`;
+    if (typeof window.initPrayerNotificationControls === "function") {
+      window.initPrayerNotificationControls();
+    }
     content.scrollIntoView({ behavior: "smooth" });
   }
 }
+
+// 🔔 Prayer Time Notification & Sound Alert Controller (Offline Web Audio API + Service Worker Notification)
+(function () {
+  const PREF_KEY = "prayerNotifEnabled";
+  const SENT_LOG_KEY = "prayerNotifSentLog";
+  const CHECK_INTERVAL_MS = 30000;
+
+  const DAILY_PRAYERS = [
+    { key: "Fajr", label: "ফজর", genitive: "ফজরের" },
+    { key: "Dhuhr", label: "যোহর", genitive: "যোহরের" },
+    { key: "Asr", label: "আসর", genitive: "আসরের" },
+    { key: "Maghrib", label: "মাগরিব", genitive: "মাগরিবের" },
+    { key: "Isha", label: "ইশা", genitive: "ইশার" },
+  ];
+
+  let sharedAudioCtx = null;
+  let toastHideTimer = null;
+
+  function getAudioContext() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedAudioCtx) {
+      sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx.state === "suspended") {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    return sharedAudioCtx;
+  }
+
+  function playPrayerAlertSound() {
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime + 0.04;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.001, now);
+      master.gain.linearRampToValueAtTime(0.26, now + 0.08);
+      master.gain.setValueAtTime(0.26, now + 3.4);
+      master.gain.exponentialRampToValueAtTime(0.001, now + 4.4);
+      master.connect(ctx.destination);
+
+      // Gentle Hijaz-inspired chime sequence evocative of a calm call to prayer
+      const melody = [
+        { freq: 293.66, start: 0.0, dur: 0.9 },   // D4
+        { freq: 369.99, start: 0.48, dur: 0.9 },  // F#4
+        { freq: 392.00, start: 0.96, dur: 0.85 }, // G4
+        { freq: 440.00, start: 1.44, dur: 1.25 }, // A4
+        { freq: 369.99, start: 2.18, dur: 0.95 }, // F#4
+        { freq: 293.66, start: 2.72, dur: 1.65 }, // D4
+      ];
+
+      melody.forEach(({ freq, start, dur }) => {
+        const t0 = now + start;
+        const tEnd = t0 + dur;
+
+        // Warm fundamental sine tone
+        const oscMain = ctx.createOscillator();
+        const gainMain = ctx.createGain();
+        oscMain.type = "sine";
+        oscMain.frequency.setValueAtTime(freq, t0);
+        gainMain.gain.setValueAtTime(0.0001, t0);
+        gainMain.gain.linearRampToValueAtTime(0.65, t0 + 0.06);
+        gainMain.gain.exponentialRampToValueAtTime(0.0008, tEnd);
+        oscMain.connect(gainMain);
+        gainMain.connect(master);
+        oscMain.start(t0);
+        oscMain.stop(tEnd + 0.05);
+
+        // Soft upper harmonic triangle for gentle bell resonance
+        const oscHarm = ctx.createOscillator();
+        const gainHarm = ctx.createGain();
+        oscHarm.type = "triangle";
+        oscHarm.frequency.setValueAtTime(freq * 2, t0);
+        gainHarm.gain.setValueAtTime(0.0001, t0);
+        gainHarm.gain.linearRampToValueAtTime(0.14, t0 + 0.04);
+        gainHarm.gain.exponentialRampToValueAtTime(0.0005, t0 + dur * 0.7);
+        oscHarm.connect(gainHarm);
+        gainHarm.connect(master);
+        oscHarm.start(t0);
+        oscHarm.stop(t0 + dur * 0.75 + 0.05);
+      });
+    } catch (err) {
+      console.warn("Prayer sound playback warning:", err);
+    }
+  }
+
+  function showPrayerAlertToast(message) {
+    const toast = document.getElementById("prayer-alert-toast");
+    if (!toast) return;
+    toast.textContent = message;
+    toast.style.display = "block";
+    if (toastHideTimer) clearTimeout(toastHideTimer);
+    toastHideTimer = setTimeout(() => {
+      toast.style.display = "none";
+    }, 6500);
+  }
+
+  function isNotifEnabled() {
+    try {
+      return localStorage.getItem(PREF_KEY) === "true";
+    } catch {
+      return false;
+    }
+  }
+
+  function setNotifEnabled(enabled) {
+    try {
+      localStorage.setItem(PREF_KEY, enabled ? "true" : "false");
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function updateNotifStatusUI(statusEl, enabled) {
+    if (!statusEl) return;
+    if (!enabled) {
+      statusEl.textContent = "বন্ধ আছে";
+      return;
+    }
+    if (!("Notification" in window)) {
+      statusEl.textContent = "সাউন্ড চালু আছে (নোটিফিকেশন সমর্থিত নয়)";
+    } else if (Notification.permission === "granted") {
+      statusEl.textContent = "চালু আছে ✓";
+    } else if (Notification.permission === "denied") {
+      statusEl.textContent = "সাউন্ড চালু (ব্রাউজার নোটিফিকেশন ব্লক করা)";
+    } else {
+      statusEl.textContent = "চালু আছে (অনুমতি অপেক্ষমান)";
+    }
+  }
+
+  function getTodayKey(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function normalizeTimeHHMM(raw) {
+    if (!raw || typeof raw !== "string") return null;
+    const match = raw.match(/(\d{1,2}):(\d{2})/);
+    if (!match) return null;
+    const hh = String(Number(match[1])).padStart(2, "0");
+    const mm = match[2];
+    return `${hh}:${mm}`;
+  }
+
+  function getSentLog() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(SENT_LOG_KEY) || "{}");
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function markPrayerSent(todayKey, prayerKey) {
+    try {
+      const log = getSentLog();
+      // Keep only today's entry so localStorage stays compact
+      const nextLog = { [todayKey]: { ...(log[todayKey] || {}), [prayerKey]: true } };
+      localStorage.setItem(SENT_LOG_KEY, JSON.stringify(nextLog));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function triggerSystemNotification(title, body, tag) {
+    if (!("Notification" in window) || Notification.permission !== "granted") {
+      return;
+    }
+
+    const options = {
+      body: body,
+      icon: "favicon.jpeg",
+      badge: "favicon.jpeg",
+      tag: tag,
+      renotify: true,
+    };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .getRegistration()
+        .then((reg) => {
+          if (reg && typeof reg.showNotification === "function") {
+            return reg.showNotification(title, options);
+          }
+          new Notification(title, options);
+        })
+        .catch(() => {
+          try {
+            new Notification(title, options);
+          } catch {
+            // Ignore notification errors in restricted contexts
+          }
+        });
+    } else {
+      try {
+        new Notification(title, options);
+      } catch {
+        // Ignore notification errors in restricted contexts
+      }
+    }
+  }
+
+  function checkPrayerTimeAlerts() {
+    if (!isNotifEnabled()) return;
+
+    let savedData;
+    try {
+      const raw = localStorage.getItem("prayerTimes");
+      if (!raw) return;
+      savedData = JSON.parse(raw);
+    } catch {
+      return;
+    }
+
+    const timings = savedData && savedData.timings;
+    if (!timings) return;
+
+    const now = new Date();
+    const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const todayKey = getTodayKey(now);
+    const sentLog = getSentLog();
+    const sentToday = sentLog[todayKey] || {};
+    const city = savedData.city || "চট্টগ্রাম";
+
+    for (const prayer of DAILY_PRAYERS) {
+      const prayerHHMM = normalizeTimeHHMM(timings[prayer.key]);
+      if (!prayerHHMM || prayerHHMM !== currentHHMM) continue;
+      if (sentToday[prayer.key]) continue;
+
+      markPrayerSent(todayKey, prayer.key);
+      const title = "🕌 নামাজের সময় হয়েছে";
+      const body = `এখন ${prayer.genitive} ওয়াক্ত শুরু হয়েছে (${city})`;
+      playPrayerAlertSound();
+      triggerSystemNotification(title, body, `prayer-${prayer.key}-${todayKey}`);
+      showPrayerAlertToast(`${title} — ${body}`);
+      break;
+    }
+  }
+
+  window.initPrayerNotificationControls = function () {
+    const toggle = document.getElementById("prayer-notif-toggle");
+    const testBtn = document.getElementById("prayer-sound-test-btn");
+    const statusEl = document.getElementById("prayer-notif-status");
+    if (!toggle) return;
+
+    toggle.checked = isNotifEnabled();
+    updateNotifStatusUI(statusEl, toggle.checked);
+
+    toggle.addEventListener("change", async () => {
+      if (toggle.checked) {
+        getAudioContext();
+        if ("Notification" in window && Notification.permission === "default") {
+          try {
+            await Notification.requestPermission();
+          } catch {
+            // Permission prompt dismissed or unavailable
+          }
+        }
+        setNotifEnabled(true);
+        updateNotifStatusUI(statusEl, true);
+        playPrayerAlertSound();
+        checkPrayerTimeAlerts();
+      } else {
+        setNotifEnabled(false);
+        updateNotifStatusUI(statusEl, false);
+      }
+    });
+
+    if (testBtn) {
+      testBtn.addEventListener("click", () => {
+        playPrayerAlertSound();
+        showPrayerAlertToast("🔊 নামাজের অ্যালার্ট সাউন্ড টেস্ট চলছে");
+      });
+    }
+  };
+
+  // Run check automatically every 30 seconds (and once right after load)
+  setInterval(checkPrayerTimeAlerts, CHECK_INTERVAL_MS);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", checkPrayerTimeAlerts);
+  } else {
+    checkPrayerTimeAlerts();
+  }
+})();
 
 function openNearbyMosque() {
   window.location.href = "geo:0,0?q=mosque";

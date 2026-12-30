@@ -315,31 +315,53 @@ body.sidebar-open #overlay {
 
 .prayer-sound-label {
   display: block;
-  margin-bottom: 5px;
+  margin-bottom: 7px;
   color: #0F5132;
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.3;
 }
 
-.prayer-sound-controls {
+.prayer-per-sound-list {
   display: flex;
-  align-items: stretch;
-  gap: 8px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.prayer-sound-item {
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(25, 135, 84, 0.28);
+  border-radius: 9px;
+  padding: 6px 8px;
+  box-sizing: border-box;
+}
+
+.prayer-sound-item-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prayer-sound-item-name {
+  flex: 0 0 60px;
+  color: #0F5132;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .prayer-sound-select {
-  flex: 1 1 175px;
+  flex: 1 1 auto;
   min-width: 0;
-  padding: 7px 10px;
-  border: 1.5px solid rgba(25, 135, 84, 0.55);
-  border-radius: 8px;
+  padding: 6px 8px;
+  border: 1.5px solid rgba(25, 135, 84, 0.45);
+  border-radius: 7px;
   background-color: #ffffff;
   color: #0F5132;
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.25;
   cursor: pointer;
 }
 
@@ -348,24 +370,52 @@ body.sidebar-open #overlay {
   outline-offset: 1px;
 }
 
+.prayer-sound-mini-test {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid #198754;
+  border-radius: 50%;
+  background-color: #ffffff;
+  color: #0F5132;
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.prayer-sound-mini-test:hover,
+.prayer-sound-mini-test:active {
+  background-color: #0F5132;
+  color: #FEF9E7;
+  transform: scale(0.95);
+}
+
 .prayer-custom-audio-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(25, 135, 84, 0.2);
   flex-wrap: wrap;
 }
 
 .prayer-custom-audio-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 11px;
+  gap: 4px;
+  padding: 5px 10px;
   border: 1.5px solid rgba(25, 135, 84, 0.65);
-  border-radius: 8px;
+  border-radius: 7px;
   background-color: #e8f5e9;
   color: #0F5132;
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
@@ -379,9 +429,9 @@ body.sidebar-open #overlay {
 }
 
 .prayer-custom-audio-name {
-  flex: 1 1 120px;
+  flex: 1 1 110px;
   min-width: 0;
-  font-size: 13px;
+  font-size: 12.5px;
   color: #2c523d;
   line-height: 1.3;
   overflow: hidden;
@@ -395,7 +445,7 @@ body.sidebar-open #overlay {
   border-radius: 6px;
   background-color: #fff5f5;
   color: #b71c1c;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
@@ -412,34 +462,8 @@ body.sidebar-open #overlay {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 6px;
   flex-wrap: wrap;
-}
-
-.prayer-sound-test-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 7px 12px;
-  border: 1.5px solid #198754;
-  border-radius: 999px;
-  background-color: #ffffff;
-  color: #0F5132;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.2;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: background-color 0.2s ease, color 0.2s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.prayer-sound-test-btn:hover,
-.prayer-sound-test-btn:active {
-  background-color: #0F5132;
-  color: #FEF9E7;
 }
 
 .prayer-notif-status {

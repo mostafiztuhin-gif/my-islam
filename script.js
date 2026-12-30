@@ -3706,7 +3706,7 @@ function loadPrayerTimes() {
   const LEGACY_SOUND_TYPE_KEY = "prayerSoundType";
   const CUSTOM_NAMES_MAP_KEY = "prayerCustomAudioNames";
   const SENT_LOG_KEY = "prayerNotifSentLog";
-  const CHECK_INTERVAL_MS = 30000;
+  const CHECK_INTERVAL_MS = 10000;
 
   const AUDIO_DB_NAME = "myIslamPrayerAudioDB";
   const AUDIO_DB_VERSION = 1;
@@ -4270,26 +4270,42 @@ function loadPrayerTimes() {
       return playCustomAudio(prayerKey, isTest);
     }
 
-    try {
-      switch (selected) {
-        case "bell":
-          playDeepMosqueBell();
-          break;
-        case "fajr-wakeup":
-          playFajrWakeUpChime();
-          break;
-        case "crystal-ping":
-          playCrystalBellPing();
-          break;
-        case "digital-beep":
-          playDigitalAlarmBeep();
-          break;
-        case "adhan":
-        default:
-          playAdhanMelody();
-          break;
+    const runSynth = () => {
+      try {
+        switch (selected) {
+          case "bell":
+            playDeepMosqueBell();
+            break;
+          case "fajr-wakeup":
+            playFajrWakeUpChime();
+            break;
+          case "crystal-ping":
+            playCrystalBellPing();
+            break;
+          case "digital-beep":
+            playDigitalAlarmBeep();
+            break;
+          case "adhan":
+          default:
+            playAdhanMelody();
+            break;
+        }
+        return true;
+      } catch (err) {
+        console.warn("Prayer sound playback warning:", err);
+        return false;
       }
-      return Promise.resolve(true);
+    };
+
+    try {
+      const ctx = getAudioContext();
+      if (ctx && ctx.state === "suspended" && typeof ctx.resume === "function") {
+        return ctx
+          .resume()
+          .then(runSynth)
+          .catch(() => runSynth());
+      }
+      return Promise.resolve(runSynth());
     } catch (err) {
       console.warn("Prayer sound playback warning:", err);
       return Promise.resolve(false);
@@ -4384,31 +4400,79 @@ function loadPrayerTimes() {
     return `${y}-${m}-${d}`;
   }
 
-  function normalizeTimeHHMM(raw) {
-    if (!raw || typeof raw !== "string") return null;
-    const match = raw.match(/(\d{1,2}):(\d{2})/);
-    if (!match) return null;
-    const hh = String(Number(match[1])).padStart(2, "0");
-    const mm = match[2];
-    return `${hh}:${mm}`;
+  function toAsciiDigits(str) {
+    const bn = "০১২৩৪৫৬৭৮৯";
+    return String(str).replace(/[০-৯]/g, (d) => String(bn.indexOf(d)));
   }
 
-  function getSentLog() {
+  function normalizeTimeHHMM(raw) {
+    if (raw === null || raw === undefined) return null;
+    const cleaned = toAsciiDigits(String(raw)).trim();
+    const match = cleaned.match(/(\d{1,2})\s*:\s*(\d{2})(?:\s*(AM|PM))?/i);
+    if (!match) return null;
+
+    let hh = Number(match[1]);
+    const mm = Number(match[2]);
+    const meridiem = match[3] ? match[3].toUpperCase() : null;
+
+    if (meridiem === "AM") {
+      if (hh === 12) hh = 0;
+    } else if (meridiem === "PM") {
+      if (hh < 12) hh += 12;
+    }
+
+    if (Number.isNaN(hh) || Number.isNaN(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) {
+      return null;
+    }
+
+    return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  }
+
+  function getSentLog(todayKey) {
     try {
       const parsed = JSON.parse(localStorage.getItem(SENT_LOG_KEY) || "{}");
-      return parsed && typeof parsed === "object" ? parsed : {};
+      if (!parsed || typeof parsed !== "object") return {};
+      // Keep only entries for today's "YYYY-MM-DD_prayerKey" so day changes auto-reset
+      const prefix = `${todayKey}_`;
+      const filtered = {};
+      Object.keys(parsed).forEach((k) => {
+        if (k.startsWith(prefix)) {
+          filtered[k] = parsed[k];
+        }
+      });
+      return filtered;
     } catch {
       return {};
     }
   }
 
-  function markPrayerSent(todayKey, prayerKey) {
+  function markPrayerSent(todayKey, prayerKey, matchedHHMM) {
     try {
-      const log = getSentLog();
-      const nextLog = { [todayKey]: { ...(log[todayKey] || {}), [prayerKey]: true } };
-      localStorage.setItem(SENT_LOG_KEY, JSON.stringify(nextLog));
+      const log = getSentLog(todayKey);
+      const entryKey = `${todayKey}_${prayerKey}`;
+      log[entryKey] = matchedHHMM || true;
+      localStorage.setItem(SENT_LOG_KEY, JSON.stringify(log));
     } catch {
       // Ignore storage errors
+    }
+  }
+
+  function hasPrayerAlreadyFired(sentLog, todayKey, prayerKey, prayerHHMM) {
+    const entryKey = `${todayKey}_${prayerKey}`;
+    const stored = sentLog[entryKey];
+    if (!stored) return false;
+    // If scheduled time changed (e.g., user changed city or device time), allow re-trigger
+    if (typeof stored === "string") {
+      return stored === prayerHHMM;
+    }
+    return true;
+  }
+
+  function showBrowserNotificationFallback(title, options) {
+    try {
+      new Notification(title, options);
+    } catch {
+      // Ignore notification errors in restricted contexts
     }
   }
 
@@ -4423,31 +4487,44 @@ function loadPrayerTimes() {
       badge: "favicon.jpeg",
       tag: tag,
       renotify: true,
+      requireInteraction: true,
       silent: Boolean(isSilent),
     };
 
+    if (!isSilent) {
+      options.vibrate = [300, 150, 300];
+    }
+
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .getRegistration()
+      let handled = false;
+      const fallbackTimer = setTimeout(() => {
+        if (!handled) {
+          handled = true;
+          showBrowserNotificationFallback(title, options);
+        }
+      }, 1500);
+
+      navigator.serviceWorker.ready
         .then((reg) => {
+          if (handled) return;
           if (reg && typeof reg.showNotification === "function") {
+            handled = true;
+            clearTimeout(fallbackTimer);
             return reg.showNotification(title, options);
           }
-          new Notification(title, options);
+          handled = true;
+          clearTimeout(fallbackTimer);
+          showBrowserNotificationFallback(title, options);
         })
         .catch(() => {
-          try {
-            new Notification(title, options);
-          } catch {
-            // Ignore notification errors in restricted contexts
+          if (!handled) {
+            handled = true;
+            clearTimeout(fallbackTimer);
+            showBrowserNotificationFallback(title, options);
           }
         });
     } else {
-      try {
-        new Notification(title, options);
-      } catch {
-        // Ignore notification errors in restricted contexts
-      }
+      showBrowserNotificationFallback(title, options);
     }
   }
 
@@ -4510,23 +4587,22 @@ function loadPrayerTimes() {
     const now = new Date();
     const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     const todayKey = getTodayKey(now);
-    const sentLog = getSentLog();
-    const sentToday = sentLog[todayKey] || {};
+    const sentLog = getSentLog(todayKey);
     const city = savedData.city || "চট্টগ্রাম";
     const resolvedMap = getResolvedPrayerTimesMap(timings);
 
     for (const prayer of DAILY_PRAYERS) {
       const prayerHHMM = resolvedMap[prayer.key];
       if (!prayerHHMM || prayerHHMM !== currentHHMM) continue;
-      if (sentToday[prayer.key]) continue;
+      if (hasPrayerAlreadyFired(sentLog, todayKey, prayer.key, prayerHHMM)) continue;
 
-      markPrayerSent(todayKey, prayer.key);
+      markPrayerSent(todayKey, prayer.key, prayerHHMM);
       const selectedSound = getSoundForPrayer(prayer.key);
       const isSilent = selectedSound === "silent";
       const title = `🕌 ${prayer.label}-এর সময় হয়েছে`;
       const body = `এখন ${prayer.genitive} ${prayer.term || "সময়"} শুরু হয়েছে (${city})`;
       playSelectedPrayerSound(prayer.key, selectedSound, false);
-      triggerSystemNotification(title, body, `prayer-${prayer.key}-${todayKey}`, isSilent);
+      triggerSystemNotification(title, body, `prayer-${todayKey}_${prayer.key}`, isSilent);
       showPrayerAlertToast(`${title} — ${body}`);
       break;
     }
@@ -4676,8 +4752,14 @@ function loadPrayerTimes() {
     });
   };
 
-  // Run check automatically every 30 seconds (and once right after load)
+  // Run check automatically every 10 seconds, on load, and whenever app returns to foreground
   setInterval(checkPrayerTimeAlerts, CHECK_INTERVAL_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      checkPrayerTimeAlerts();
+    }
+  });
+  window.addEventListener("focus", checkPrayerTimeAlerts);
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", checkPrayerTimeAlerts);
   } else {

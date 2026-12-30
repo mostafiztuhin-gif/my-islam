@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-islam-v1';
+const CACHE_NAME = 'my-islam-v2';
 const APP_SHELL = [
   '/',
   'index.html',
@@ -21,15 +21,23 @@ self.addEventListener('message', (event) => {
   if (event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   } else if (event.data.type === 'SHOW_PRAYER_NOTIFICATION' && event.data.title) {
+    const isSilent = Boolean(event.data.silent);
+    const notifOptions = {
+      body: event.data.body || '',
+      icon: 'favicon.jpeg',
+      badge: 'favicon.jpeg',
+      tag: event.data.tag || 'prayer-time-alert',
+      renotify: true,
+      requireInteraction: true,
+      silent: isSilent,
+    };
+    if (!isSilent) {
+      notifOptions.vibrate = Array.isArray(event.data.vibrate)
+        ? event.data.vibrate
+        : [300, 150, 300];
+    }
     event.waitUntil(
-      self.registration.showNotification(event.data.title, {
-        body: event.data.body || '',
-        icon: 'favicon.jpeg',
-        badge: 'favicon.jpeg',
-        tag: event.data.tag || 'prayer-time-alert',
-        renotify: true,
-        silent: Boolean(event.data.silent),
-      })
+      self.registration.showNotification(event.data.title, notifOptions)
     );
   }
 });

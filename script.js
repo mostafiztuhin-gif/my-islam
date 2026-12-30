@@ -3571,9 +3571,17 @@ function loadPrayerTimes() {
       .then(data => {
         const timings = data.data.timings;
 
+        const resolvedTimes =
+          typeof window.computeResolvedPrayerTimes === "function"
+            ? window.computeResolvedPrayerTimes(timings)
+            : null;
+
         localStorage.setItem("prayerTimes", JSON.stringify({
           timings: timings,
+          resolvedTimes: resolvedTimes,
           city: cityName,
+          lat: lat,
+          lon: lon,
           method: method,
           fetchedAt: new Date().toISOString()
         }));
@@ -3706,7 +3714,23 @@ function loadPrayerTimes() {
   const LEGACY_SOUND_TYPE_KEY = "prayerSoundType";
   const CUSTOM_NAMES_MAP_KEY = "prayerCustomAudioNames";
   const SENT_LOG_KEY = "prayerNotifSentLog";
-  const CHECK_INTERVAL_MS = 10000;
+  const CHECK_INTERVAL_MS = 5000;
+
+  const DEFAULT_CITY = { name: "চট্টগ্রাম", lat: 22.3569, lon: 91.7832, method: 1 };
+  const KNOWN_CITY_COORDS = {
+    "চট্টগ্রাম": { lat: 22.3569, lon: 91.7832, method: 1 },
+    "ঢাকা": { lat: 23.8103, lon: 90.4125, method: 1 },
+    "কক্সবাজার": { lat: 21.4272, lon: 92.0058, method: 1 },
+    "সিলেট": { lat: 24.8949, lon: 91.8687, method: 1 },
+    "রাজশাহী": { lat: 24.3745, lon: 88.6042, method: 1 },
+    "খুলনা": { lat: 22.8456, lon: 89.5403, method: 1 },
+    "বরিশাল": { lat: 22.7010, lon: 90.3535, method: 1 },
+    "ময়মনসিংহ": { lat: 24.7471, lon: 90.4203, method: 1 },
+    "রংপুর": { lat: 25.7439, lon: 89.2752, method: 1 },
+    "কুমিল্লা": { lat: 23.4607, lon: 91.1809, method: 1 },
+    "নোয়াখালী": { lat: 22.8696, lon: 91.0996, method: 1 },
+    "লক্ষ্মীপুর": { lat: 22.9425, lon: 90.8412, method: 1 },
+  };
 
   const AUDIO_DB_NAME = "myIslamPrayerAudioDB";
   const AUDIO_DB_VERSION = 1;
@@ -4457,6 +4481,22 @@ function loadPrayerTimes() {
     }
   }
 
+  function clearAllPrayerSentFlags() {
+    try {
+      localStorage.removeItem(SENT_LOG_KEY);
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (/^prayerNotifSent/i.test(k) || /^prayer_alert_/i.test(k))) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   function hasPrayerAlreadyFired(sentLog, todayKey, prayerKey, prayerHHMM) {
     const entryKey = `${todayKey}_${prayerKey}`;
     const stored = sentLog[entryKey];
@@ -4567,6 +4607,79 @@ function loadPrayerTimes() {
     }
 
     return map;
+  }
+
+  window.computeResolvedPrayerTimes = getResolvedPrayerTimesMap;
+
+  function ensurePrayerTimesReadyOnStartup() {
+    let savedData = null;
+    try {
+      const raw = localStorage.getItem("prayerTimes");
+      if (raw) savedData = JSON.parse(raw);
+    } catch {
+      savedData = null;
+    }
+
+    const todayKey = getTodayKey(new Date());
+    let needsRefresh = true;
+
+    if (savedData && savedData.timings) {
+      const resolvedTimes = getResolvedPrayerTimesMap(savedData.timings);
+      try {
+        savedData.resolvedTimes = resolvedTimes;
+        localStorage.setItem("prayerTimes", JSON.stringify(savedData));
+      } catch {
+        // Ignore storage errors
+      }
+      if (savedData.fetchedAt) {
+        const fetchedDate = new Date(savedData.fetchedAt);
+        if (!Number.isNaN(fetchedDate.getTime()) && getTodayKey(fetchedDate) === todayKey) {
+          needsRefresh = false;
+        }
+      }
+    }
+
+    if (!needsRefresh) {
+      checkPrayerTimeAlerts();
+      return;
+    }
+
+    const savedCityName = (savedData && savedData.city) || DEFAULT_CITY.name;
+    const knownCoords = KNOWN_CITY_COORDS[savedCityName] || DEFAULT_CITY;
+    const lat = savedData && typeof savedData.lat === "number" ? savedData.lat : knownCoords.lat;
+    const lon = savedData && typeof savedData.lon === "number" ? savedData.lon : knownCoords.lon;
+    const method =
+      savedData && typeof savedData.method === "number" ? savedData.method : knownCoords.method;
+
+    const apiUrl = `https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=${method}`;
+    fetch(apiUrl)
+      .then((res) => res.json())
+      .then((data) => {
+        const timings = data && data.data && data.data.timings;
+        if (!timings) return;
+        const resolvedTimes = getResolvedPrayerTimesMap(timings);
+        try {
+          localStorage.setItem(
+            "prayerTimes",
+            JSON.stringify({
+              timings: timings,
+              resolvedTimes: resolvedTimes,
+              city: savedCityName,
+              lat: lat,
+              lon: lon,
+              method: method,
+              fetchedAt: new Date().toISOString(),
+            })
+          );
+        } catch {
+          // Ignore storage errors
+        }
+        checkPrayerTimeAlerts();
+      })
+      .catch(() => {
+        // Offline or unreachable — keep any existing saved timings
+        checkPrayerTimeAlerts();
+      });
   }
 
   function checkPrayerTimeAlerts() {
@@ -4704,6 +4817,7 @@ function loadPrayerTimes() {
 
       if (testBtn) {
         testBtn.addEventListener("click", () => {
+          getAudioContext();
           const selected = selectEl ? selectEl.value : getSoundForPrayer(p.key);
           if (selected === "silent") {
             stopAllPrayerAudio();
@@ -4727,8 +4841,13 @@ function loadPrayerTimes() {
 
     toggle.addEventListener("change", async () => {
       if (toggle.checked) {
+        // Clear any stale trigger flags so fresh live tests or daily alerts fire immediately
+        clearAllPrayerSentFlags();
         syncCollapsiblePanel(true);
-        getAudioContext();
+        const ctx = getAudioContext();
+        if (ctx && ctx.state === "suspended" && typeof ctx.resume === "function") {
+          ctx.resume().catch(() => {});
+        }
         if ("Notification" in window && Notification.permission === "default") {
           try {
             await Notification.requestPermission();
@@ -4738,6 +4857,7 @@ function loadPrayerTimes() {
         }
         setNotifEnabled(true);
         updateNotifStatusUI(statusEl, true);
+        ensurePrayerTimesReadyOnStartup();
         const firstSound = getSoundForPrayer("Fajr");
         if (firstSound !== "silent") {
           playSelectedPrayerSound("Fajr", firstSound, false);
@@ -4745,6 +4865,8 @@ function loadPrayerTimes() {
         checkPrayerTimeAlerts();
       } else {
         stopAllPrayerAudio();
+        // Clear trigger flags on OFF so toggling back ON starts fresh
+        clearAllPrayerSentFlags();
         syncCollapsiblePanel(false);
         setNotifEnabled(false);
         updateNotifStatusUI(statusEl, false);
@@ -4752,7 +4874,7 @@ function loadPrayerTimes() {
     });
   };
 
-  // Run check automatically every 10 seconds, on load, and whenever app returns to foreground
+  // Run check automatically every 5 seconds, prepare all 8 times on startup, and re-check on focus
   setInterval(checkPrayerTimeAlerts, CHECK_INTERVAL_MS);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
@@ -4761,9 +4883,9 @@ function loadPrayerTimes() {
   });
   window.addEventListener("focus", checkPrayerTimeAlerts);
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", checkPrayerTimeAlerts);
+    document.addEventListener("DOMContentLoaded", ensurePrayerTimesReadyOnStartup);
   } else {
-    checkPrayerTimeAlerts();
+    ensurePrayerTimesReadyOnStartup();
   }
 })();
 

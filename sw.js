@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-islam-v2';
+const CACHE_NAME = 'my-islam-v-notification-fix';
 const APP_SHELL = [
   '/',
   'index.html',
@@ -14,6 +14,7 @@ self.addEventListener('install', (event) => {
       Promise.allSettled(APP_SHELL.map((url) => cache.add(url)))
     )
   );
+  self.skipWaiting();
 });
 
 self.addEventListener('message', (event) => {

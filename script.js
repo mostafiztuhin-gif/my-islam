@@ -3955,13 +3955,13 @@ function loadPrayerTimes() {
     if (el) {
       el.classList.remove("is-visible", "is-connected", "is-error", "is-pending", "is-paused");
       if (statusState === "connected") {
-        el.textContent = customText || "✅ সার্ভার পুশ সংযুক্ত হয়েছে";
+        el.textContent = customText || "✅ নোটিফিকেশন চালু হয়েছে";
         el.classList.add("is-visible", "is-connected");
       } else if (statusState === "paused") {
         el.textContent = customText || "🔕 নোটিফিকেশন সাময়িকভাবে বন্ধ আছে";
         el.classList.add("is-visible", "is-paused");
       } else if (statusState === "error") {
-        el.textContent = customText || "❌ সাবস্ক্রাইব হয়নি, পেজ রিফ্রেশ করে আবার দিন";
+        el.textContent = customText || "🔄 নোটিফিকেশন চালু করতে পেজ নিচের দিকে টেনে রিফ্রেশ করুন";
         el.classList.add("is-visible", "is-error");
       } else if (statusState === "pending") {
         el.textContent = customText || "⏳ সার্ভার পুশ সংযুক্ত হচ্ছে...";
@@ -4002,12 +4002,12 @@ function loadPrayerTimes() {
     if (subId && optedIn === true) {
       updatePushStatusUI(
         "connected",
-        "✅ সার্ভার পুশ সংযুক্ত হয়েছে (ID: " + subId.slice(0, 6) + "...)",
+        "✅ নোটিফিকেশন চালু হয়েছে",
         subId
       );
       return true;
     }
-    updatePushStatusUI("error", "❌ সাবস্ক্রাইব হয়নি, পেজ রিফ্রেশ করে আবার দিন");
+    updatePushStatusUI("error", "🔄 নোটিফিকেশন চালু করতে পেজ নিচের দিকে টেনে রিফ্রেশ করুন");
     return false;
   }
 

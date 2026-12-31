@@ -3917,26 +3917,91 @@ function loadPrayerTimes() {
     });
   }
 
+  function updatePushStatusUI(statusState, customText) {
+    const el = document.getElementById("prayer-push-status");
+    if (!el) return;
+    el.classList.remove("is-visible", "is-connected", "is-error", "is-pending");
+    if (statusState === "connected") {
+      el.textContent = customText || "✅ সার্ভার পুশ সংযুক্ত হয়েছে";
+      el.classList.add("is-visible", "is-connected");
+    } else if (statusState === "error") {
+      el.textContent = customText || "❌ পুশ সংযুক্ত হয়নি, আবার চেষ্টা করুন";
+      el.classList.add("is-visible", "is-error");
+    } else if (statusState === "pending") {
+      el.textContent = customText || "⏳ সার্ভার পুশ সংযুক্ত হচ্ছে...";
+      el.classList.add("is-visible", "is-pending");
+    } else {
+      el.textContent = "";
+    }
+  }
+
+  function isOneSignalCurrentlySubscribed(OneSignal) {
+    try {
+      const pushSub = OneSignal && OneSignal.User && OneSignal.User.PushSubscription;
+      const perm =
+        Boolean(OneSignal && OneSignal.Notifications && OneSignal.Notifications.permission) ||
+        (typeof Notification !== "undefined" && Notification.permission === "granted");
+      const optedIn = Boolean(pushSub && pushSub.optedIn);
+      const hasId = Boolean(pushSub && pushSub.id);
+      return Boolean(perm && (optedIn || hasId));
+    } catch {
+      return false;
+    }
+  }
+
+  function refreshOneSignalPushStatus() {
+    if (!isNotifEnabled()) {
+      updatePushStatusUI("hidden");
+      return;
+    }
+    if (!window.isOneSignalSupportedOrigin) {
+      updatePushStatusUI("error");
+      return;
+    }
+    runWithOneSignal(async (OneSignal) => {
+      if (isOneSignalCurrentlySubscribed(OneSignal)) {
+        updatePushStatusUI("connected");
+      } else {
+        updatePushStatusUI("error");
+      }
+    });
+  }
+
   function enableOneSignalNotifications(cityName, prefs) {
     const tags = buildOneSignalPrayerTags(true, cityName, prefs);
+    if (!window.isOneSignalSupportedOrigin) {
+      updatePushStatusUI("error");
+      return;
+    }
+    updatePushStatusUI("pending");
     runWithOneSignal(async (OneSignal) => {
-      if (
-        OneSignal &&
-        OneSignal.Notifications &&
-        typeof OneSignal.Notifications.requestPermission === "function"
-      ) {
-        await OneSignal.Notifications.requestPermission();
-      }
-      if (
-        OneSignal &&
-        OneSignal.User &&
-        OneSignal.User.PushSubscription &&
-        typeof OneSignal.User.PushSubscription.optIn === "function"
-      ) {
-        await OneSignal.User.PushSubscription.optIn();
-      }
-      if (OneSignal && OneSignal.User && typeof OneSignal.User.addTags === "function") {
-        await OneSignal.User.addTags(tags);
+      try {
+        if (
+          OneSignal &&
+          OneSignal.Notifications &&
+          typeof OneSignal.Notifications.requestPermission === "function"
+        ) {
+          await OneSignal.Notifications.requestPermission();
+        }
+        if (
+          OneSignal &&
+          OneSignal.User &&
+          OneSignal.User.PushSubscription &&
+          typeof OneSignal.User.PushSubscription.optIn === "function"
+        ) {
+          await OneSignal.User.PushSubscription.optIn();
+        }
+        if (OneSignal && OneSignal.User && typeof OneSignal.User.addTags === "function") {
+          await OneSignal.User.addTags(tags);
+        }
+
+        if (isOneSignalCurrentlySubscribed(OneSignal)) {
+          updatePushStatusUI("connected");
+        } else {
+          updatePushStatusUI("error");
+        }
+      } catch {
+        updatePushStatusUI("error");
       }
     });
   }
@@ -5143,10 +5208,12 @@ function loadPrayerTimes() {
             <span class="prayer-switch-slider"></span>
           </label>
         </div>
+        <div id="prayer-push-status" class="prayer-push-status" role="status" aria-live="polite"></div>
         <div class="prayer-notif-body${enabled ? "" : " is-hidden"}" id="prayer-notif-body">
           <div class="prayer-quick-test-bar">
             <button type="button" id="prayer-quick-test-btn" class="prayer-quick-test-btn">🔊 টেস্ট সাউন্ড</button>
-            <button type="button" id="prayer-lock-test-btn" class="prayer-lock-test-btn${hasPendingTest ? " is-armed" : ""}">⏱️ ১ মিনিট পর লক-স্ক্রিন টেস্ট</button>
+            <!-- ১ মিনিটের লক-স্ক্রিন টেস্ট বাটন সাময়িকভাবে বন্ধ (OneSignal পুশ কনফ্লিক্ট এড়াতে) -->
+            <!-- <button type="button" id="prayer-lock-test-btn" class="prayer-lock-test-btn${hasPendingTest ? " is-armed" : ""}">⏱️ ১ মিনিট পর লক-স্ক্রিন টেস্ট</button> -->
           </div>
           <div class="prayer-sound-list">
             ${rowsHtml}
@@ -5162,7 +5229,12 @@ function loadPrayerTimes() {
     const panelBody = mountEl.querySelector("#prayer-notif-body");
     const quickTestBtn = mountEl.querySelector("#prayer-quick-test-btn");
     const lockTestBtn = mountEl.querySelector("#prayer-lock-test-btn");
-    updateLockTestButtonCountdown();
+    if (LEGACY_KEEPALIVE_ENABLED) {
+      updateLockTestButtonCountdown();
+    }
+    if (enabled) {
+      refreshOneSignalPushStatus();
+    }
 
     if (quickTestBtn) {
       quickTestBtn.addEventListener("click", async () => {
@@ -5181,7 +5253,7 @@ function loadPrayerTimes() {
       });
     }
 
-    if (lockTestBtn) {
+    if (LEGACY_KEEPALIVE_ENABLED && lockTestBtn) {
       lockTestBtn.addEventListener("click", async () => {
         const key = lastSelectedTestPrayerKey || "Fajr";
         const sel = mountEl.querySelector(`[data-sound-for="${key}"]`);
@@ -5245,15 +5317,7 @@ function loadPrayerTimes() {
           // Request OneSignal permission + PushSubscription.optIn() FIRST inside user gesture
           const savedData = getSavedPrayerData();
           const activeCity = city || (savedData && savedData.city) || DEFAULT_CITY.name;
-          if (window.isOneSignalSupportedOrigin) {
-            enableOneSignalNotifications(activeCity, getSoundPrefs());
-          } else if ("Notification" in window && Notification.permission === "default") {
-            try {
-              await Notification.requestPermission();
-            } catch {
-              // Permission request ignored/blocked
-            }
-          }
+          enableOneSignalNotifications(activeCity, getSoundPrefs());
 
           // Unlock HTML5 <audio> alarm element, pre-render WAV Blobs, and resume AudioContext inside user gesture
           unlockAlarmAudioElement();
@@ -5265,13 +5329,14 @@ function loadPrayerTimes() {
           // startKeepAliveSession();
           // syncKeepAliveMediaSession();
           await playPrayerAlertSound("tasbih_ping_confirm", "tasbih_ping");
-          showPrayerToast("🔔 নামাজের পুশ নোটিফিকেশন চালু হয়েছে");
+          showPrayerToast("🔔 নামাজের পুশ নোটিফিকেশন চালু করা হচ্ছে...");
           // checkPrayerTimesNow();
         } else {
           setNotifEnabled(false);
           panelBody.classList.add("is-hidden");
           stopCustomAudio();
           stopKeepAliveSession();
+          updatePushStatusUI("hidden");
 
           // Disable OneSignal prayer tags so user stops receiving scheduled pushes
           const savedData = getSavedPrayerData();
@@ -5518,7 +5583,8 @@ function loadPrayerTimes() {
     updateNextPrayerBanner();
     foregroundBannerTimer = setInterval(() => {
       updateNextPrayerBanner();
-      if (getPendingLockTest()) {
+      // Legacy local 1-minute lock-screen test paused (OneSignal push active)
+      if (LEGACY_KEEPALIVE_ENABLED && getPendingLockTest()) {
         firePendingLockTestIfDue(false);
       }
     }, 1000);
@@ -5550,7 +5616,8 @@ function loadPrayerTimes() {
   // Sync foreground countdown banner cleanly on visibility changes
   const handleWakeCheck = () => {
     updateNextPrayerBanner();
-    if (getPendingLockTest()) {
+    // Legacy local alarm / lock-screen test paused (OneSignal push active)
+    if (LEGACY_KEEPALIVE_ENABLED && getPendingLockTest()) {
       firePendingLockTestIfDue(false);
     }
     if (LEGACY_KEEPALIVE_ENABLED && isNotifEnabled()) {

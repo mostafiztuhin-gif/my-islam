@@ -3746,7 +3746,9 @@ function loadPrayerTimes() {
   };
 
   const NOTIF_ENABLED_KEY = "myIslamPrayerNotifEnabled";
+  const NOTIF_ENABLED_AT_KEY = "myIslamPrayerNotifEnabledAt";
   const SOUND_PREFS_KEY = "myIslamPrayerSoundPrefs";
+  const LAST_NOTIFIED_KEY = "lastNotified";
   const TRIGGER_PREFIX = "myIslamPrayerTriggered_";
   const IDB_NAME = "MyIslamPrayerAudioDB";
   const IDB_STORE = "customAudio";
@@ -3758,6 +3760,8 @@ function loadPrayerTimes() {
   let activeCustomAudioUrl = null;
   let keepAliveAudioEl = null;
   let keepAliveBlobUrl = null;
+  let keepAliveOsc = null;
+  let keepAliveGain = null;
   let pendingUserGestureListenerAttached = false;
   let lastMediaSessionTitle = "";
 
@@ -3905,8 +3909,45 @@ function loadPrayerTimes() {
     }
   }
 
+  function recordNotifEnabledTimestamp() {
+    try {
+      localStorage.setItem(NOTIF_ENABLED_AT_KEY, String(Date.now()));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function getNotifEnabledTimestamp() {
+    try {
+      const val = Number(localStorage.getItem(NOTIF_ENABLED_AT_KEY));
+      return Number.isFinite(val) && val > 0 ? val : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function getLastNotifiedMap() {
+    try {
+      const raw = localStorage.getItem(LAST_NOTIFIED_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveLastNotifiedMap(map) {
+    try {
+      localStorage.setItem(LAST_NOTIFIED_KEY, JSON.stringify(map));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   function clearStaleTriggerFlags() {
     try {
+      localStorage.removeItem(LAST_NOTIFIED_KEY);
       const keysToDelete = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
@@ -3922,6 +3963,19 @@ function loadPrayerTimes() {
 
   function cleanupOldDayTriggerFlags(todayKey) {
     try {
+      const lastMap = getLastNotifiedMap();
+      let changed = false;
+      Object.keys(lastMap).forEach((prayerKey) => {
+        const val = String(lastMap[prayerKey] || "");
+        if (!val.startsWith(`${todayKey}_`)) {
+          delete lastMap[prayerKey];
+          changed = true;
+        }
+      });
+      if (changed) {
+        saveLastNotifiedMap(lastMap);
+      }
+
       const keysToDelete = [];
       const todayPrefix = `${TRIGGER_PREFIX}${todayKey}_`;
       for (let i = 0; i < localStorage.length; i++) {
@@ -3988,10 +4042,34 @@ function loadPrayerTimes() {
     if (!sharedAudioCtx) {
       sharedAudioCtx = new AudioCtx();
     }
-    if (sharedAudioCtx.state === "suspended") {
-      sharedAudioCtx.resume().catch(() => {});
-    }
     return sharedAudioCtx;
+  }
+
+  async function ensureAudioContextResumed() {
+    const ctx = getAudioContext();
+    if (!ctx) return null;
+    if (ctx.state === "suspended") {
+      try {
+        await ctx.resume();
+      } catch {
+        // Ignore resume failure if blocked before user gesture
+      }
+    }
+    return ctx;
+  }
+
+  function unlockAudioContextWithSilentBuffer() {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    try {
+      const buffer = ctx.createBuffer(1, 1, 22050);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.start(0);
+    } catch {
+      // Ignore silent buffer errors
+    }
   }
 
   function scheduleTone(ctx, freq, startOffset, duration, volume, type = "sine", overtoneGain = 0) {
@@ -4025,8 +4103,8 @@ function loadPrayerTimes() {
     }
   }
 
-  function playSynthesizedSound(soundType) {
-    const ctx = getAudioContext();
+  async function playSynthesizedSound(soundType) {
+    const ctx = await ensureAudioContextResumed();
     if (!ctx) return;
 
     if (soundType === "adhan") {
@@ -4091,6 +4169,7 @@ function loadPrayerTimes() {
 
     if (soundType === "silent") return;
 
+    await ensureAudioContextResumed();
     stopCustomAudio();
 
     if (soundType === "custom") {
@@ -4108,11 +4187,11 @@ function loadPrayerTimes() {
         }
       }
       // Fallback if custom audio missing or blocked
-      playSynthesizedSound("adhan");
+      await playSynthesizedSound("adhan");
       return;
     }
 
-    playSynthesizedSound(soundType);
+    await playSynthesizedSound(soundType);
   }
 
   // ===== Android Background Keep-Alive: Silent Looping PCM WAV + MediaSession =====
@@ -4198,24 +4277,65 @@ function loadPrayerTimes() {
     return nextPrayer;
   }
 
+  async function startSilentOscillatorKeepAlive() {
+    const ctx = await ensureAudioContextResumed();
+    if (!ctx || keepAliveOsc) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(20, ctx.currentTime); // Below audible threshold
+      gain.gain.setValueAtTime(0.00001, ctx.currentTime); // Virtually zero (-100dB)
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      keepAliveOsc = osc;
+      keepAliveGain = gain;
+    } catch {
+      // Ignore oscillator setup errors
+    }
+  }
+
+  function stopSilentOscillatorKeepAlive() {
+    if (keepAliveOsc) {
+      try {
+        keepAliveOsc.stop();
+        keepAliveOsc.disconnect();
+      } catch {
+        // Ignore stop errors
+      }
+      keepAliveOsc = null;
+    }
+    if (keepAliveGain) {
+      try {
+        keepAliveGain.disconnect();
+      } catch {
+        // Ignore disconnect errors
+      }
+      keepAliveGain = null;
+    }
+  }
+
   function syncKeepAliveMediaSession() {
     if (!("mediaSession" in navigator)) return;
     if (!isNotifEnabled()) return;
 
     const nextInfo = computeNextPrayerInfo(new Date());
-    const title = nextInfo
+    const artistText = nextInfo
       ? `🕌 পরবর্তী ওয়াক্ত: ${nextInfo.label} (${toBanglaDigits(nextInfo.hhmm)})`
-      : "🕌 পরবর্তী ওয়াক্ত: My Islam";
+      : "My Islam";
+    const titleText = "My Islam - নামাজের অ্যালার্ম সক্রিয় আছে";
+    const cacheKey = `${titleText}|${artistText}`;
 
-    if (title === lastMediaSessionTitle && navigator.mediaSession.metadata) {
+    if (cacheKey === lastMediaSessionTitle && navigator.mediaSession.metadata) {
       return;
     }
-    lastMediaSessionTitle = title;
+    lastMediaSessionTitle = cacheKey;
 
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: title,
-        artist: "My Islam",
+        title: titleText,
+        artist: artistText,
         album: nextInfo && nextInfo.city ? nextInfo.city : DEFAULT_CITY.name,
         artwork: [
           { src: "favicon.jpeg", sizes: "192x192", type: "image/jpeg" },
@@ -4270,12 +4390,14 @@ function loadPrayerTimes() {
         playPromise
           .then(() => {
             syncKeepAliveMediaSession();
+            startSilentOscillatorKeepAlive();
           })
           .catch(() => {
             attachOneTimeGestureRetry();
           });
       } else {
         syncKeepAliveMediaSession();
+        startSilentOscillatorKeepAlive();
       }
 
       if ("mediaSession" in navigator) {
@@ -4283,6 +4405,7 @@ function loadPrayerTimes() {
           navigator.mediaSession.setActionHandler("play", () => {
             if (isNotifEnabled() && keepAliveAudioEl) {
               keepAliveAudioEl.play().catch(() => {});
+              startSilentOscillatorKeepAlive();
               navigator.mediaSession.playbackState = "playing";
             }
           });
@@ -4290,6 +4413,7 @@ function loadPrayerTimes() {
             if (keepAliveAudioEl) {
               keepAliveAudioEl.pause();
             }
+            stopSilentOscillatorKeepAlive();
             if ("mediaSession" in navigator) {
               navigator.mediaSession.playbackState = "paused";
             }
@@ -4305,6 +4429,7 @@ function loadPrayerTimes() {
 
   function stopKeepAliveSession() {
     lastMediaSessionTitle = "";
+    stopSilentOscillatorKeepAlive();
     if (keepAliveAudioEl) {
       try {
         keepAliveAudioEl.pause();
@@ -4323,58 +4448,75 @@ function loadPrayerTimes() {
     }
   }
 
-  // ===== System Notification Delivery =====
-  function deliverSystemNotification(label, hhmm, city, isSilent) {
+  // ===== System Notification Delivery (Service Worker showNotification + Vibration) =====
+  function deliverSystemNotification(prayerKey, label, hhmm, city, isSilent, todayKey) {
     const bnTime = toBanglaDigits(hhmm);
     const title = `🕌 ${label} এর সময় হয়েছে (${bnTime})`;
     const body = `${city} — এখন ${label} এর সময় শুরু হয়েছে।`;
-    const tag = `my-islam-prayer-${hhmm}`;
+    const tag = `my-islam-prayer-${prayerKey}-${todayKey}`;
 
     if (!("Notification" in window) || Notification.permission !== "granted") {
       return;
     }
 
+    const notifOptions = {
+      body: body,
+      icon: "favicon.jpeg",
+      badge: "favicon.jpeg",
+      tag: tag,
+      renotify: true,
+      requireInteraction: true,
+      silent: isSilent,
+    };
+    if (!isSilent) {
+      notifOptions.vibrate = [500, 200, 500, 200, 800];
+    }
+
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.ready
-        .then((reg) => {
-          if (reg && reg.active) {
-            reg.active.postMessage({
+        .then((registration) => {
+          if (registration && typeof registration.showNotification === "function") {
+            return registration.showNotification(title, notifOptions);
+          }
+          if (registration && registration.active) {
+            registration.active.postMessage({
               type: "SHOW_PRAYER_NOTIFICATION",
               title: title,
               body: body,
               tag: tag,
               silent: isSilent,
-            });
-          } else if (reg && typeof reg.showNotification === "function") {
-            reg.showNotification(title, {
-              body: body,
-              icon: "favicon.jpeg",
-              badge: "favicon.jpeg",
-              tag: tag,
-              renotify: true,
-              requireInteraction: true,
-              silent: isSilent,
+              vibrate: [500, 200, 500, 200, 800],
             });
           }
         })
         .catch(() => {
           try {
-            new Notification(title, { body: body, icon: "favicon.jpeg", silent: isSilent });
+            new Notification(title, {
+              body: body,
+              icon: "favicon.jpeg",
+              silent: isSilent,
+              requireInteraction: true,
+            });
           } catch {
             // Ignore fallback error
           }
         });
     } else {
       try {
-        new Notification(title, { body: body, icon: "favicon.jpeg", silent: isSilent });
+        new Notification(title, {
+          body: body,
+          icon: "favicon.jpeg",
+          silent: isSilent,
+          requireInteraction: true,
+        });
       } catch {
         // Ignore fallback error
       }
     }
   }
 
-  // ===== 5-Second Background Prayer Time Checker (All 8 Times) =====
-  function checkPrayerTimesNow() {
+  // ===== Drift-Proof Background Prayer Time Checker (All 8 Times + lastNotified) =====
+  async function checkPrayerTimesNow() {
     if (!isNotifEnabled()) return;
 
     const savedData = getSavedPrayerData();
@@ -4382,34 +4524,61 @@ function loadPrayerTimes() {
 
     const now = new Date();
     const todayKey = getTodayKey(now);
-    const currentHHMM = getCurrentHHMM(now);
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
     const city = savedData.city || DEFAULT_CITY.name;
     const resolved = getResolvedPrayerTimesMap(savedData.timings);
     const prefs = getSoundPrefs();
+    const enabledAtMs = getNotifEnabledTimestamp();
 
     cleanupOldDayTriggerFlags(todayKey);
     syncKeepAliveMediaSession();
 
+    const lastNotifiedMap = getLastNotifiedMap();
+
     for (const item of SCHEDULED_EIGHT_ITEMS) {
       const targetHHMM = resolved[item.key];
-      if (!targetHHMM || targetHHMM !== currentHHMM) continue;
+      if (!targetHHMM) continue;
 
-      const flagKey = `${TRIGGER_PREFIX}${todayKey}_${item.key}`;
-      try {
-        if (localStorage.getItem(flagKey) === "1") continue;
-        localStorage.setItem(flagKey, "1");
-      } catch {
-        // Continue even if storage fails
+      const targetMinutes = timeStrToMinutes(targetHHMM);
+      if (targetMinutes === null) continue;
+
+      const exactMatch = currentMinutes === targetMinutes;
+      let driftMatch = false;
+      if (!exactMatch && currentMinutes > targetMinutes && currentMinutes - targetMinutes <= 2) {
+        const targetDate = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate(),
+          Math.floor(targetMinutes / 60),
+          targetMinutes % 60,
+          0,
+          0
+        );
+        // Only catch up on drifted prayers that fell after notifications were turned ON
+        if (enabledAtMs === 0 || targetDate.getTime() >= enabledAtMs - 1000) {
+          driftMatch = true;
+        }
       }
+
+      if (!exactMatch && !driftMatch) continue;
+
+      const notifiedStamp = `${todayKey}_${targetHHMM}`;
+      if (lastNotifiedMap[item.key] === notifiedStamp) continue;
+
+      // Persist immediately in localStorage to prevent duplicate alerts
+      lastNotifiedMap[item.key] = notifiedStamp;
+      saveLastNotifiedMap(lastNotifiedMap);
 
       const soundChoice = prefs[item.key] || DEFAULT_SOUNDS_BY_KEY[item.key] || "adhan";
       const isSilent = soundChoice === "silent";
 
-      deliverSystemNotification(item.label, targetHHMM, city, isSilent);
-      if (!isSilent) {
-        playPrayerAlertSound(item.key, soundChoice);
-      }
+      deliverSystemNotification(item.key, item.label, targetHHMM, city, isSilent, todayKey);
       showPrayerToast(`${item.icon} ${item.label} (${toBanglaDigits(targetHHMM)}) এর সময় হয়েছে!`);
+      if (!isSilent) {
+        // Guarantee AudioContext is awake before playing the exact prayer melody
+        await ensureAudioContextResumed();
+        await playPrayerAlertSound(item.key, soundChoice);
+      }
     }
   }
 
@@ -4478,10 +4647,15 @@ function loadPrayerTimes() {
       masterToggle.addEventListener("change", async () => {
         const turnOn = masterToggle.checked;
         if (turnOn) {
-          // Clear stale daily trigger flags so fresh alerts/tests fire immediately
+          // Clear stale daily trigger flags & lastNotified so fresh alerts/tests fire immediately
           clearStaleTriggerFlags();
+          recordNotifEnabledTimestamp();
           setNotifEnabled(true);
           panelBody.classList.remove("is-hidden");
+
+          // Immediately resume & unlock AudioContext inside the user gesture
+          await ensureAudioContextResumed();
+          unlockAudioContextWithSilentBuffer();
 
           // Request browser notification permission
           if ("Notification" in window && Notification.permission === "default") {
@@ -4492,10 +4666,10 @@ function loadPrayerTimes() {
             }
           }
 
-          // Start silent WAV + MediaSession keep-alive inside user gesture
+          // Start silent WAV + silent oscillator + MediaSession keep-alive inside user gesture
           startKeepAliveSession();
           syncKeepAliveMediaSession();
-          playSynthesizedSound("tasbih_ping");
+          await playSynthesizedSound("tasbih_ping");
           showPrayerToast("🔔 নামাজের নোটিফিকেশন ও ব্যাকগ্রাউন্ড অ্যালার্ট চালু হয়েছে");
           checkPrayerTimesNow();
         } else {
@@ -4681,6 +4855,24 @@ function loadPrayerTimes() {
   setInterval(updateNextPrayerBanner, 1000);
   // Start 5-second background prayer time notification/sound checker
   setInterval(checkPrayerTimesNow, 5000);
+
+  // Drift-proof wake listeners: immediately check & resume when screen unlocks or tab returns
+  const handleWakeCheck = () => {
+    updateNextPrayerBanner();
+    if (isNotifEnabled()) {
+      ensureAudioContextResumed();
+      startKeepAliveSession();
+      syncKeepAliveMediaSession();
+      checkPrayerTimesNow();
+    }
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      handleWakeCheck();
+    }
+  });
+  window.addEventListener("focus", handleWakeCheck);
+  window.addEventListener("pageshow", handleWakeCheck);
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", ensurePrayerTimesReadyOnStartup);

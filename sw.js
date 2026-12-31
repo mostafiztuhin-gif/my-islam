@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-islam-v-keepalive-fix';
+const CACHE_NAME = 'my-islam-v-keepalive-v2';
 const APP_SHELL = [
   '/',
   'index.html',
@@ -35,7 +35,7 @@ self.addEventListener('message', (event) => {
     if (!isSilent) {
       notifOptions.vibrate = Array.isArray(event.data.vibrate)
         ? event.data.vibrate
-        : [300, 150, 300];
+        : [500, 200, 500, 200, 800];
     }
     event.waitUntil(
       self.registration.showNotification(event.data.title, notifOptions)

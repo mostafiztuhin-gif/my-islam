@@ -747,28 +747,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  function cleanupLegacyOneSignalWorker() {
-    if (!("serviceWorker" in navigator) || !navigator.serviceWorker.getRegistrations) return;
-    navigator.serviceWorker
-      .getRegistrations()
-      .then((registrations) => {
-        registrations.forEach((reg) => {
-          const scriptUrl =
-            (reg.active && reg.active.scriptURL) ||
-            (reg.waiting && reg.waiting.scriptURL) ||
-            (reg.installing && reg.installing.scriptURL) ||
-            "";
-          if (
-            scriptUrl.includes("OneSignalSDKWorker.js") ||
-            scriptUrl.includes("OneSignalSDKUpdaterWorker.js")
-          ) {
-            reg.unregister().catch(() => {});
-          }
-        });
-      })
-      .catch(() => {});
-  }
-
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initAppUpdateModalActions);
   } else {
@@ -784,7 +762,11 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     window.addEventListener("load", () => {
-      cleanupLegacyOneSignalWorker();
+      // On the OneSignal production origin, let OneSignalSDKWorker.js own the root scope
+      // without being overwritten by sw.js (prevents subscription loss and update-popup loops).
+      if (window.isOneSignalSupportedOrigin) {
+        return;
+      }
       navigator.serviceWorker
         .register("sw.js", { scope: "/" })
         .then(monitorServiceWorkerRegistration)
@@ -3925,7 +3907,7 @@ function loadPrayerTimes() {
       el.textContent = customText || "✅ সার্ভার পুশ সংযুক্ত হয়েছে";
       el.classList.add("is-visible", "is-connected");
     } else if (statusState === "error") {
-      el.textContent = customText || "❌ পুশ সংযুক্ত হয়নি, আবার চেষ্টা করুন";
+      el.textContent = customText || "❌ সাবস্ক্রাইব হয়নি, পেজ রিফ্রেশ করে আবার দিন";
       el.classList.add("is-visible", "is-error");
     } else if (statusState === "pending") {
       el.textContent = customText || "⏳ সার্ভার পুশ সংযুক্ত হচ্ছে...";
@@ -3942,17 +3924,40 @@ function loadPrayerTimes() {
     ]);
   }
 
-  function isOneSignalCurrentlySubscribed(OneSignal) {
+  function getOneSignalSubscriptionState(OneSignal) {
     try {
       const pushSub = OneSignal && OneSignal.User && OneSignal.User.PushSubscription;
-      const perm =
-        Boolean(OneSignal && OneSignal.Notifications && OneSignal.Notifications.permission) ||
-        (typeof Notification !== "undefined" && Notification.permission === "granted");
-      const optedIn = Boolean(pushSub && pushSub.optedIn);
-      return Boolean(perm && optedIn);
+      const subId = pushSub && pushSub.id ? String(pushSub.id) : "";
+      const optedIn = Boolean(pushSub && pushSub.optedIn === true);
+      return { subId, optedIn };
     } catch {
-      return false;
+      return { subId: "", optedIn: false };
     }
+  }
+
+  function renderOneSignalStatusFromState(OneSignal) {
+    const { subId, optedIn } = getOneSignalSubscriptionState(OneSignal);
+    if (subId && optedIn === true) {
+      updatePushStatusUI(
+        "connected",
+        "✅ সার্ভার পুশ সংযুক্ত হয়েছে (ID: " + subId.slice(0, 6) + "...)"
+      );
+      return true;
+    }
+    updatePushStatusUI("error", "❌ সাবস্ক্রাইব হয়নি, পেজ রিফ্রেশ করে আবার দিন");
+    return false;
+  }
+
+  async function waitForOneSignalSubId(OneSignal, maxWaitMs = 4000) {
+    const started = Date.now();
+    while (Date.now() - started < maxWaitMs) {
+      const state = getOneSignalSubscriptionState(OneSignal);
+      if (state.subId && state.optedIn === true) {
+        return state;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+    return getOneSignalSubscriptionState(OneSignal);
   }
 
   function refreshOneSignalPushStatus() {
@@ -3965,11 +3970,7 @@ function loadPrayerTimes() {
       return;
     }
     runWithOneSignal(async (OneSignal) => {
-      if (isOneSignalCurrentlySubscribed(OneSignal)) {
-        updatePushStatusUI("connected");
-      } else {
-        updatePushStatusUI("error");
-      }
+      renderOneSignalStatusFromState(OneSignal);
     });
   }
 
@@ -3982,15 +3983,14 @@ function loadPrayerTimes() {
     updatePushStatusUI("pending");
     runWithOneSignal(async (OneSignal) => {
       try {
-        const pushSub = OneSignal && OneSignal.User && OneSignal.User.PushSubscription;
-        const alreadyOptedIn = Boolean(pushSub && pushSub.optedIn);
+        const current = getOneSignalSubscriptionState(OneSignal);
         const alreadyGranted =
           Boolean(OneSignal && OneSignal.Notifications && OneSignal.Notifications.permission) ||
           (typeof Notification !== "undefined" && Notification.permission === "granted");
 
-        // Fast path: if already opted in and granted, do not wait on optIn() again
-        if (alreadyOptedIn && alreadyGranted) {
-          updatePushStatusUI("connected");
+        // Fast path: if already subscribed with a real ID and optedIn === true
+        if (current.subId && current.optedIn === true && alreadyGranted) {
+          renderOneSignalStatusFromState(OneSignal);
           if (OneSignal && OneSignal.User && typeof OneSignal.User.addTags === "function") {
             OneSignal.User.addTags(tags).catch(() => {});
           }
@@ -4006,9 +4006,10 @@ function loadPrayerTimes() {
           await withTimeout(OneSignal.Notifications.requestPermission(), 8000);
         }
 
+        const pushSub = OneSignal && OneSignal.User && OneSignal.User.PushSubscription;
         if (
           pushSub &&
-          !pushSub.optedIn &&
+          pushSub.optedIn !== true &&
           typeof pushSub.optIn === "function"
         ) {
           await withTimeout(pushSub.optIn(), 6000);
@@ -4018,11 +4019,9 @@ function loadPrayerTimes() {
           withTimeout(OneSignal.User.addTags(tags), 5000).catch(() => {});
         }
 
-        if (isOneSignalCurrentlySubscribed(OneSignal)) {
-          updatePushStatusUI("connected");
-        } else {
-          updatePushStatusUI("error");
-        }
+        // Wait briefly for OneSignal v16 to receive the real Subscription ID from its server
+        await waitForOneSignalSubId(OneSignal, 4000);
+        renderOneSignalStatusFromState(OneSignal);
       } catch {
         updatePushStatusUI("error");
       }

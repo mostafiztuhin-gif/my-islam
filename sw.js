@@ -1,6 +1,4 @@
-importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
-
-const CACHE_NAME = 'my-islam-v-unified-sw-v11';
+const CACHE_NAME = 'my-islam-v-clean-sw-v12';
 const APP_SHELL = [
   '/',
   'index.html',
@@ -80,7 +78,11 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname === '/OneSignalSDKWorker.js' ||
+    url.pathname === '/OneSignalSDKUpdaterWorker.js'
+  ) return;
 
   event.respondWith(
     fetch(request)

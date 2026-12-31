@@ -3731,6 +3731,7 @@ function loadPrayerTimes() {
   ];
 
   const SOUND_OPTIONS = [
+    { value: "adhan_allahu_akbar", label: "🕌 আযানের সুর (আল্লাহু আকবার)" },
     { value: "adhan", label: "আযানের সুর" },
     { value: "mosque_bell", label: "মসজিদ ঘণ্টা" },
     { value: "fajr_wakeup", label: "ফজর ওয়েক-আপ সুর" },
@@ -4112,11 +4113,183 @@ function loadPrayerTimes() {
     }
   }
 
+  function playAdhanAllahuAkbar(ctx) {
+    const startBase = ctx.currentTime + 0.04;
+
+    // Warm master bus with gentle low-pass filter so tones stay sweet and never harsh
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(0.88, startBase);
+
+    const warmthFilter = ctx.createBiquadFilter();
+    warmthFilter.type = "lowpass";
+    warmthFilter.frequency.setValueAtTime(1900, startBase);
+    warmthFilter.Q.setValueAtTime(0.7, startBase);
+
+    // Mosque-style echo / reverb tail (warm dual delay feedback network)
+    const delayA = ctx.createDelay(1.0);
+    delayA.delayTime.setValueAtTime(0.28, startBase);
+    const delayB = ctx.createDelay(1.0);
+    delayB.delayTime.setValueAtTime(0.56, startBase);
+
+    const feedbackFilter = ctx.createBiquadFilter();
+    feedbackFilter.type = "lowpass";
+    feedbackFilter.frequency.setValueAtTime(1350, startBase);
+
+    const feedbackGainA = ctx.createGain();
+    feedbackGainA.gain.setValueAtTime(0.28, startBase);
+    const feedbackGainB = ctx.createGain();
+    feedbackGainB.gain.setValueAtTime(0.2, startBase);
+
+    const wetGain = ctx.createGain();
+    wetGain.gain.setValueAtTime(0.38, startBase);
+
+    warmthFilter.connect(masterGain);
+    warmthFilter.connect(delayA);
+    warmthFilter.connect(delayB);
+
+    delayA.connect(feedbackFilter);
+    delayB.connect(feedbackFilter);
+    feedbackFilter.connect(feedbackGainA);
+    feedbackGainA.connect(delayA);
+    feedbackFilter.connect(feedbackGainB);
+    feedbackGainB.connect(delayB);
+    feedbackFilter.connect(wetGain);
+    wetGain.connect(masterGain);
+
+    masterGain.connect(ctx.destination);
+
+    // Helper to sing a smooth, expressive Hijaz phrase (Triangle + Sine blend + soft vibrato)
+    const singPhrase = (notes, phraseGain) => {
+      if (!notes.length) return;
+      const first = notes[0];
+      const last = notes[notes.length - 1];
+      const pStart = startBase + first.t;
+      const pEnd = startBase + last.t + last.d;
+
+      const oscTri = ctx.createOscillator();
+      const oscSine = ctx.createOscillator();
+      const oscSub = ctx.createOscillator();
+      const vibOsc = ctx.createOscillator();
+
+      oscTri.type = "triangle";
+      oscSine.type = "sine";
+      oscSub.type = "sine";
+      vibOsc.type = "sine";
+
+      // Gentle expressive vibrato
+      const vibGain = ctx.createGain();
+      vibOsc.frequency.setValueAtTime(5.1, pStart);
+      vibGain.gain.setValueAtTime(0.0, pStart);
+      vibGain.gain.linearRampToValueAtTime(2.6, pStart + 0.35);
+      vibOsc.connect(vibGain);
+      vibGain.connect(oscTri.frequency);
+      vibGain.connect(oscSine.frequency);
+
+      // Voice blend gains
+      const triGain = ctx.createGain();
+      triGain.gain.setValueAtTime(0.46, pStart);
+      const sineGain = ctx.createGain();
+      sineGain.gain.setValueAtTime(0.58, pStart);
+      const subGain = ctx.createGain();
+      subGain.gain.setValueAtTime(0.14, pStart);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, pStart);
+
+      oscTri.connect(triGain);
+      oscSine.connect(sineGain);
+      oscSub.connect(subGain);
+      triGain.connect(env);
+      sineGain.connect(env);
+      subGain.connect(env);
+      env.connect(warmthFilter);
+
+      // Set initial pitch and smooth legato glides across Hijaz notes
+      oscTri.frequency.setValueAtTime(first.f, pStart);
+      oscSine.frequency.setValueAtTime(first.f, pStart);
+      oscSub.frequency.setValueAtTime(first.f / 2, pStart);
+
+      notes.forEach((n, idx) => {
+        const noteTime = startBase + n.t;
+        const glideTime = idx === 0 ? 0.01 : Math.min(0.16, n.d * 0.32);
+        if (idx > 0) {
+          oscTri.frequency.exponentialRampToValueAtTime(n.f, noteTime + glideTime);
+          oscSine.frequency.exponentialRampToValueAtTime(n.f, noteTime + glideTime);
+          oscSub.frequency.exponentialRampToValueAtTime(n.f / 2, noteTime + glideTime);
+        }
+        const targetAmp = phraseGain * (n.v !== undefined ? n.v : 1.0);
+        if (idx === 0) {
+          env.gain.linearRampToValueAtTime(targetAmp, noteTime + 0.14);
+        } else {
+          env.gain.linearRampToValueAtTime(targetAmp, noteTime + Math.min(0.12, n.d * 0.25));
+        }
+        if (idx === notes.length - 1) {
+          env.gain.setValueAtTime(targetAmp * 0.85, noteTime + n.d * 0.62);
+          env.gain.exponentialRampToValueAtTime(0.0001, noteTime + n.d);
+        }
+      });
+
+      oscTri.start(pStart);
+      oscSine.start(pStart);
+      oscSub.start(pStart);
+      vibOsc.start(pStart);
+
+      const stopAt = pEnd + 0.08;
+      oscTri.stop(stopAt);
+      oscSine.stop(stopAt);
+      oscSub.stop(stopAt);
+      vibOsc.stop(stopAt);
+    };
+
+    // Hijaz Maqam on D4: D4(293.66), Eb4(311.13), F#4(369.99), G4(392.00), A4(440.00), Bb4(466.16)
+    // 1st "Allahu Akbar" (0.0s - 2.35s)
+    singPhrase([
+      { f: 293.66, t: 0.00, d: 0.42, v: 0.85 }, // Al-
+      { f: 369.99, t: 0.40, d: 0.48, v: 0.96 }, // la-
+      { f: 392.00, t: 0.88, d: 0.56, v: 1.05 }, // hu
+      { f: 369.99, t: 1.44, d: 0.34, v: 0.92 }, // Ak-
+      { f: 311.13, t: 1.76, d: 0.28, v: 0.80 }, // bar
+      { f: 293.66, t: 2.00, d: 0.38, v: 0.72 },
+    ], 0.46);
+
+    // 2nd "Allahu Akbar" (2.60s - 5.10s) — lifted cadence
+    singPhrase([
+      { f: 293.66, t: 2.60, d: 0.36, v: 0.86 }, // Al-
+      { f: 369.99, t: 2.94, d: 0.36, v: 0.96 }, // la-
+      { f: 392.00, t: 3.28, d: 0.42, v: 1.02 }, // hu
+      { f: 440.00, t: 3.68, d: 0.58, v: 1.12 }, // Ak- (peak)
+      { f: 392.00, t: 4.24, d: 0.34, v: 0.96 }, // bar
+      { f: 369.99, t: 4.56, d: 0.26, v: 0.84 },
+      { f: 311.13, t: 4.78, d: 0.34, v: 0.72 },
+    ], 0.48);
+
+    // 3rd "Allahu Akbar" (5.38s - 8.10s) — expressive Hijaz crest
+    singPhrase([
+      { f: 392.00, t: 5.38, d: 0.38, v: 0.96 }, // Al-
+      { f: 440.00, t: 5.74, d: 0.48, v: 1.08 }, // la-
+      { f: 466.16, t: 6.20, d: 0.46, v: 1.12 }, // hu (Bb4 Hijaz peak)
+      { f: 440.00, t: 6.64, d: 0.58, v: 1.08 }, // Ak-
+      { f: 392.00, t: 7.20, d: 0.42, v: 0.95 }, // bar
+      { f: 369.99, t: 7.60, d: 0.50, v: 0.84 },
+    ], 0.48);
+
+    // 4th "Allahu Akbar" (8.32s - 11.40s) — resolving peaceful descent
+    singPhrase([
+      { f: 369.99, t: 8.32, d: 0.44, v: 0.98 }, // Al-
+      { f: 392.00, t: 8.74, d: 0.50, v: 1.02 }, // la-
+      { f: 369.99, t: 9.22, d: 0.52, v: 0.95 }, // hu
+      { f: 311.13, t: 9.72, d: 0.50, v: 0.86 }, // Ak-
+      { f: 293.66, t: 10.20, d: 1.20, v: 0.80 }, // bar (warm tail with echo)
+    ], 0.46);
+  }
+
   async function playSynthesizedSound(soundType) {
     const ctx = await ensureAudioContextResumed();
     if (!ctx) return;
 
-    if (soundType === "adhan") {
+    if (soundType === "adhan_allahu_akbar") {
+      playAdhanAllahuAkbar(ctx);
+    } else if (soundType === "adhan") {
       // Melodic Adhan-inspired phrase (Hijaz feel, warm & loud)
       const phrase = [
         [293.66, 0.0, 0.65, 0.42],  // D4

@@ -758,7 +758,10 @@ document.addEventListener("DOMContentLoaded", function () {
             (reg.waiting && reg.waiting.scriptURL) ||
             (reg.installing && reg.installing.scriptURL) ||
             "";
-          if (scriptUrl.includes("OneSignalSDKWorker.js")) {
+          if (
+            scriptUrl.includes("OneSignalSDKWorker.js") ||
+            scriptUrl.includes("OneSignalSDKUpdaterWorker.js")
+          ) {
             reg.unregister().catch(() => {});
           }
         });
@@ -3924,6 +3927,14 @@ function loadPrayerTimes() {
       ) {
         await OneSignal.Notifications.requestPermission();
       }
+      if (
+        OneSignal &&
+        OneSignal.User &&
+        OneSignal.User.PushSubscription &&
+        typeof OneSignal.User.PushSubscription.optIn === "function"
+      ) {
+        await OneSignal.User.PushSubscription.optIn();
+      }
       if (OneSignal && OneSignal.User && typeof OneSignal.User.addTags === "function") {
         await OneSignal.User.addTags(tags);
       }
@@ -5231,14 +5242,12 @@ function loadPrayerTimes() {
           setNotifEnabled(true);
           panelBody.classList.remove("is-hidden");
 
-          // Unlock HTML5 <audio> alarm element, pre-render WAV Blobs, and resume AudioContext inside user gesture
-          unlockAlarmAudioElement();
-          prewarmAllSelectedPrayerSounds();
-          await ensureAudioContextResumed();
-          unlockAudioContextWithSilentBuffer();
-
-          // Request browser notification permission
-          if ("Notification" in window && Notification.permission === "default") {
+          // Request OneSignal permission + PushSubscription.optIn() FIRST inside user gesture
+          const savedData = getSavedPrayerData();
+          const activeCity = city || (savedData && savedData.city) || DEFAULT_CITY.name;
+          if (window.isOneSignalSupportedOrigin) {
+            enableOneSignalNotifications(activeCity, getSoundPrefs());
+          } else if ("Notification" in window && Notification.permission === "default") {
             try {
               await Notification.requestPermission();
             } catch {
@@ -5246,10 +5255,11 @@ function loadPrayerTimes() {
             }
           }
 
-          // Request OneSignal push permission & save district + active prayer tags
-          const savedData = getSavedPrayerData();
-          const activeCity = city || (savedData && savedData.city) || DEFAULT_CITY.name;
-          enableOneSignalNotifications(activeCity, getSoundPrefs());
+          // Unlock HTML5 <audio> alarm element, pre-render WAV Blobs, and resume AudioContext inside user gesture
+          unlockAlarmAudioElement();
+          prewarmAllSelectedPrayerSounds();
+          await ensureAudioContextResumed();
+          unlockAudioContextWithSilentBuffer();
 
           // Legacy keep-alive WAV loop & MediaSession paused for battery saving
           // startKeepAliveSession();

@@ -3521,7 +3521,10 @@ function loadPrayerTimes() {
 
   content.innerHTML = `
     <div class="content-box prayer-times-box">
-      <h3>🕌 নামাজের সময়সূচী</h3>
+      <div class="prayer-times-header">
+        <h3>🕌 নামাজের সময়সূচী</h3>
+        <button type="button" class="prayer-times-close-btn" onclick="clearContent()" aria-label="বন্ধ করুন">✕</button>
+      </div>
 
      <p style="margin-bottom:4px;">🌍 দেশ বেছে নিন:</p>
       <div style="display:flex; gap:8px; margin-bottom:12px;">
@@ -3632,7 +3635,10 @@ function loadPrayerTimes() {
     const tahajjud = minutesToTime((ishaMin + Math.floor(nightDuration * 2 / 3)) % (24 * 60));
 
     const html = `
-      <h3>🕌 নামাজের সময়সূচী</h3>
+      <div class="prayer-times-header">
+        <h3>🕌 নামাজের সময়সূচী</h3>
+        <button type="button" class="prayer-times-close-btn" onclick="clearContent()" aria-label="বন্ধ করুন">✕</button>
+      </div>
       <p>📍 ${city}</p>
       ${notice}
       <ul>

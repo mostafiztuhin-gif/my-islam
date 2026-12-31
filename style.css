@@ -231,6 +231,48 @@ body.sidebar-open #overlay {
   font-size: 17.5px;
 }
 
+.prayer-times-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.prayer-times-header h3 {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.prayer-times-close-btn {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(198, 40, 40, 0.25);
+  border-radius: 50%;
+  background-color: rgba(198, 40, 40, 0.1);
+  color: #b71c1c;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.prayer-times-close-btn:hover,
+.prayer-times-close-btn:active {
+  background-color: #c62828;
+  color: #ffffff;
+  border-color: #c62828;
+  transform: scale(0.95);
+}
+
 /* Collapsible Prayer Notification & 8-Time Sound Settings Panel */
 .prayer-notif-panel {
   margin-top: 16px;

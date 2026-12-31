@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-islam-v-keepalive-v5';
+const CACHE_NAME = 'my-islam-v-keepalive-v6';
 const APP_SHELL = [
   '/',
   'index.html',

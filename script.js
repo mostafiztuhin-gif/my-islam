@@ -3769,6 +3769,13 @@ function loadPrayerTimes() {
   let keepAliveBlobUrl = null;
   let keepAliveOsc = null;
   let keepAliveGain = null;
+  let alarmAudioEl = null;
+  const renderedWavBlobCache = new Map();
+  const renderedWavPromiseCache = new Map();
+  let timerWorker = null;
+  let timerWorkerBlobUrl = null;
+  let fallbackCountdownInterval = null;
+  let fallbackCheckInterval = null;
   let pendingUserGestureListenerAttached = false;
   let lastMediaSessionTitle = "";
   let lastSelectedTestPrayerKey = "Fajr";
@@ -4113,8 +4120,8 @@ function loadPrayerTimes() {
     }
   }
 
-  function playAdhanAllahuAkbar(ctx) {
-    const startBase = ctx.currentTime + 0.04;
+  function playAdhanAllahuAkbar(ctx, customStartBase) {
+    const startBase = typeof customStartBase === "number" ? customStartBase : ctx.currentTime + 0.04;
 
     // Warm master bus with gentle low-pass filter so tones stay sweet and never harsh
     const masterGain = ctx.createGain();
@@ -4283,53 +4290,239 @@ function loadPrayerTimes() {
     ], 0.46);
   }
 
-  async function playSynthesizedSound(soundType) {
-    const ctx = await ensureAudioContextResumed();
-    if (!ctx) return;
+  const BUILT_IN_MELODY_DURATIONS = {
+    adhan_allahu_akbar: 13.4,
+    adhan: 5.2,
+    mosque_bell: 2.9,
+    fajr_wakeup: 2.9,
+    tasbih_ping: 2.4,
+    digital_alarm: 2.0,
+  };
 
+  function scheduleToneAt(ctx, baseTime, freq, startOffset, duration, volume, type = "sine", overtoneGain = 0) {
+    const now = baseTime + startOffset;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + Math.min(0.04, duration * 0.15));
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.05);
+
+    if (overtoneGain > 0) {
+      const osc2 = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      osc2.type = "triangle";
+      osc2.frequency.setValueAtTime(freq * 2, now);
+      g2.gain.setValueAtTime(0.0001, now);
+      g2.gain.linearRampToValueAtTime(overtoneGain, now + 0.03);
+      g2.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.75);
+      osc2.connect(g2);
+      g2.connect(ctx.destination);
+      osc2.start(now);
+      osc2.stop(now + duration + 0.05);
+    }
+  }
+
+  function scheduleBuiltInMelody(ctx, soundType, baseTime) {
     if (soundType === "adhan_allahu_akbar") {
-      playAdhanAllahuAkbar(ctx);
+      playAdhanAllahuAkbar(ctx, baseTime);
     } else if (soundType === "adhan") {
-      // Melodic Adhan-inspired phrase (Hijaz feel, warm & loud)
       const phrase = [
-        [293.66, 0.0, 0.65, 0.42],  // D4
-        [311.13, 0.68, 0.48, 0.38], // Eb4
-        [369.99, 1.18, 0.75, 0.45], // F#4
-        [392.00, 1.98, 0.65, 0.46], // G4
-        [369.99, 2.68, 0.45, 0.40], // F#4
-        [311.13, 3.16, 0.45, 0.36], // Eb4
-        [293.66, 3.65, 0.95, 0.42], // D4
+        [293.66, 0.0, 0.65, 0.42],
+        [311.13, 0.68, 0.48, 0.38],
+        [369.99, 1.18, 0.75, 0.45],
+        [392.00, 1.98, 0.65, 0.46],
+        [369.99, 2.68, 0.45, 0.40],
+        [311.13, 3.16, 0.45, 0.36],
+        [293.66, 3.65, 0.95, 0.42],
       ];
-      phrase.forEach(([f, t, d, v]) => scheduleTone(ctx, f, t, d, v, "triangle", v * 0.25));
+      phrase.forEach(([f, t, d, v]) => scheduleToneAt(ctx, baseTime, f, t, d, v, "triangle", v * 0.25));
     } else if (soundType === "mosque_bell") {
-      // Deep resonant double mosque chime / bell
       [0.0, 1.1].forEach((offset) => {
-        scheduleTone(ctx, 261.63, offset, 1.35, 0.38, "sine", 0.14);
-        scheduleTone(ctx, 392.00, offset + 0.02, 1.1, 0.28, "sine", 0.08);
-        scheduleTone(ctx, 523.25, offset + 0.04, 0.9, 0.22, "triangle", 0);
+        scheduleToneAt(ctx, baseTime, 261.63, offset, 1.35, 0.38, "sine", 0.14);
+        scheduleToneAt(ctx, baseTime, 392.00, offset + 0.02, 1.1, 0.28, "sine", 0.08);
+        scheduleToneAt(ctx, baseTime, 523.25, offset + 0.04, 0.9, 0.22, "triangle", 0);
       });
     } else if (soundType === "fajr_wakeup") {
-      // Bright, ascending wake-up chime sequence
       const notes = [392.00, 493.88, 587.33, 783.99, 587.33, 783.99];
       notes.forEach((f, idx) => {
         const t = idx * 0.26;
-        scheduleTone(ctx, f, t, idx === notes.length - 1 ? 0.95 : 0.38, 0.38, "triangle", 0.12);
+        scheduleToneAt(ctx, baseTime, f, t, idx === notes.length - 1 ? 0.95 : 0.38, 0.38, "triangle", 0.12);
       });
     } else if (soundType === "tasbih_ping") {
-      // Crisp crystalline singing-bowl / tasbih pings
       [0.0, 0.55, 1.1].forEach((offset, idx) => {
         const freq = idx === 2 ? 1174.66 : 987.77;
-        scheduleTone(ctx, freq, offset, 0.85, 0.32, "sine", 0.1);
+        scheduleToneAt(ctx, baseTime, freq, offset, 0.85, 0.32, "sine", 0.1);
       });
     } else if (soundType === "digital_alarm") {
-      // Loud classic digital beep-beep alarm
       [0.0, 0.22, 0.65, 0.87, 1.3, 1.52].forEach((offset, idx) => {
-        scheduleTone(ctx, idx % 2 === 0 ? 1046.5 : 880, offset, 0.16, 0.35, "square", 0);
+        scheduleToneAt(ctx, baseTime, idx % 2 === 0 ? 1046.5 : 880, offset, 0.16, 0.35, "square", 0);
       });
     }
   }
 
+  function audioBufferToWavBlobUrl(audioBuffer) {
+    const numChannels = 1;
+    const sampleRate = audioBuffer.sampleRate;
+    const length = audioBuffer.length;
+    const bitsPerSample = 16;
+    const blockAlign = numChannels * (bitsPerSample / 8);
+    const byteRate = sampleRate * blockAlign;
+    const dataSize = length * blockAlign;
+
+    const buffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buffer);
+
+    const writeString = (offset, str) => {
+      for (let i = 0; i < str.length; i++) {
+        view.setUint8(offset + i, str.charCodeAt(i));
+      }
+    };
+
+    writeString(0, "RIFF");
+    view.setUint32(4, 36 + dataSize, true);
+    writeString(8, "WAVE");
+    writeString(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, numChannels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, byteRate, true);
+    view.setUint16(32, blockAlign, true);
+    view.setUint16(34, bitsPerSample, true);
+    writeString(36, "data");
+    view.setUint32(40, dataSize, true);
+
+    const channelData = audioBuffer.getChannelData(0);
+    let offset = 44;
+    for (let i = 0; i < length; i++) {
+      let sample = channelData[i];
+      if (sample > 1) sample = 1;
+      else if (sample < -1) sample = -1;
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+      offset += 2;
+    }
+
+    const blob = new Blob([buffer], { type: "audio/wav" });
+    return URL.createObjectURL(blob);
+  }
+
+  function getOrRenderBuiltInWavUrl(soundType) {
+    if (renderedWavBlobCache.has(soundType)) {
+      return Promise.resolve(renderedWavBlobCache.get(soundType));
+    }
+    if (renderedWavPromiseCache.has(soundType)) {
+      return renderedWavPromiseCache.get(soundType);
+    }
+
+    const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OfflineCtx) {
+      return Promise.resolve(null);
+    }
+
+    const durationSec = BUILT_IN_MELODY_DURATIONS[soundType] || 4.0;
+    const sampleRate = 22050;
+    const totalFrames = Math.ceil(durationSec * sampleRate);
+
+    const renderPromise = (async () => {
+      try {
+        const offlineCtx = new OfflineCtx(1, totalFrames, sampleRate);
+        scheduleBuiltInMelody(offlineCtx, soundType, 0.03);
+        const renderedBuffer = await offlineCtx.startRendering();
+        const url = audioBufferToWavBlobUrl(renderedBuffer);
+        renderedWavBlobCache.set(soundType, url);
+        return url;
+      } catch {
+        return null;
+      } finally {
+        renderedWavPromiseCache.delete(soundType);
+      }
+    })();
+
+    renderedWavPromiseCache.set(soundType, renderPromise);
+    return renderPromise;
+  }
+
+  function prewarmSoundBlob(soundType) {
+    if (!soundType || soundType === "silent" || soundType === "custom") return;
+    getOrRenderBuiltInWavUrl(soundType).catch(() => {});
+  }
+
+  function prewarmAllSelectedPrayerSounds() {
+    const prefs = getSoundPrefs();
+    const toWarm = new Set(["tasbih_ping"]);
+    SCHEDULED_EIGHT_ITEMS.forEach((item) => {
+      const choice = prefs[item.key] || DEFAULT_SOUNDS_BY_KEY[item.key] || "adhan";
+      if (choice && choice !== "silent" && choice !== "custom") {
+        toWarm.add(choice);
+      }
+    });
+    toWarm.forEach((type) => prewarmSoundBlob(type));
+  }
+
+  function getAlarmAudioElement() {
+    if (!alarmAudioEl) {
+      alarmAudioEl = document.createElement("audio");
+      alarmAudioEl.preload = "auto";
+      alarmAudioEl.setAttribute("playsinline", "");
+      alarmAudioEl.setAttribute("aria-hidden", "true");
+      alarmAudioEl.style.display = "none";
+      alarmAudioEl.onended = () => {
+        if (activeCustomAudioUrl) {
+          URL.revokeObjectURL(activeCustomAudioUrl);
+          activeCustomAudioUrl = null;
+        }
+        // Keep the keep-alive loop active after alarm finishes
+        if (isNotifEnabled()) {
+          startKeepAliveSession();
+        }
+      };
+      if (document.body) {
+        document.body.appendChild(alarmAudioEl);
+      }
+    }
+    return alarmAudioEl;
+  }
+
+  function unlockAlarmAudioElement() {
+    try {
+      const el = getAlarmAudioElement();
+      if (!keepAliveBlobUrl) {
+        keepAliveBlobUrl = createSilentWavBlobUrl();
+      }
+      if (!el.src || el.paused) {
+        el.src = keepAliveBlobUrl;
+        el.loop = false;
+        el.volume = 0.01;
+        const p = el.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            el.pause();
+            el.currentTime = 0;
+          }).catch(() => {});
+        }
+      }
+    } catch {
+      // Ignore unlock errors
+    }
+  }
+
   function stopCustomAudio() {
+    if (alarmAudioEl) {
+      try {
+        alarmAudioEl.pause();
+        alarmAudioEl.currentTime = 0;
+      } catch {
+        // Ignore errors
+      }
+    }
     if (activeCustomAudioEl) {
       try {
         activeCustomAudioEl.pause();
@@ -4351,32 +4544,67 @@ function loadPrayerTimes() {
 
     if (soundType === "silent") return;
 
-    await ensureAudioContextResumed();
     stopCustomAudio();
+    const el = getAlarmAudioElement();
 
     if (soundType === "custom") {
       const savedAudio = await loadCustomAudio(prayerKey);
       if (savedAudio && savedAudio.blob) {
         try {
           activeCustomAudioUrl = URL.createObjectURL(savedAudio.blob);
-          activeCustomAudioEl = new Audio(activeCustomAudioUrl);
-          activeCustomAudioEl.volume = 1.0;
-          activeCustomAudioEl.onended = () => stopCustomAudio();
-          await activeCustomAudioEl.play();
+          el.src = activeCustomAudioUrl;
+          el.loop = false;
+          el.volume = 1.0;
+          el.currentTime = 0;
+          await el.play();
           return;
         } catch {
           stopCustomAudio();
         }
       }
-      // Fallback if custom audio missing or blocked
-      await playSynthesizedSound("adhan");
+      // Fallback to rendered Adhan WAV if custom MP3 missing or blocked
+      const fallbackUrl = await getOrRenderBuiltInWavUrl("adhan");
+      if (fallbackUrl) {
+        try {
+          el.src = fallbackUrl;
+          el.loop = false;
+          el.volume = 1.0;
+          el.currentTime = 0;
+          await el.play();
+          return;
+        } catch {
+          // Fall through to live Web Audio fallback
+        }
+      }
+      await ensureAudioContextResumed();
+      const ctx = getAudioContext();
+      if (ctx) scheduleBuiltInMelody(ctx, "adhan", ctx.currentTime + 0.03);
       return;
     }
 
-    await playSynthesizedSound(soundType);
+    // Primary lock-screen-reliable path: play offline-rendered WAV Blob via unlocked HTML5 <audio> at volume=1.0
+    const wavUrl = await getOrRenderBuiltInWavUrl(soundType);
+    if (wavUrl) {
+      try {
+        el.src = wavUrl;
+        el.loop = false;
+        el.volume = 1.0;
+        el.currentTime = 0;
+        await el.play();
+        return;
+      } catch {
+        // Fallback to live Web Audio if HTML5 <audio> playback failed
+      }
+    }
+
+    await ensureAudioContextResumed();
+    const ctx = getAudioContext();
+    if (ctx) {
+      scheduleBuiltInMelody(ctx, soundType, ctx.currentTime + 0.03);
+    }
   }
 
-  // ===== Android Background Keep-Alive: Silent Looping PCM WAV + MediaSession =====
+  // ===== Android Background Keep-Alive: Real Low-Energy Looping WAV (volume=0.01) + MediaSession =====
   function createSilentWavBlobUrl() {
     const sampleRate = 8000;
     const durationSec = 2;
@@ -4409,7 +4637,17 @@ function loadPrayerTimes() {
     view.setUint16(34, bitsPerSample, true);
     writeString(36, "data");
     view.setUint32(40, dataSize, true);
-    // Remaining PCM bytes are already zeroed (absolute silence)
+
+    // Real low-frequency continuous tone (45 Hz, gentle amplitude) so Android AudioFlinger keeps the media session alive;
+    // played at element volume = 0.01 so it is virtually inaudible to the ear.
+    const freq = 45;
+    const amplitude = 0.18;
+    let offset = 44;
+    for (let i = 0; i < numSamples; i++) {
+      const sample = Math.sin((2 * Math.PI * freq * i) / sampleRate) * amplitude;
+      view.setInt16(offset, Math.round(sample * 0x7fff), true);
+      offset += 2;
+    }
 
     const blob = new Blob([buffer], { type: "audio/wav" });
     return URL.createObjectURL(blob);
@@ -4563,31 +4801,33 @@ function loadPrayerTimes() {
         keepAliveAudioEl.preload = "auto";
         keepAliveAudioEl.setAttribute("playsinline", "");
         keepAliveAudioEl.setAttribute("aria-hidden", "true");
-        // Keep element volume at 1.0 with truly silent PCM samples so Android keeps the MediaSession alive
-        keepAliveAudioEl.volume = 1.0;
+        keepAliveAudioEl.style.display = "none";
+        if (document.body) {
+          document.body.appendChild(keepAliveAudioEl);
+        }
       }
+      // Real non-zero looping WAV played at volume = 0.01 keeps Android MediaSession actively awake
+      keepAliveAudioEl.volume = 0.01;
 
       const playPromise = keepAliveAudioEl.play();
       if (playPromise && typeof playPromise.then === "function") {
         playPromise
           .then(() => {
             syncKeepAliveMediaSession();
-            startSilentOscillatorKeepAlive();
           })
           .catch(() => {
             attachOneTimeGestureRetry();
           });
       } else {
         syncKeepAliveMediaSession();
-        startSilentOscillatorKeepAlive();
       }
 
       if ("mediaSession" in navigator) {
         try {
           navigator.mediaSession.setActionHandler("play", () => {
             if (isNotifEnabled() && keepAliveAudioEl) {
+              keepAliveAudioEl.volume = 0.01;
               keepAliveAudioEl.play().catch(() => {});
-              startSilentOscillatorKeepAlive();
               navigator.mediaSession.playbackState = "playing";
             }
           });
@@ -4595,7 +4835,6 @@ function loadPrayerTimes() {
             if (keepAliveAudioEl) {
               keepAliveAudioEl.pause();
             }
-            stopSilentOscillatorKeepAlive();
             if ("mediaSession" in navigator) {
               navigator.mediaSession.playbackState = "paused";
             }
@@ -4922,6 +5161,7 @@ function loadPrayerTimes() {
           return;
         }
         await ensureAudioContextResumed();
+        unlockAlarmAudioElement();
         await playPrayerAlertSound(key, val);
         const item = SCHEDULED_EIGHT_ITEMS.find((i) => i.key === key);
         showPrayerToast(`🔊 ${item ? item.label : "ফজর"} সাউন্ড টেস্ট চলছে...`);
@@ -4934,7 +5174,9 @@ function loadPrayerTimes() {
         const sel = mountEl.querySelector(`[data-sound-for="${key}"]`);
         const val = sel ? sel.value : (getSoundPrefs()[key] || "adhan");
 
-        // Unlock AudioContext & start keep-alive inside the user gesture
+        // Unlock HTML5 <audio> alarm element & pre-render the selected WAV Blob immediately inside the user gesture
+        unlockAlarmAudioElement();
+        prewarmSoundBlob(val);
         await ensureAudioContextResumed();
         unlockAudioContextWithSilentBuffer();
 
@@ -4950,7 +5192,7 @@ function loadPrayerTimes() {
           startKeepAliveSession();
           syncKeepAliveMediaSession();
         } else {
-          // Temporarily run keep-alive audio loop so the 60s test fires even if master toggle wasn't restarted
+          // Temporarily run keep-alive real WAV loop at volume = 0.01 so the 60s test fires reliably when locked
           try {
             if (!keepAliveBlobUrl) keepAliveBlobUrl = createSilentWavBlobUrl();
             if (!keepAliveAudioEl) {
@@ -4960,10 +5202,11 @@ function loadPrayerTimes() {
               keepAliveAudioEl.preload = "auto";
               keepAliveAudioEl.setAttribute("playsinline", "");
               keepAliveAudioEl.setAttribute("aria-hidden", "true");
-              keepAliveAudioEl.volume = 1.0;
+              keepAliveAudioEl.style.display = "none";
+              if (document.body) document.body.appendChild(keepAliveAudioEl);
             }
+            keepAliveAudioEl.volume = 0.01;
             keepAliveAudioEl.play().catch(() => {});
-            startSilentOscillatorKeepAlive();
           } catch {
             // Ignore errors
           }
@@ -4984,7 +5227,9 @@ function loadPrayerTimes() {
           setNotifEnabled(true);
           panelBody.classList.remove("is-hidden");
 
-          // Immediately resume & unlock AudioContext inside the user gesture
+          // Unlock HTML5 <audio> alarm element, pre-render WAV Blobs, and resume AudioContext inside user gesture
+          unlockAlarmAudioElement();
+          prewarmAllSelectedPrayerSounds();
           await ensureAudioContextResumed();
           unlockAudioContextWithSilentBuffer();
 
@@ -4997,10 +5242,10 @@ function loadPrayerTimes() {
             }
           }
 
-          // Start silent WAV + silent oscillator + MediaSession keep-alive inside user gesture
+          // Start real keep-alive WAV (volume = 0.01) + MediaSession inside user gesture
           startKeepAliveSession();
           syncKeepAliveMediaSession();
-          await playSynthesizedSound("tasbih_ping");
+          await playPrayerAlertSound("tasbih_ping_confirm", "tasbih_ping");
           showPrayerToast("🔔 নামাজের নোটিফিকেশন ও ব্যাকগ্রাউন্ড অ্যালার্ট চালু হয়েছে");
           checkPrayerTimesNow();
         } else {
@@ -5020,6 +5265,7 @@ function loadPrayerTimes() {
         const val = sel.value;
         lastSelectedTestPrayerKey = prayerKey || "Fajr";
         saveSoundPref(prayerKey, val);
+        prewarmSoundBlob(val);
 
         const customRow = mountEl.querySelector(`[data-custom-row="${prayerKey}"]`);
         if (customRow) {
@@ -5184,16 +5430,70 @@ function loadPrayerTimes() {
       });
   }
 
-  // Start live 1-second Next Prayer Countdown on the front page
-  setInterval(updateNextPrayerBanner, 1000);
-  // Start 5-second background prayer time notification/sound checker
-  setInterval(checkPrayerTimesNow, 5000);
+  function startFallbackIntervals() {
+    if (!fallbackCountdownInterval) {
+      fallbackCountdownInterval = setInterval(updateNextPrayerBanner, 1000);
+    }
+    if (!fallbackCheckInterval) {
+      fallbackCheckInterval = setInterval(checkPrayerTimesNow, 1000);
+    }
+  }
+
+  function startBackgroundTickerWorker() {
+    if (timerWorker) return;
+    try {
+      const workerCode = `
+        let intervalId = null;
+        self.onmessage = function (e) {
+          if (e.data === 'start') {
+            if (intervalId) clearInterval(intervalId);
+            intervalId = setInterval(function () {
+              self.postMessage('tick');
+            }, 1000);
+          } else if (e.data === 'stop') {
+            if (intervalId) {
+              clearInterval(intervalId);
+              intervalId = null;
+            }
+          }
+        };
+      `;
+      const workerBlob = new Blob([workerCode], { type: "application/javascript" });
+      timerWorkerBlobUrl = URL.createObjectURL(workerBlob);
+      timerWorker = new Worker(timerWorkerBlobUrl);
+      timerWorker.onmessage = function (e) {
+        if (e.data === "tick") {
+          updateNextPrayerBanner();
+          checkPrayerTimesNow();
+        }
+      };
+      timerWorker.onerror = function () {
+        startFallbackIntervals();
+      };
+      timerWorker.postMessage("start");
+    } catch {
+      startFallbackIntervals();
+    }
+  }
+
+  // Start inline Web Worker 1-second background ticker (replaces main-thread setInterval)
+  startBackgroundTickerWorker();
+
+  // Pre-render currently selected prayer melodies into cached offline WAV Blobs on startup
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      prewarmAllSelectedPrayerSounds();
+      ensurePrayerTimesReadyOnStartup();
+    });
+  } else {
+    prewarmAllSelectedPrayerSounds();
+    ensurePrayerTimesReadyOnStartup();
+  }
 
   // Drift-proof wake listeners: immediately check & resume when screen unlocks or tab returns
   const handleWakeCheck = () => {
     updateNextPrayerBanner();
     if (isNotifEnabled()) {
-      ensureAudioContextResumed();
       startKeepAliveSession();
       syncKeepAliveMediaSession();
       checkPrayerTimesNow();
@@ -5206,12 +5506,6 @@ function loadPrayerTimes() {
   });
   window.addEventListener("focus", handleWakeCheck);
   window.addEventListener("pageshow", handleWakeCheck);
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", ensurePrayerTimesReadyOnStartup);
-  } else {
-    ensurePrayerTimesReadyOnStartup();
-  }
 })();
 
 function openNearbyMosque() {

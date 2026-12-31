@@ -3860,20 +3860,62 @@ function loadPrayerTimes() {
     return "Chattogram";
   }
 
-  function buildOneSignalPrayerTags(enabled, cityName, prefs) {
+  const PRAYER_PUSH_PREFS_KEY = "myIslamPrayerPushPrefs";
+  const DEFAULT_PUSH_PREFS_BY_KEY = {
+    Fajr: true,
+    Sunrise: true,
+    Ishraq: true,
+    Dhuhr: true,
+    Asr: true,
+    Maghrib: true,
+    Isha: true,
+    Tahajjud: true,
+  };
+
+  function getPrayerPushPrefs() {
+    try {
+      const raw = localStorage.getItem(PRAYER_PUSH_PREFS_KEY);
+      if (!raw) return { ...DEFAULT_PUSH_PREFS_BY_KEY };
+      const parsed = JSON.parse(raw);
+      const merged = { ...DEFAULT_PUSH_PREFS_BY_KEY };
+      if (parsed && typeof parsed === "object") {
+        Object.keys(DEFAULT_PUSH_PREFS_BY_KEY).forEach((k) => {
+          if (typeof parsed[k] === "boolean") {
+            merged[k] = parsed[k];
+          }
+        });
+      }
+      return merged;
+    } catch {
+      return { ...DEFAULT_PUSH_PREFS_BY_KEY };
+    }
+  }
+
+  function savePrayerPushPref(prayerKey, isEnabled) {
+    const prefs = getPrayerPushPrefs();
+    prefs[prayerKey] = Boolean(isEnabled);
+    try {
+      localStorage.setItem(PRAYER_PUSH_PREFS_KEY, JSON.stringify(prefs));
+    } catch {
+      // Ignore storage errors
+    }
+    return prefs;
+  }
+
+  function buildOneSignalPrayerTags(enabled, cityName, pushPrefs) {
     const districtTag = resolveOneSignalDistrictTag(cityName);
-    const activePrefs = prefs || getSoundPrefs();
+    const activePrefs = pushPrefs || getPrayerPushPrefs();
     return {
       district: districtTag,
       city: districtTag,
-      fajr: enabled && activePrefs.Fajr !== "silent" ? "true" : "false",
-      sunrise: enabled && activePrefs.Sunrise !== "silent" ? "true" : "false",
-      ishraq: enabled && activePrefs.Ishraq !== "silent" ? "true" : "false",
-      dhuhr: enabled && activePrefs.Dhuhr !== "silent" ? "true" : "false",
-      asr: enabled && activePrefs.Asr !== "silent" ? "true" : "false",
-      maghrib: enabled && activePrefs.Maghrib !== "silent" ? "true" : "false",
-      isha: enabled && activePrefs.Isha !== "silent" ? "true" : "false",
-      tahajjud: enabled && activePrefs.Tahajjud !== "silent" ? "true" : "false",
+      fajr: enabled && activePrefs.Fajr !== false ? "true" : "false",
+      sunrise: enabled && activePrefs.Sunrise !== false ? "true" : "false",
+      ishraq: enabled && activePrefs.Ishraq !== false ? "true" : "false",
+      dhuhr: enabled && activePrefs.Dhuhr !== false ? "true" : "false",
+      asr: enabled && activePrefs.Asr !== false ? "true" : "false",
+      maghrib: enabled && activePrefs.Maghrib !== false ? "true" : "false",
+      isha: enabled && activePrefs.Isha !== false ? "true" : "false",
+      tahajjud: enabled && activePrefs.Tahajjud !== false ? "true" : "false",
     };
   }
 
@@ -4056,7 +4098,7 @@ function loadPrayerTimes() {
 
   window.syncOneSignalDistrictIfEnabled = function (cityName) {
     if (!isNotifEnabled()) return;
-    syncOneSignalTags(true, cityName, getSoundPrefs());
+    syncOneSignalTags(true, cityName, getPrayerPushPrefs());
   };
 
   function toAsciiDigits(str) {
@@ -5207,45 +5249,33 @@ function loadPrayerTimes() {
     }
   }
 
-  // ===== Render Collapsible 8-Time Notification & Sound Settings Panel =====
+  // ===== Render Collapsible 8-Time OneSignal Push Notification Settings Panel =====
   window.mountPrayerNotificationPanel = function (mountEl, timings, city) {
     if (!mountEl) return;
     const resolved = getResolvedPrayerTimesMap(timings);
     const enabled = isNotifEnabled();
-    const prefs = getSoundPrefs();
+    const pushPrefs = getPrayerPushPrefs();
 
     const rowsHtml = SCHEDULED_EIGHT_ITEMS.map((item) => {
-      const selected = prefs[item.key] || DEFAULT_SOUNDS_BY_KEY[item.key] || "fajr_wakeup";
+      const isItemOn = pushPrefs[item.key] !== false;
       const timeStr = resolved[item.key] ? toBanglaDigits(resolved[item.key]) : "--:--";
-      const optionsHtml = SOUND_OPTIONS.map(
-        (opt) =>
-          `<option value="${opt.value}"${opt.value === selected ? " selected" : ""}>${opt.label}</option>`
-      ).join("");
+      const toggleId = `prayer-push-toggle-${item.key.toLowerCase()}`;
 
       return `
-        <div class="prayer-sound-row" data-prayer-key="${item.key}">
-          <div class="prayer-sound-row-main">
-            <div class="prayer-sound-label">
-              ${item.icon} ${item.label}
+        <div class="prayer-sound-row prayer-push-row" data-prayer-key="${item.key}">
+          <div class="prayer-sound-row-main prayer-push-row-main">
+            <label class="prayer-sound-label prayer-push-label" for="${toggleId}">
+              <span class="prayer-push-name">${item.icon} ${item.label}</span>
               <span class="prayer-sound-time">${timeStr}</span>
-            </div>
-            <select class="prayer-sound-select" data-sound-for="${item.key}" aria-label="${item.label} সাউন্ড পছন্দ করুন">
-              ${optionsHtml}
-            </select>
-            <button type="button" class="prayer-sound-test-btn" data-test-for="${item.key}" title="${item.label} সাউন্ড টেস্ট" aria-label="${item.label} সাউন্ড টেস্ট">🔊</button>
-          </div>
-          <div class="prayer-custom-audio-row${selected === "custom" ? " is-visible" : ""}" data-custom-row="${item.key}">
-            <label class="prayer-custom-file-btn">
-              📂 অডিও সিলেক্ট করুন
-              <input type="file" accept="audio/*" class="prayer-custom-file-input" data-file-for="${item.key}" />
             </label>
-            <span class="prayer-custom-file-name" data-filename-for="${item.key}">কোনো ফাইল নেই</span>
+            <label class="prayer-switch prayer-switch-sm" aria-label="${item.label} নোটিফিকেশন চালু বা বন্ধ করুন">
+              <input type="checkbox" id="${toggleId}" class="prayer-item-push-toggle" data-push-toggle-for="${item.key}"${isItemOn ? " checked" : ""} />
+              <span class="prayer-switch-slider"></span>
+            </label>
           </div>
         </div>
       `;
     }).join("");
-
-    const hasPendingTest = Boolean(getPendingLockTest());
 
     mountEl.innerHTML = `
       <div class="prayer-notif-panel">
@@ -5259,11 +5289,6 @@ function loadPrayerTimes() {
         <div id="prayer-push-status" class="prayer-push-status" role="status" aria-live="polite"></div>
         <button type="button" id="prayer-server-test-btn" class="prayer-server-test-btn">🔔 সার্ভার টেস্ট পুশ পাঠান</button>
         <div class="prayer-notif-body${enabled ? "" : " is-hidden"}" id="prayer-notif-body">
-          <div class="prayer-quick-test-bar">
-            <button type="button" id="prayer-quick-test-btn" class="prayer-quick-test-btn">🔊 টেস্ট সাউন্ড</button>
-            <!-- ১ মিনিটের লক-স্ক্রিন টেস্ট বাটন সাময়িকভাবে বন্ধ (OneSignal পুশ কনফ্লিক্ট এড়াতে) -->
-            <!-- <button type="button" id="prayer-lock-test-btn" class="prayer-lock-test-btn${hasPendingTest ? " is-armed" : ""}">⏱️ ১ মিনিট পর লক-স্ক্রিন টেস্ট</button> -->
-          </div>
           <div class="prayer-sound-list">
             ${rowsHtml}
           </div>
@@ -5276,14 +5301,12 @@ function loadPrayerTimes() {
 
     const masterToggle = mountEl.querySelector("#prayer-notif-master-toggle");
     const panelBody = mountEl.querySelector("#prayer-notif-body");
-    const quickTestBtn = mountEl.querySelector("#prayer-quick-test-btn");
     const serverTestBtn = mountEl.querySelector("#prayer-server-test-btn");
-    const lockTestBtn = mountEl.querySelector("#prayer-lock-test-btn");
-    if (LEGACY_KEEPALIVE_ENABLED) {
-      updateLockTestButtonCountdown();
-    }
+
     if (enabled) {
       refreshOneSignalPushStatus();
+    } else {
+      updatePushStatusUI("paused", "🔕 নোটিফিকেশন সাময়িকভাবে বন্ধ আছে");
     }
 
     if (serverTestBtn) {
@@ -5333,101 +5356,21 @@ function loadPrayerTimes() {
       });
     }
 
-    if (quickTestBtn) {
-      quickTestBtn.addEventListener("click", async () => {
-        const key = lastSelectedTestPrayerKey || "Fajr";
-        const sel = mountEl.querySelector(`[data-sound-for="${key}"]`);
-        const val = sel ? sel.value : (getSoundPrefs()[key] || "fajr_wakeup");
-        if (val === "silent") {
-          showPrayerToast("🔇 এই ওয়াক্তের জন্য 'সাইলেন্ট' নির্বাচন করা আছে");
-          return;
-        }
-        await ensureAudioContextResumed();
-        unlockAlarmAudioElement();
-        await playPrayerAlertSound(key, val);
-        const item = SCHEDULED_EIGHT_ITEMS.find((i) => i.key === key);
-        showPrayerToast(`🔊 ${item ? item.label : "ফজর"} সাউন্ড টেস্ট চলছে...`);
-      });
-    }
-
-    if (LEGACY_KEEPALIVE_ENABLED && lockTestBtn) {
-      lockTestBtn.addEventListener("click", async () => {
-        const key = lastSelectedTestPrayerKey || "Fajr";
-        const sel = mountEl.querySelector(`[data-sound-for="${key}"]`);
-        const val = sel ? sel.value : (getSoundPrefs()[key] || "fajr_wakeup");
-
-        // Unlock HTML5 <audio> alarm element & pre-render the selected WAV Blob immediately inside the user gesture
-        unlockAlarmAudioElement();
-        prewarmSoundBlob(val);
-        await ensureAudioContextResumed();
-        unlockAudioContextWithSilentBuffer();
-
-        if ("Notification" in window && Notification.permission === "default") {
-          try {
-            await Notification.requestPermission();
-          } catch {
-            // Permission request ignored/blocked
-          }
-        }
-
-        if (LEGACY_KEEPALIVE_ENABLED) {
-          if (isNotifEnabled()) {
-            startKeepAliveSession();
-            syncKeepAliveMediaSession();
-          } else {
-            // Temporarily run keep-alive real WAV loop at volume = 0.01 so the 60s test fires reliably when locked
-            try {
-              if (!keepAliveBlobUrl) keepAliveBlobUrl = createSilentWavBlobUrl();
-              if (!keepAliveAudioEl) {
-                keepAliveAudioEl = document.createElement("audio");
-                keepAliveAudioEl.src = keepAliveBlobUrl;
-                keepAliveAudioEl.loop = true;
-                keepAliveAudioEl.preload = "auto";
-                keepAliveAudioEl.setAttribute("playsinline", "");
-                keepAliveAudioEl.setAttribute("aria-hidden", "true");
-                keepAliveAudioEl.style.display = "none";
-                if (document.body) document.body.appendChild(keepAliveAudioEl);
-              }
-              keepAliveAudioEl.volume = 0.01;
-              keepAliveAudioEl.play().catch(() => {});
-            } catch {
-              // Ignore errors
-            }
-          }
-        }
-
-        scheduleLockScreenTest(key, val, city);
-        showPrayerToast("টেস্ট অ্যালার্ম সেট হয়েছে! এখন ফোনের স্ক্রিন লক করুন, ঠিক ৬০ সেকেন্ড পর নির্বাচিত সুর ও নোটিফিকেশন বাজবে।");
-      });
-    }
-
     if (masterToggle && panelBody) {
-      masterToggle.addEventListener("change", async () => {
+      masterToggle.addEventListener("change", () => {
         const turnOn = masterToggle.checked;
+        const savedData = getSavedPrayerData();
+        const activeCity = city || (savedData && savedData.city) || DEFAULT_CITY.name;
+
         if (turnOn) {
-          // Clear stale daily trigger flags & lastNotified so fresh alerts/tests fire immediately
           clearStaleTriggerFlags();
           recordNotifEnabledTimestamp();
           setNotifEnabled(true);
           panelBody.classList.remove("is-hidden");
 
-          // Request OneSignal permission + PushSubscription.optIn() FIRST inside user gesture
-          const savedData = getSavedPrayerData();
-          const activeCity = city || (savedData && savedData.city) || DEFAULT_CITY.name;
-          enableOneSignalNotifications(activeCity, getSoundPrefs());
-
-          // Unlock HTML5 <audio> alarm element, pre-render WAV Blobs, and resume AudioContext inside user gesture
-          unlockAlarmAudioElement();
-          prewarmAllSelectedPrayerSounds();
-          await ensureAudioContextResumed();
-          unlockAudioContextWithSilentBuffer();
-
-          // Legacy keep-alive WAV loop & MediaSession paused for battery saving
-          // startKeepAliveSession();
-          // syncKeepAliveMediaSession();
-          await playPrayerAlertSound("tasbih_ping_confirm", "tasbih_ping");
+          // Request OneSignal permission (if needed) and sync district + all 8 prayer tags
+          enableOneSignalNotifications(activeCity, getPrayerPushPrefs());
           showPrayerToast("🔔 নামাজের পুশ নোটিফিকেশন চালু করা হচ্ছে...");
-          // checkPrayerTimesNow();
         } else {
           setNotifEnabled(false);
           panelBody.classList.add("is-hidden");
@@ -5436,86 +5379,39 @@ function loadPrayerTimes() {
           // Never call OneSignal.User.PushSubscription.optOut() so Subscription ID stays linked.
           // Only set all 8 prayer tags to "false" and show paused status.
           updatePushStatusUI("paused", "🔕 নোটিফিকেশন সাময়িকভাবে বন্ধ আছে");
-
-          const savedData = getSavedPrayerData();
-          const activeCity = city || (savedData && savedData.city) || DEFAULT_CITY.name;
-          syncOneSignalTags(false, activeCity, getSoundPrefs());
+          syncOneSignalTags(false, activeCity, getPrayerPushPrefs());
           showPrayerToast("🔕 নোটিফিকেশন সাময়িকভাবে বন্ধ আছে");
         }
       });
     }
 
-    // Bind per-prayer sound selectors
-    mountEl.querySelectorAll(".prayer-sound-select").forEach((sel) => {
-      sel.addEventListener("change", () => {
-        const prayerKey = sel.getAttribute("data-sound-for");
-        const val = sel.value;
-        lastSelectedTestPrayerKey = prayerKey || "Fajr";
-        saveSoundPref(prayerKey, val);
-        prewarmSoundBlob(val);
+    // Bind per-prayer OneSignal push ON/OFF toggle switches
+    mountEl.querySelectorAll(".prayer-item-push-toggle").forEach((toggle) => {
+      toggle.addEventListener("change", () => {
+        const prayerKey = toggle.getAttribute("data-push-toggle-for");
+        if (!prayerKey) return;
+        const isEnabled = toggle.checked;
+        const tagKey = prayerKey.toLowerCase();
+
+        savePrayerPushPref(prayerKey, isEnabled);
 
         if (isNotifEnabled()) {
-          const savedData = getSavedPrayerData();
-          const activeCity = city || (savedData && savedData.city) || DEFAULT_CITY.name;
-          syncOneSignalTags(true, activeCity, getSoundPrefs());
+          runWithOneSignal(async (OneSignal) => {
+            if (OneSignal && OneSignal.User && typeof OneSignal.User.addTags === "function") {
+              await OneSignal.User.addTags({ [tagKey]: isEnabled ? "true" : "false" });
+            }
+          });
         }
 
-        const customRow = mountEl.querySelector(`[data-custom-row="${prayerKey}"]`);
-        if (customRow) {
-          customRow.classList.toggle("is-visible", val === "custom");
-        }
-
-        if (val !== "silent" && val !== "custom") {
-          playPrayerAlertSound(prayerKey, val);
-        }
-      });
-    });
-
-    // Bind per-prayer test buttons
-    mountEl.querySelectorAll(".prayer-sound-test-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const prayerKey = btn.getAttribute("data-test-for");
-        lastSelectedTestPrayerKey = prayerKey || "Fajr";
-        const sel = mountEl.querySelector(`[data-sound-for="${prayerKey}"]`);
-        const val = sel ? sel.value : "fajr_wakeup";
-        if (val === "silent") {
-          showPrayerToast("🔇 এই ওয়াক্তের জন্য 'সাইলেন্ট' নির্বাচন করা আছে");
-          return;
-        }
-        playPrayerAlertSound(prayerKey, val);
         const item = SCHEDULED_EIGHT_ITEMS.find((i) => i.key === prayerKey);
-        showPrayerToast(`🔊 ${item ? item.label : "নামাজ"} সাউন্ড টেস্ট চলছে...`);
+        const label = item ? item.label : prayerKey;
+        showPrayerToast(
+          isEnabled
+            ? `✅ ${label} পুশ নোটিফিকেশন চালু হয়েছে`
+            : `🔕 ${label} পুশ নোটিফিকেশন বন্ধ করা হয়েছে`
+        );
       });
     });
-
-    // Bind custom MP3 file inputs and restore saved filenames from IndexedDB
-    mountEl.querySelectorAll(".prayer-custom-file-input").forEach((input) => {
-      const prayerKey = input.getAttribute("data-file-for");
-      const nameEl = mountEl.querySelector(`[data-filename-for="${prayerKey}"]`);
-
-      loadCustomAudio(prayerKey).then((saved) => {
-        if (saved && saved.name && nameEl) {
-          nameEl.textContent = saved.name;
-        }
-      });
-
-      input.addEventListener("change", async () => {
-        const file = input.files && input.files[0];
-        if (!file) return;
-        try {
-          await saveCustomAudio(prayerKey, file);
-          if (nameEl) nameEl.textContent = file.name;
-          showPrayerToast(`✅ কাস্টম অডিও সেভ হয়েছে: ${file.name}`);
-        } catch {
-          showPrayerToast("⚠️ অডিও ফাইল সেভ করা যায়নি");
-        }
-      });
-    });
-
-    // Refresh keep-alive status if opened while ON for this city
-    if (enabled && city) {
-      syncKeepAliveMediaSession();
-    }
   };
 
   // ===== Live Front-Page Next Prayer Countdown Banner (Intact) =====

@@ -13,6 +13,29 @@
   <link rel="icon" type="image/jpeg" href="favicon.jpeg" />
   <link rel="apple-touch-icon" href="favicon.jpeg" />
   <link rel="stylesheet" href="style.css" />
+  <script>
+    window.ONESIGNAL_ALLOWED_ORIGIN = "https://my-islam-bd.vercel.app";
+    window.isOneSignalSupportedOrigin = window.location.origin === window.ONESIGNAL_ALLOWED_ORIGIN;
+    if (window.isOneSignalSupportedOrigin) {
+      var osScript = document.createElement("script");
+      osScript.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+      osScript.defer = true;
+      document.head.appendChild(osScript);
+
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          await OneSignal.init({
+            appId: "775c0b85-7154-42c7-9c64-cc515c796bb9",
+            serviceWorkerPath: "OneSignalSDKWorker.js",
+            serviceWorkerParam: { scope: "/push/onesignal/" },
+          });
+        } catch (err) {
+          console.warn("OneSignal init skipped:", err);
+        }
+      });
+    }
+  </script>
 </head>
 <body>
   <!-- Fixed Top App Bar -->

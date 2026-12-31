@@ -7,7 +7,7 @@ const HOST = '0.0.0.0';
 
 // Do not expose server/config metadata files directly
 app.use((req, res, next) => {
-  const blocked = /^\/(server\.js|package(-lock)?\.json|metadata\.json|\.env(\..*)?)($|\/)/i;
+  const blocked = /^\/(api|server\.js|package(-lock)?\.json|metadata\.json|\.env(\..*)?)($|\/)/i;
   if (blocked.test(req.path)) {
     return res.status(404).end();
   }

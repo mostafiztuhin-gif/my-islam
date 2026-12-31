@@ -3621,6 +3621,10 @@ function loadPrayerTimes() {
           fetchedAt: new Date().toISOString()
         }));
 
+        if (typeof window.syncOneSignalDistrictIfEnabled === "function") {
+          window.syncOneSignalDistrictIfEnabled(cityName);
+        }
+
         showPrayerTimes(timings, false, cityName);
       })
       .catch(error => {
@@ -3811,6 +3815,94 @@ function loadPrayerTimes() {
   let lastSelectedTestPrayerKey = "Fajr";
   let pendingLockTestTimer = null;
   const PENDING_LOCK_TEST_KEY = "myIslamPendingLockTest";
+
+  // Battery-saving flag: legacy silent keep-alive audio loop & Web Worker timer are paused (not deleted)
+  // in favor of OneSignal Web Push (SDK v16) + Vercel Serverless API.
+  const LEGACY_KEEPALIVE_ENABLED = false;
+
+  const CITY_TO_ONESIGNAL_DISTRICT = {
+    "চট্টগ্রাম": "Chattogram",
+    "ঢাকা": "Dhaka",
+    "কক্সবাজার": "Cox's Bazar",
+    "সিলেট": "Sylhet",
+    "রাজশাহী": "Rajshahi",
+    "খুলনা": "Khulna",
+    "বরিশাল": "Barishal",
+    "ময়মনসিংহ": "Mymensingh",
+    "রংপুর": "Rangpur",
+    "কুমিল্লা": "Cumilla",
+    "নোয়াখালী": "Noakhali",
+    "লক্ষ্মীপুর": "Lakshmipur",
+  };
+
+  function resolveOneSignalDistrictTag(cityName) {
+    const trimmed = String(cityName || "").trim();
+    if (!trimmed) return "Chattogram";
+    if (CITY_TO_ONESIGNAL_DISTRICT[trimmed]) {
+      return CITY_TO_ONESIGNAL_DISTRICT[trimmed];
+    }
+    return "Chattogram";
+  }
+
+  function buildOneSignalPrayerTags(enabled, cityName, prefs) {
+    const districtTag = resolveOneSignalDistrictTag(cityName);
+    const activePrefs = prefs || getSoundPrefs();
+    return {
+      district: districtTag,
+      city: districtTag,
+      fajr: enabled && activePrefs.Fajr !== "silent" ? "true" : "false",
+      dhuhr: enabled && activePrefs.Dhuhr !== "silent" ? "true" : "false",
+      asr: enabled && activePrefs.Asr !== "silent" ? "true" : "false",
+      maghrib: enabled && activePrefs.Maghrib !== "silent" ? "true" : "false",
+      isha: enabled && activePrefs.Isha !== "silent" ? "true" : "false",
+    };
+  }
+
+  function runWithOneSignal(callback) {
+    if (!window.isOneSignalSupportedOrigin) return;
+    try {
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(async function (OneSignal) {
+        try {
+          await callback(OneSignal);
+        } catch {
+          // Ignore OneSignal errors (e.g., offline or blocked CDN)
+        }
+      });
+    } catch {
+      // Ignore deferred queue errors
+    }
+  }
+
+  function syncOneSignalTags(enabled, cityName, prefs) {
+    const tags = buildOneSignalPrayerTags(enabled, cityName, prefs);
+    runWithOneSignal(async (OneSignal) => {
+      if (OneSignal && OneSignal.User && typeof OneSignal.User.addTags === "function") {
+        await OneSignal.User.addTags(tags);
+      }
+    });
+  }
+
+  function enableOneSignalNotifications(cityName, prefs) {
+    const tags = buildOneSignalPrayerTags(true, cityName, prefs);
+    runWithOneSignal(async (OneSignal) => {
+      if (
+        OneSignal &&
+        OneSignal.Notifications &&
+        typeof OneSignal.Notifications.requestPermission === "function"
+      ) {
+        await OneSignal.Notifications.requestPermission();
+      }
+      if (OneSignal && OneSignal.User && typeof OneSignal.User.addTags === "function") {
+        await OneSignal.User.addTags(tags);
+      }
+    });
+  }
+
+  window.syncOneSignalDistrictIfEnabled = function (cityName) {
+    if (!isNotifEnabled()) return;
+    syncOneSignalTags(true, cityName, getSoundPrefs());
+  };
 
   function toAsciiDigits(str) {
     return String(str).replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
@@ -4551,6 +4643,7 @@ function loadPrayerTimes() {
   }
 
   async function startSilentOscillatorKeepAlive() {
+    if (!LEGACY_KEEPALIVE_ENABLED) return; // Paused to save battery (OneSignal Web Push active)
     const ctx = await ensureAudioContextResumed();
     if (!ctx || keepAliveOsc) return;
     try {
@@ -4590,6 +4683,7 @@ function loadPrayerTimes() {
   }
 
   function syncKeepAliveMediaSession() {
+    if (!LEGACY_KEEPALIVE_ENABLED) return; // Paused to save battery (OneSignal Web Push active)
     if (!("mediaSession" in navigator)) return;
     if (!isNotifEnabled()) return;
 
@@ -4642,6 +4736,7 @@ function loadPrayerTimes() {
   }
 
   function startKeepAliveSession() {
+    if (!LEGACY_KEEPALIVE_ENABLED) return; // Paused to save battery (OneSignal Web Push active)
     if (!isNotifEnabled()) return;
 
     try {
@@ -4891,6 +4986,7 @@ function loadPrayerTimes() {
     // Always check any armed 60-second lock-screen test first (even if master toggle was off)
     await firePendingLockTestIfDue(false);
 
+    if (!LEGACY_KEEPALIVE_ENABLED) return; // Paused in favor of OneSignal Web Push
     if (!isNotifEnabled()) return;
 
     const savedData = getSavedPrayerData();
@@ -5014,7 +5110,7 @@ function loadPrayerTimes() {
             ${rowsHtml}
           </div>
           <div class="prayer-notif-tip">
-            💡 <strong>জরুরি টিপস (নোটিফিকেশন সচল রাখতে):</strong> ৮টি সময়ের সঠিক নোটিফিকেশন ও আযান/অ্যালার্ট সাউন্ড পেতে অ্যাপসটি পুরোপুরি বন্ধ (Close) না করে মিনিমাইজ করে রাখুন। ফোনের রিসেন্ট অ্যাপস মেনু থেকে অ্যাপসটি লক 🔒 করে রাখুন যেন স্ক্রিন লক থাকলেও ব্যাকগ্রাউন্ডে সময়মতো সাউন্ড বাজে।
+            💡 <strong>স্মার্ট পুশ নোটিফিকেশন (ব্যাটারি সাশ্রয়ী):</strong> OneSignal ক্লাউড পুশ সিস্টেমের মাধ্যমে অ্যাপ বন্ধ বা ফোনের স্ক্রিন লক থাকলেও নির্ধারিত ওয়াক্তের সময় নোটিফিকেশন পৌঁছে যাবে। এতে ফোনের অতিরিক্ত ব্যাটারি খরচ হবে না।
           </div>
         </div>
       </div>
@@ -5063,27 +5159,29 @@ function loadPrayerTimes() {
           }
         }
 
-        if (isNotifEnabled()) {
-          startKeepAliveSession();
-          syncKeepAliveMediaSession();
-        } else {
-          // Temporarily run keep-alive real WAV loop at volume = 0.01 so the 60s test fires reliably when locked
-          try {
-            if (!keepAliveBlobUrl) keepAliveBlobUrl = createSilentWavBlobUrl();
-            if (!keepAliveAudioEl) {
-              keepAliveAudioEl = document.createElement("audio");
-              keepAliveAudioEl.src = keepAliveBlobUrl;
-              keepAliveAudioEl.loop = true;
-              keepAliveAudioEl.preload = "auto";
-              keepAliveAudioEl.setAttribute("playsinline", "");
-              keepAliveAudioEl.setAttribute("aria-hidden", "true");
-              keepAliveAudioEl.style.display = "none";
-              if (document.body) document.body.appendChild(keepAliveAudioEl);
+        if (LEGACY_KEEPALIVE_ENABLED) {
+          if (isNotifEnabled()) {
+            startKeepAliveSession();
+            syncKeepAliveMediaSession();
+          } else {
+            // Temporarily run keep-alive real WAV loop at volume = 0.01 so the 60s test fires reliably when locked
+            try {
+              if (!keepAliveBlobUrl) keepAliveBlobUrl = createSilentWavBlobUrl();
+              if (!keepAliveAudioEl) {
+                keepAliveAudioEl = document.createElement("audio");
+                keepAliveAudioEl.src = keepAliveBlobUrl;
+                keepAliveAudioEl.loop = true;
+                keepAliveAudioEl.preload = "auto";
+                keepAliveAudioEl.setAttribute("playsinline", "");
+                keepAliveAudioEl.setAttribute("aria-hidden", "true");
+                keepAliveAudioEl.style.display = "none";
+                if (document.body) document.body.appendChild(keepAliveAudioEl);
+              }
+              keepAliveAudioEl.volume = 0.01;
+              keepAliveAudioEl.play().catch(() => {});
+            } catch {
+              // Ignore errors
             }
-            keepAliveAudioEl.volume = 0.01;
-            keepAliveAudioEl.play().catch(() => {});
-          } catch {
-            // Ignore errors
           }
         }
 
@@ -5117,17 +5215,27 @@ function loadPrayerTimes() {
             }
           }
 
-          // Start real keep-alive WAV (volume = 0.01) + MediaSession inside user gesture
-          startKeepAliveSession();
-          syncKeepAliveMediaSession();
+          // Request OneSignal push permission & save district + active prayer tags
+          const savedData = getSavedPrayerData();
+          const activeCity = city || (savedData && savedData.city) || DEFAULT_CITY.name;
+          enableOneSignalNotifications(activeCity, getSoundPrefs());
+
+          // Legacy keep-alive WAV loop & MediaSession paused for battery saving
+          // startKeepAliveSession();
+          // syncKeepAliveMediaSession();
           await playPrayerAlertSound("tasbih_ping_confirm", "tasbih_ping");
-          showPrayerToast("🔔 নামাজের নোটিফিকেশন ও ব্যাকগ্রাউন্ড অ্যালার্ট চালু হয়েছে");
-          checkPrayerTimesNow();
+          showPrayerToast("🔔 নামাজের পুশ নোটিফিকেশন চালু হয়েছে");
+          // checkPrayerTimesNow();
         } else {
           setNotifEnabled(false);
           panelBody.classList.add("is-hidden");
           stopCustomAudio();
           stopKeepAliveSession();
+
+          // Disable OneSignal prayer tags so user stops receiving scheduled pushes
+          const savedData = getSavedPrayerData();
+          const activeCity = city || (savedData && savedData.city) || DEFAULT_CITY.name;
+          syncOneSignalTags(false, activeCity, getSoundPrefs());
           showPrayerToast("🔕 নামাজের নোটিফিকেশন বন্ধ করা হয়েছে");
         }
       });
@@ -5141,6 +5249,12 @@ function loadPrayerTimes() {
         lastSelectedTestPrayerKey = prayerKey || "Fajr";
         saveSoundPref(prayerKey, val);
         prewarmSoundBlob(val);
+
+        if (isNotifEnabled()) {
+          const savedData = getSavedPrayerData();
+          const activeCity = city || (savedData && savedData.city) || DEFAULT_CITY.name;
+          syncOneSignalTags(true, activeCity, getSoundPrefs());
+        }
 
         const customRow = mountEl.querySelector(`[data-custom-row="${prayerKey}"]`);
         if (customRow) {
@@ -5255,12 +5369,12 @@ function loadPrayerTimes() {
 
     updateNextPrayerBanner();
 
-    if (isNotifEnabled()) {
+    if (LEGACY_KEEPALIVE_ENABLED && isNotifEnabled()) {
       startKeepAliveSession();
     }
 
     if (!needsRefresh) {
-      checkPrayerTimesNow();
+      if (LEGACY_KEEPALIVE_ENABLED) checkPrayerTimesNow();
       return;
     }
 
@@ -5295,8 +5409,10 @@ function loadPrayerTimes() {
           // Ignore storage errors
         }
         updateNextPrayerBanner();
-        syncKeepAliveMediaSession();
-        checkPrayerTimesNow();
+        if (LEGACY_KEEPALIVE_ENABLED) {
+          syncKeepAliveMediaSession();
+          checkPrayerTimesNow();
+        }
       })
       .catch(() => {
         // Offline or unreachable — keep any existing saved timings
@@ -5351,24 +5467,52 @@ function loadPrayerTimes() {
     }
   }
 
-  // Start inline Web Worker 1-second background ticker (replaces main-thread setInterval)
-  startBackgroundTickerWorker();
+  // Legacy inline Web Worker 1-second background ticker (paused to save battery; code kept intact)
+  // startBackgroundTickerWorker();
+
+  // Lightweight foreground-only countdown ticker (stops when tab/app is hidden to save battery)
+  let foregroundBannerTimer = null;
+  function startForegroundCountdown() {
+    if (foregroundBannerTimer) return;
+    updateNextPrayerBanner();
+    foregroundBannerTimer = setInterval(() => {
+      updateNextPrayerBanner();
+      if (getPendingLockTest()) {
+        firePendingLockTestIfDue(false);
+      }
+    }, 1000);
+  }
+  function stopForegroundCountdown() {
+    if (foregroundBannerTimer) {
+      clearInterval(foregroundBannerTimer);
+      foregroundBannerTimer = null;
+    }
+  }
+
+  if (LEGACY_KEEPALIVE_ENABLED) {
+    startBackgroundTickerWorker();
+  } else if (document.visibilityState !== "hidden") {
+    startForegroundCountdown();
+  }
 
   // Pre-render currently selected prayer melodies into cached offline WAV Blobs on startup
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
-      prewarmAllSelectedPrayerSounds();
+      if (LEGACY_KEEPALIVE_ENABLED) prewarmAllSelectedPrayerSounds();
       ensurePrayerTimesReadyOnStartup();
     });
   } else {
-    prewarmAllSelectedPrayerSounds();
+    if (LEGACY_KEEPALIVE_ENABLED) prewarmAllSelectedPrayerSounds();
     ensurePrayerTimesReadyOnStartup();
   }
 
-  // Drift-proof wake listeners: immediately check & resume when screen unlocks or tab returns
+  // Sync foreground countdown banner cleanly on visibility changes
   const handleWakeCheck = () => {
     updateNextPrayerBanner();
-    if (isNotifEnabled()) {
+    if (getPendingLockTest()) {
+      firePendingLockTestIfDue(false);
+    }
+    if (LEGACY_KEEPALIVE_ENABLED && isNotifEnabled()) {
       startKeepAliveSession();
       syncKeepAliveMediaSession();
       checkPrayerTimesNow();
@@ -5376,7 +5520,10 @@ function loadPrayerTimes() {
   };
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
+      if (!LEGACY_KEEPALIVE_ENABLED) startForegroundCountdown();
       handleWakeCheck();
+    } else if (!LEGACY_KEEPALIVE_ENABLED) {
+      stopForegroundCountdown();
     }
   });
   window.addEventListener("focus", handleWakeCheck);

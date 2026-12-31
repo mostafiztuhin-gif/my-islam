@@ -3764,6 +3764,9 @@ function loadPrayerTimes() {
   let keepAliveGain = null;
   let pendingUserGestureListenerAttached = false;
   let lastMediaSessionTitle = "";
+  let lastSelectedTestPrayerKey = "Fajr";
+  let pendingLockTestTimer = null;
+  const PENDING_LOCK_TEST_KEY = "myIslamPendingLockTest";
 
   function toAsciiDigits(str) {
     return String(str).replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
@@ -4515,8 +4518,87 @@ function loadPrayerTimes() {
     }
   }
 
+  function getPendingLockTest() {
+    try {
+      const raw = localStorage.getItem(PENDING_LOCK_TEST_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed.fireAtMs === "number" ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function clearPendingLockTest() {
+    if (pendingLockTestTimer) {
+      clearTimeout(pendingLockTestTimer);
+      pendingLockTestTimer = null;
+    }
+    try {
+      localStorage.removeItem(PENDING_LOCK_TEST_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    const btn = document.getElementById("prayer-lock-test-btn");
+    if (btn) btn.classList.remove("is-armed");
+  }
+
+  async function firePendingLockTestIfDue(forceNow = false) {
+    const pending = getPendingLockTest();
+    if (!pending) return;
+    if (!forceNow && Date.now() < pending.fireAtMs) return;
+
+    // Clear immediately so it fires strictly once
+    clearPendingLockTest();
+
+    const prayerKey = pending.prayerKey || "Fajr";
+    const item = SCHEDULED_EIGHT_ITEMS.find((i) => i.key === prayerKey) || SCHEDULED_EIGHT_ITEMS[1];
+    const prefs = getSoundPrefs();
+    const soundChoice = pending.soundChoice || prefs[prayerKey] || DEFAULT_SOUNDS_BY_KEY[prayerKey] || "adhan";
+    const isSilent = soundChoice === "silent";
+    const now = new Date();
+    const todayKey = getTodayKey(now);
+    const nowHHMM = getCurrentHHMM(now);
+    const city = pending.city || (getSavedPrayerData() && getSavedPrayerData().city) || DEFAULT_CITY.name;
+
+    deliverSystemNotification(`lock-test-${prayerKey}`, `${item.label} (লক-স্ক্রিন টেস্ট)`, nowHHMM, city, isSilent, `${todayKey}-${Date.now()}`);
+    showPrayerToast(`🔔 লক-স্ক্রিন টেস্ট অ্যালার্ম বেজেছে (${item.label})!`);
+    if (!isSilent) {
+      await ensureAudioContextResumed();
+      await playPrayerAlertSound(prayerKey, soundChoice);
+    }
+  }
+
+  function scheduleLockScreenTest(prayerKey, soundChoice, city) {
+    clearPendingLockTest();
+    const fireAtMs = Date.now() + 60000;
+    try {
+      localStorage.setItem(
+        PENDING_LOCK_TEST_KEY,
+        JSON.stringify({
+          prayerKey: prayerKey || "Fajr",
+          soundChoice: soundChoice,
+          city: city || DEFAULT_CITY.name,
+          fireAtMs: fireAtMs,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+
+    const btn = document.getElementById("prayer-lock-test-btn");
+    if (btn) btn.classList.add("is-armed");
+
+    pendingLockTestTimer = setTimeout(() => {
+      firePendingLockTestIfDue(true);
+    }, 60000);
+  }
+
   // ===== Drift-Proof Background Prayer Time Checker (All 8 Times + lastNotified) =====
   async function checkPrayerTimesNow() {
+    // Always check any armed 60-second lock-screen test first (even if master toggle was off)
+    await firePendingLockTestIfDue(false);
+
     if (!isNotifEnabled()) return;
 
     const savedData = getSavedPrayerData();
@@ -4620,6 +4702,8 @@ function loadPrayerTimes() {
       `;
     }).join("");
 
+    const hasPendingTest = Boolean(getPendingLockTest());
+
     mountEl.innerHTML = `
       <div class="prayer-notif-panel">
         <div class="prayer-notif-header">
@@ -4630,6 +4714,10 @@ function loadPrayerTimes() {
           </label>
         </div>
         <div class="prayer-notif-body${enabled ? "" : " is-hidden"}" id="prayer-notif-body">
+          <div class="prayer-quick-test-bar">
+            <button type="button" id="prayer-quick-test-btn" class="prayer-quick-test-btn">🔊 টেস্ট সাউন্ড</button>
+            <button type="button" id="prayer-lock-test-btn" class="prayer-lock-test-btn${hasPendingTest ? " is-armed" : ""}">⏱️ ১ মিনিট পর লক-স্ক্রিন টেস্ট</button>
+          </div>
           <div class="prayer-sound-list">
             ${rowsHtml}
           </div>
@@ -4642,6 +4730,70 @@ function loadPrayerTimes() {
 
     const masterToggle = mountEl.querySelector("#prayer-notif-master-toggle");
     const panelBody = mountEl.querySelector("#prayer-notif-body");
+    const quickTestBtn = mountEl.querySelector("#prayer-quick-test-btn");
+    const lockTestBtn = mountEl.querySelector("#prayer-lock-test-btn");
+
+    if (quickTestBtn) {
+      quickTestBtn.addEventListener("click", async () => {
+        const key = lastSelectedTestPrayerKey || "Fajr";
+        const sel = mountEl.querySelector(`[data-sound-for="${key}"]`);
+        const val = sel ? sel.value : (getSoundPrefs()[key] || "adhan");
+        if (val === "silent") {
+          showPrayerToast("🔇 এই ওয়াক্তের জন্য 'সাইলেন্ট' নির্বাচন করা আছে");
+          return;
+        }
+        await ensureAudioContextResumed();
+        await playPrayerAlertSound(key, val);
+        const item = SCHEDULED_EIGHT_ITEMS.find((i) => i.key === key);
+        showPrayerToast(`🔊 ${item ? item.label : "ফজর"} সাউন্ড টেস্ট চলছে...`);
+      });
+    }
+
+    if (lockTestBtn) {
+      lockTestBtn.addEventListener("click", async () => {
+        const key = lastSelectedTestPrayerKey || "Fajr";
+        const sel = mountEl.querySelector(`[data-sound-for="${key}"]`);
+        const val = sel ? sel.value : (getSoundPrefs()[key] || "adhan");
+
+        // Unlock AudioContext & start keep-alive inside the user gesture
+        await ensureAudioContextResumed();
+        unlockAudioContextWithSilentBuffer();
+
+        if ("Notification" in window && Notification.permission === "default") {
+          try {
+            await Notification.requestPermission();
+          } catch {
+            // Permission request ignored/blocked
+          }
+        }
+
+        if (isNotifEnabled()) {
+          startKeepAliveSession();
+          syncKeepAliveMediaSession();
+        } else {
+          // Temporarily run keep-alive audio loop so the 60s test fires even if master toggle wasn't restarted
+          try {
+            if (!keepAliveBlobUrl) keepAliveBlobUrl = createSilentWavBlobUrl();
+            if (!keepAliveAudioEl) {
+              keepAliveAudioEl = document.createElement("audio");
+              keepAliveAudioEl.src = keepAliveBlobUrl;
+              keepAliveAudioEl.loop = true;
+              keepAliveAudioEl.preload = "auto";
+              keepAliveAudioEl.setAttribute("playsinline", "");
+              keepAliveAudioEl.setAttribute("aria-hidden", "true");
+              keepAliveAudioEl.volume = 1.0;
+            }
+            keepAliveAudioEl.play().catch(() => {});
+            startSilentOscillatorKeepAlive();
+          } catch {
+            // Ignore errors
+          }
+        }
+
+        scheduleLockScreenTest(key, val, city);
+        showPrayerToast("টেস্ট অ্যালার্ম সেট হয়েছে! এখন ফোনের স্ক্রিন লক করুন, ঠিক ৬০ সেকেন্ড পর নির্বাচিত সুর ও নোটিফিকেশন বাজবে।");
+      });
+    }
 
     if (masterToggle && panelBody) {
       masterToggle.addEventListener("change", async () => {
@@ -4687,6 +4839,7 @@ function loadPrayerTimes() {
       sel.addEventListener("change", () => {
         const prayerKey = sel.getAttribute("data-sound-for");
         const val = sel.value;
+        lastSelectedTestPrayerKey = prayerKey || "Fajr";
         saveSoundPref(prayerKey, val);
 
         const customRow = mountEl.querySelector(`[data-custom-row="${prayerKey}"]`);
@@ -4704,6 +4857,7 @@ function loadPrayerTimes() {
     mountEl.querySelectorAll(".prayer-sound-test-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const prayerKey = btn.getAttribute("data-test-for");
+        lastSelectedTestPrayerKey = prayerKey || "Fajr";
         const sel = mountEl.querySelector(`[data-sound-for="${prayerKey}"]`);
         const val = sel ? sel.value : "adhan";
         if (val === "silent") {

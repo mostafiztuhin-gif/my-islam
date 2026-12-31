@@ -321,6 +321,61 @@ body.sidebar-open #overlay {
   display: none;
 }
 
+.prayer-quick-test-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.prayer-quick-test-btn,
+.prayer-lock-test-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  text-align: center;
+  box-sizing: border-box;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.prayer-quick-test-btn {
+  background-color: #e8f5e9;
+  color: #0F5132;
+  border: 1.5px solid #198754;
+}
+
+.prayer-lock-test-btn {
+  background-color: #FEF9E7;
+  color: #0F5132;
+  border: 1.5px solid #15803d;
+}
+
+.prayer-quick-test-btn:hover,
+.prayer-quick-test-btn:active,
+.prayer-lock-test-btn:hover,
+.prayer-lock-test-btn:active {
+  background-color: #0F5132;
+  color: #FEF9E7;
+  transform: scale(0.97);
+}
+
+.prayer-lock-test-btn.is-armed {
+  background-color: #15803d;
+  color: #FEF9E7;
+  border-color: #0F5132;
+}
+
 .prayer-sound-list {
   display: flex;
   flex-direction: column;

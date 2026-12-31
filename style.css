@@ -325,6 +325,10 @@ body.sidebar-open #overlay {
   color: #0f766e;
 }
 
+.prayer-push-status.is-paused {
+  color: #6b7280;
+}
+
 .prayer-server-test-btn {
   display: none;
   margin-top: 8px;

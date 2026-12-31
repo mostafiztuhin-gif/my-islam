@@ -3695,17 +3695,17 @@ function loadPrayerTimes() {
       ${notice}
       <ul>
         <li>🕓 ফজর: ${timings.Fajr}</li>
-        <li>🌤️ ইশরাক: ${ishrak}</li>
-        <li>☀️ চাশত: ${chasht}</li>
+        <li>🌅 সূর্যোদয়: ${timings.Sunrise}</li>
+        <li>☀️ ইশরাক: ${ishrak}</li>
         <li>🕛 যোহর: ${timings.Dhuhr}</li>
         <li>🕓 আসর: ${timings.Asr}</li>
         <li>🕡 মাগরিব: ${timings.Maghrib}</li>
         <li>🕗 ইশা: ${timings.Isha}</li>
-        <li>🌃 তাহাজ্জুদ: ${tahajjud}</li>
+        <li>🌌 তাহাজ্জুদ: ${tahajjud}</li>
       </ul>
       <div style="background:#E1FAE8; border:1px solid #ffe082; border-radius:10px; padding:12px; margin-top:16px;">
         <ul style="margin:0; padding-left:18px; color:#5d4037;">
-          <li>🌄 সূর্যোদয়: ${timings.Sunrise}</li>
+          <li>🌤️ চাশত: ${chasht}</li>
           <li>🌅 সূর্যাস্ত: ${timings.Sunset}</li>
           <li>🌑 সেহেরী শেষ: ${timings.Imsak}</li>
           <li>🌇 ইফতার : ${timings.Maghrib}</li>
@@ -3770,16 +3770,16 @@ function loadPrayerTimes() {
     { key: "Isha", label: "ইশা" },
   ];
 
-  // Chronological 8 scheduled times for per-prayer alerts
+  // Chronological 8 scheduled times starting with Fajr for per-prayer alerts
   const SCHEDULED_EIGHT_ITEMS = [
-    { key: "Tahajjud", label: "তাহাজ্জুদ", icon: "🌃" },
     { key: "Fajr", label: "ফজর", icon: "🕓" },
-    { key: "Sunrise", label: "সূর্যোদয়", icon: "🌄" },
-    { key: "Ishraq", label: "ইশরাক", icon: "🌤️" },
+    { key: "Sunrise", label: "সূর্যোদয়", icon: "🌅" },
+    { key: "Ishraq", label: "ইশরাক", icon: "☀️" },
     { key: "Dhuhr", label: "যোহর", icon: "🕛" },
     { key: "Asr", label: "আসর", icon: "🕓" },
     { key: "Maghrib", label: "মাগরিব", icon: "🕡" },
     { key: "Isha", label: "ইশা", icon: "🕗" },
+    { key: "Tahajjud", label: "তাহাজ্জুদ", icon: "🌌" },
   ];
 
   const SOUND_OPTIONS = [
@@ -3867,10 +3867,13 @@ function loadPrayerTimes() {
       district: districtTag,
       city: districtTag,
       fajr: enabled && activePrefs.Fajr !== "silent" ? "true" : "false",
+      sunrise: enabled && activePrefs.Sunrise !== "silent" ? "true" : "false",
+      ishraq: enabled && activePrefs.Ishraq !== "silent" ? "true" : "false",
       dhuhr: enabled && activePrefs.Dhuhr !== "silent" ? "true" : "false",
       asr: enabled && activePrefs.Asr !== "silent" ? "true" : "false",
       maghrib: enabled && activePrefs.Maghrib !== "silent" ? "true" : "false",
       isha: enabled && activePrefs.Isha !== "silent" ? "true" : "false",
+      tahajjud: enabled && activePrefs.Tahajjud !== "silent" ? "true" : "false",
     };
   }
 
@@ -3908,10 +3911,13 @@ function loadPrayerTimes() {
       lastKnownOneSignalSubId = String(subId);
     }
     if (el) {
-      el.classList.remove("is-visible", "is-connected", "is-error", "is-pending");
+      el.classList.remove("is-visible", "is-connected", "is-error", "is-pending", "is-paused");
       if (statusState === "connected") {
         el.textContent = customText || "✅ সার্ভার পুশ সংযুক্ত হয়েছে";
         el.classList.add("is-visible", "is-connected");
+      } else if (statusState === "paused") {
+        el.textContent = customText || "🔕 নোটিফিকেশন সাময়িকভাবে বন্ধ আছে";
+        el.classList.add("is-visible", "is-paused");
       } else if (statusState === "error") {
         el.textContent = customText || "❌ সাবস্ক্রাইব হয়নি, পেজ রিফ্রেশ করে আবার দিন";
         el.classList.add("is-visible", "is-error");
@@ -3977,7 +3983,7 @@ function loadPrayerTimes() {
 
   function refreshOneSignalPushStatus() {
     if (!isNotifEnabled()) {
-      updatePushStatusUI("hidden");
+      updatePushStatusUI("paused", "🔕 নোটিফিকেশন সাময়িকভাবে বন্ধ আছে");
       return;
     }
     if (!window.isOneSignalSupportedOrigin) {
@@ -5427,13 +5433,14 @@ function loadPrayerTimes() {
           panelBody.classList.add("is-hidden");
           stopCustomAudio();
           stopKeepAliveSession();
-          updatePushStatusUI("hidden");
+          // Never call OneSignal.User.PushSubscription.optOut() so Subscription ID stays linked.
+          // Only set all 8 prayer tags to "false" and show paused status.
+          updatePushStatusUI("paused", "🔕 নোটিফিকেশন সাময়িকভাবে বন্ধ আছে");
 
-          // Disable OneSignal prayer tags so user stops receiving scheduled pushes
           const savedData = getSavedPrayerData();
           const activeCity = city || (savedData && savedData.city) || DEFAULT_CITY.name;
           syncOneSignalTags(false, activeCity, getSoundPrefs());
-          showPrayerToast("🔕 নামাজের নোটিফিকেশন বন্ধ করা হয়েছে");
+          showPrayerToast("🔕 নোটিফিকেশন সাময়িকভাবে বন্ধ আছে");
         }
       });
     }

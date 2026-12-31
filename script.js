@@ -636,12 +636,14 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 
-// Service Worker Registration & Automatic App Update Notification Controller
+// Service Worker Registration & Automatic Content-Change Update Controller
 (function () {
   const UPDATE_DISMISS_KEY = "myIslamUpdateDismissed";
   const UPDATE_ACCEPTED_KEY = "myIslamUpdateAccepted";
+  const SAVED_CONTENT_HASH_KEY = "myIslamSavedContentHash";
   let isUpdatePromptShown = false;
   let pendingWaitingWorker = null;
+  let pendingUpdateFingerprint = "";
   let userInitiatedUpdate = false;
   let isReloadingForUpdate = false;
 
@@ -656,16 +658,128 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  function showAppUpdateModal(waitingWorker) {
-    if (!waitingWorker || !navigator.serviceWorker || !navigator.serviceWorker.controller) {
-      return;
+  // Fast deterministic dual-32-bit hash for HTML content & asset metadata
+  function computeFastHash(str) {
+    let h1 = 0xdeadbeef ^ str.length;
+    let h2 = 0x41c6ce57 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
     }
-    pendingWaitingWorker = waitingWorker;
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+  }
+
+  function extractLocalAssetPaths(htmlText) {
+    const paths = new Set(["/style.css", "/script.js"]);
+    const regex = /(?:src|href)=["']([^"'#?]+?\.(?:js|css))(?:\?[^"']*)?["']/gi;
+    let match;
+    while ((match = regex.exec(htmlText)) !== null) {
+      const raw = match[1].trim();
+      if (!raw || /^https?:\/\//i.test(raw) || raw.startsWith("//")) continue;
+      paths.add(raw.startsWith("/") ? raw : "/" + raw);
+    }
+    return Array.from(paths).sort();
+  }
+
+  async function buildRemoteContentFingerprint() {
+    const htmlRes = await fetch("/index.html?t=" + Date.now(), {
+      method: "GET",
+      cache: "no-store",
+    });
+    if (!htmlRes.ok) return "";
+    const htmlText = await htmlRes.text();
+    if (!htmlText) return "";
+
+    const htmlHash = computeFastHash(htmlText);
+    const localAssets = extractLocalAssetPaths(htmlText);
+
+    const assetTokens = await Promise.all(
+      localAssets.map(async (assetPath) => {
+        try {
+          const headRes = await fetch(assetPath + "?t=" + Date.now(), {
+            method: "HEAD",
+            cache: "no-store",
+          });
+          if (!headRes.ok) return "";
+          const etag = headRes.headers.get("etag") || "";
+          const len = headRes.headers.get("content-length") || "";
+          const lm = headRes.headers.get("last-modified") || "";
+          const sig = etag || `${len}|${lm}`;
+          return sig ? `${assetPath}:${sig}` : "";
+        } catch {
+          return "";
+        }
+      })
+    );
+
+    const combined = `${htmlHash}::${assetTokens.filter(Boolean).join(";")}`;
+    return computeFastHash(combined);
+  }
+
+  function showAppUpdateModal(waitingWorker, newFingerprint = "") {
+    if (waitingWorker) {
+      if (!navigator.serviceWorker || !navigator.serviceWorker.controller) {
+        return;
+      }
+      pendingWaitingWorker = waitingWorker;
+    }
+    if (newFingerprint) {
+      pendingUpdateFingerprint = newFingerprint;
+    }
     if (isUpdatePromptShown || hasHandledUpdateThisSession()) return;
     const modal = document.getElementById("app-update-modal");
     if (!modal) return;
     isUpdatePromptShown = true;
     modal.style.display = "flex";
+  }
+
+  async function checkServerContentForUpdate() {
+    if (!navigator.onLine) return;
+    try {
+      const latestFingerprint = await buildRemoteContentFingerprint();
+      if (!latestFingerprint) return;
+
+      let savedFingerprint = "";
+      try {
+        savedFingerprint = localStorage.getItem(SAVED_CONTENT_HASH_KEY) || "";
+      } catch {
+        return;
+      }
+
+      // First visit: silently store current baseline version without showing a popup
+      if (!savedFingerprint) {
+        try {
+          localStorage.setItem(SAVED_CONTENT_HASH_KEY, latestFingerprint);
+        } catch {
+          // Ignore storage errors
+        }
+        return;
+      }
+
+      // Subsequent visit: show popup if ANY HTML/CSS/JS/data content changed
+      if (savedFingerprint !== latestFingerprint) {
+        showAppUpdateModal(null, latestFingerprint);
+      }
+    } catch {
+      // Offline or unreachable — skip silently
+    }
+  }
+
+  async function clearAllCachesAndReload() {
+    if (isReloadingForUpdate) return;
+    isReloadingForUpdate = true;
+    try {
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((key) => caches.delete(key)));
+      }
+    } catch {
+      // Ignore cache delete errors
+    }
+    window.location.reload();
   }
 
   function initAppUpdateModalActions() {
@@ -675,32 +789,32 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!modal) return;
 
     if (updateNowBtn) {
-      updateNowBtn.addEventListener("click", () => {
+      updateNowBtn.addEventListener("click", async () => {
         updateNowBtn.disabled = true;
         if (updateLaterBtn) updateLaterBtn.disabled = true;
         modal.style.display = "none";
+        showUpdateToast("অ্যাপ আপডেট হচ্ছে...");
 
         try {
           sessionStorage.setItem(UPDATE_ACCEPTED_KEY, "1");
           sessionStorage.removeItem(UPDATE_DISMISS_KEY);
+          if (pendingUpdateFingerprint) {
+            localStorage.setItem(SAVED_CONTENT_HASH_KEY, pendingUpdateFingerprint);
+          }
         } catch {
           // Ignore storage errors
         }
 
         if (pendingWaitingWorker) {
           userInitiatedUpdate = true;
-          showUpdateToast("অ্যাপ আপডেট হচ্ছে...");
-          pendingWaitingWorker.postMessage({ type: "SKIP_WAITING" });
-          // Safety fallback reload in case controllerchange does not fire promptly
-          setTimeout(() => {
-            if (!isReloadingForUpdate) {
-              isReloadingForUpdate = true;
-              window.location.reload();
-            }
-          }, 2500);
-        } else {
-          checkForAppUpdate(updateNowBtn);
+          try {
+            pendingWaitingWorker.postMessage({ type: "SKIP_WAITING" });
+          } catch {
+            // Fall through to cache clear & reload
+          }
         }
+
+        await clearAllCachesAndReload();
       });
     }
 
@@ -719,7 +833,6 @@ document.addEventListener("DOMContentLoaded", function () {
   function monitorServiceWorkerRegistration(registration) {
     if (!registration) return;
 
-    // Show update prompt only if a genuinely new worker is already waiting alongside an active controller
     if (registration.waiting && navigator.serviceWorker.controller) {
       showAppUpdateModal(registration.waiting);
     }
@@ -739,7 +852,6 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
 
-    // Check for a newer version when the user returns to the app (if not already handled this session)
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && !hasHandledUpdateThisSession()) {
         registration.update().catch(() => {});
@@ -753,15 +865,18 @@ document.addEventListener("DOMContentLoaded", function () {
     initAppUpdateModalActions();
   }
 
-  if ("serviceWorker" in navigator) {
-    // Only reload once when the user explicitly clicked "এখনই আপডেট করুন"
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (!userInitiatedUpdate || isReloadingForUpdate) return;
-      isReloadingForUpdate = true;
-      window.location.reload();
-    });
+  window.addEventListener("load", () => {
+    // Wait 2 seconds after load, then silently compare server content against localStorage baseline
+    setTimeout(checkServerContentForUpdate, 2000);
 
-    window.addEventListener("load", () => {
+    if ("serviceWorker" in navigator) {
+      // Only reload once when the user explicitly clicked "আপডেট করুন"
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!userInitiatedUpdate || isReloadingForUpdate) return;
+        isReloadingForUpdate = true;
+        window.location.reload();
+      });
+
       // On the OneSignal production origin, let OneSignalSDKWorker.js own the root scope
       // without being overwritten by sw.js (prevents subscription loss and update-popup loops).
       if (window.isOneSignalSupportedOrigin) {
@@ -773,8 +888,8 @@ document.addEventListener("DOMContentLoaded", function () {
         .catch((err) => {
           console.warn("Service worker registration failed:", err);
         });
-    });
-  }
+    }
+  });
 })();
 
 

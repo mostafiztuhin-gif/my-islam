@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-islam-v-clean-sw-v12';
+const CACHE_NAME = 'my-islam-v-auto-update-v13';
 const APP_SHELL = [
   '/',
   'index.html',
@@ -81,8 +81,32 @@ self.addEventListener('fetch', (event) => {
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname === '/OneSignalSDKWorker.js' ||
-    url.pathname === '/OneSignalSDKUpdaterWorker.js'
+    url.pathname === '/OneSignalSDKUpdaterWorker.js' ||
+    url.searchParams.has('t')
   ) return;
+
+  const isHtmlRequest =
+    request.mode === 'navigate' ||
+    (request.headers.get('accept') || '').includes('text/html') ||
+    url.pathname === '/' ||
+    url.pathname.endsWith('.html');
+
+  if (isHtmlRequest) {
+    event.respondWith(
+      fetch(request, { cache: 'no-store' })
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const responseClone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, responseClone);
+            });
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || caches.match('index.html')))
+    );
+    return;
+  }
 
   event.respondWith(
     fetch(request)
@@ -95,6 +119,6 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match('index.html')))
+      .catch(() => caches.match(request))
   );
 });

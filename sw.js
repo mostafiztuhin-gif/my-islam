@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-islam-v-keepalive-v6';
+const CACHE_NAME = 'my-islam-v-keepalive-v7';
 const APP_SHELL = [
   '/',
   'index.html',
@@ -14,7 +14,7 @@ self.addEventListener('install', (event) => {
       Promise.allSettled(APP_SHELL.map((url) => cache.add(url)))
     )
   );
-  self.skipWaiting();
+  // Wait for user confirmation via SKIP_WAITING message so the update banner can appear
 });
 
 self.addEventListener('message', (event) => {
@@ -27,7 +27,7 @@ self.addEventListener('message', (event) => {
       body: event.data.body || '',
       icon: 'favicon.jpeg',
       badge: 'favicon.jpeg',
-      tag: event.data.tag || 'prayer-time-alert',
+      tag: event.data.tag || 'prayer-alarm',
       renotify: true,
       requireInteraction: true,
       silent: isSilent,
@@ -35,7 +35,7 @@ self.addEventListener('message', (event) => {
     if (!isSilent) {
       notifOptions.vibrate = Array.isArray(event.data.vibrate)
         ? event.data.vibrate
-        : [500, 200, 500, 200, 800];
+        : [800, 300, 800, 300, 1000];
     }
     event.waitUntil(
       self.registration.showNotification(event.data.title, notifOptions)

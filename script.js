@@ -640,6 +640,8 @@ document.addEventListener("DOMContentLoaded", function () {
 (function () {
   const UPDATE_DISMISS_KEY = "myIslamUpdateDismissed";
   let isUpdatePromptShown = false;
+  let pendingWaitingWorker = null;
+  let isReloadingForUpdate = false;
 
   function isUpdateDismissedThisSession() {
     try {
@@ -649,7 +651,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  function showAppUpdateModal() {
+  function showAppUpdateModal(waitingWorker) {
+    if (waitingWorker) pendingWaitingWorker = waitingWorker;
     if (isUpdatePromptShown || isUpdateDismissedThisSession()) return;
     const modal = document.getElementById("app-update-modal");
     if (!modal) return;
@@ -668,7 +671,26 @@ document.addEventListener("DOMContentLoaded", function () {
         updateNowBtn.disabled = true;
         if (updateLaterBtn) updateLaterBtn.disabled = true;
         modal.style.display = "none";
-        checkForAppUpdate(updateNowBtn);
+
+        try {
+          sessionStorage.removeItem(UPDATE_DISMISS_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+
+        if (pendingWaitingWorker) {
+          showUpdateToast("অ্যাপ আপডেট হচ্ছে...");
+          pendingWaitingWorker.postMessage({ type: "SKIP_WAITING" });
+          // Safety fallback reload in case controllerchange does not fire promptly
+          setTimeout(() => {
+            if (!isReloadingForUpdate) {
+              isReloadingForUpdate = true;
+              window.location.reload();
+            }
+          }, 2500);
+        } else {
+          checkForAppUpdate(updateNowBtn);
+        }
       });
     }
 
@@ -687,9 +709,12 @@ document.addEventListener("DOMContentLoaded", function () {
   function monitorServiceWorkerRegistration(registration) {
     if (!registration) return;
 
+    // Check immediately for a newly deployed service worker
+    registration.update().catch(() => {});
+
     // If an updated worker is already waiting while an active controller exists
     if (registration.waiting && navigator.serviceWorker.controller) {
-      showAppUpdateModal();
+      showAppUpdateModal(registration.waiting);
     }
 
     registration.addEventListener("updatefound", () => {
@@ -698,7 +723,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       newWorker.addEventListener("statechange", () => {
         if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-          showAppUpdateModal();
+          showAppUpdateModal(newWorker);
         }
       });
     });
@@ -718,6 +743,13 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   if ("serviceWorker" in navigator) {
+    // Automatically reload once when the newly activated worker takes control after SKIP_WAITING
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (isReloadingForUpdate) return;
+      isReloadingForUpdate = true;
+      window.location.reload();
+    });
+
     window.addEventListener("load", () => {
       navigator.serviceWorker
         .register("sw.js")
@@ -3731,25 +3763,23 @@ function loadPrayerTimes() {
   ];
 
   const SOUND_OPTIONS = [
-    { value: "adhan_allahu_akbar", label: "🕌 আযানের সুর (আল্লাহু আকবার)" },
-    { value: "adhan", label: "আযানের সুর" },
-    { value: "mosque_bell", label: "মসজিদ ঘণ্টা" },
     { value: "fajr_wakeup", label: "ফজর ওয়েক-আপ সুর" },
-    { value: "tasbih_ping", label: "তাসবীহ ক্রিস্টাল পিং" },
     { value: "digital_alarm", label: "ডিজিটাল অ্যালার্ম" },
+    { value: "mosque_bell", label: "মসজিদ ঘণ্টা" },
+    { value: "tasbih_ping", label: "তাসবীহ ক্রিস্টাল পিং" },
     { value: "custom", label: "ফোন থেকে অডিও (Custom MP3)" },
     { value: "silent", label: "সাইলেন্ট" },
   ];
 
   const DEFAULT_SOUNDS_BY_KEY = {
     Tahajjud: "fajr_wakeup",
-    Fajr: "adhan",
+    Fajr: "fajr_wakeup",
     Sunrise: "tasbih_ping",
     Ishraq: "mosque_bell",
-    Dhuhr: "adhan",
-    Asr: "adhan",
-    Maghrib: "adhan",
-    Isha: "adhan",
+    Dhuhr: "mosque_bell",
+    Asr: "mosque_bell",
+    Maghrib: "tasbih_ping",
+    Isha: "digital_alarm",
   };
 
   const NOTIF_ENABLED_KEY = "myIslamPrayerNotifEnabled";
@@ -3906,11 +3936,19 @@ function loadPrayerTimes() {
   }
 
   function getSoundPrefs() {
+    const allowed = new Set(SOUND_OPTIONS.map((opt) => opt.value));
     try {
       const raw = localStorage.getItem(SOUND_PREFS_KEY);
       if (!raw) return { ...DEFAULT_SOUNDS_BY_KEY };
       const parsed = JSON.parse(raw);
-      return { ...DEFAULT_SOUNDS_BY_KEY, ...(parsed && typeof parsed === "object" ? parsed : {}) };
+      const merged = { ...DEFAULT_SOUNDS_BY_KEY, ...(parsed && typeof parsed === "object" ? parsed : {}) };
+      // Safely migrate removed Adhan options to valid built-in sounds
+      Object.keys(merged).forEach((k) => {
+        if (!allowed.has(merged[k])) {
+          merged[k] = DEFAULT_SOUNDS_BY_KEY[k] || "fajr_wakeup";
+        }
+      });
+      return merged;
     } catch {
       return { ...DEFAULT_SOUNDS_BY_KEY };
     }
@@ -4120,179 +4158,7 @@ function loadPrayerTimes() {
     }
   }
 
-  function playAdhanAllahuAkbar(ctx, customStartBase) {
-    const startBase = typeof customStartBase === "number" ? customStartBase : ctx.currentTime + 0.04;
-
-    // Warm master bus with gentle low-pass filter so tones stay sweet and never harsh
-    const masterGain = ctx.createGain();
-    masterGain.gain.setValueAtTime(0.88, startBase);
-
-    const warmthFilter = ctx.createBiquadFilter();
-    warmthFilter.type = "lowpass";
-    warmthFilter.frequency.setValueAtTime(1900, startBase);
-    warmthFilter.Q.setValueAtTime(0.7, startBase);
-
-    // Mosque-style echo / reverb tail (warm dual delay feedback network)
-    const delayA = ctx.createDelay(1.0);
-    delayA.delayTime.setValueAtTime(0.28, startBase);
-    const delayB = ctx.createDelay(1.0);
-    delayB.delayTime.setValueAtTime(0.56, startBase);
-
-    const feedbackFilter = ctx.createBiquadFilter();
-    feedbackFilter.type = "lowpass";
-    feedbackFilter.frequency.setValueAtTime(1350, startBase);
-
-    const feedbackGainA = ctx.createGain();
-    feedbackGainA.gain.setValueAtTime(0.28, startBase);
-    const feedbackGainB = ctx.createGain();
-    feedbackGainB.gain.setValueAtTime(0.2, startBase);
-
-    const wetGain = ctx.createGain();
-    wetGain.gain.setValueAtTime(0.38, startBase);
-
-    warmthFilter.connect(masterGain);
-    warmthFilter.connect(delayA);
-    warmthFilter.connect(delayB);
-
-    delayA.connect(feedbackFilter);
-    delayB.connect(feedbackFilter);
-    feedbackFilter.connect(feedbackGainA);
-    feedbackGainA.connect(delayA);
-    feedbackFilter.connect(feedbackGainB);
-    feedbackGainB.connect(delayB);
-    feedbackFilter.connect(wetGain);
-    wetGain.connect(masterGain);
-
-    masterGain.connect(ctx.destination);
-
-    // Helper to sing a smooth, expressive Hijaz phrase (Triangle + Sine blend + soft vibrato)
-    const singPhrase = (notes, phraseGain) => {
-      if (!notes.length) return;
-      const first = notes[0];
-      const last = notes[notes.length - 1];
-      const pStart = startBase + first.t;
-      const pEnd = startBase + last.t + last.d;
-
-      const oscTri = ctx.createOscillator();
-      const oscSine = ctx.createOscillator();
-      const oscSub = ctx.createOscillator();
-      const vibOsc = ctx.createOscillator();
-
-      oscTri.type = "triangle";
-      oscSine.type = "sine";
-      oscSub.type = "sine";
-      vibOsc.type = "sine";
-
-      // Gentle expressive vibrato
-      const vibGain = ctx.createGain();
-      vibOsc.frequency.setValueAtTime(5.1, pStart);
-      vibGain.gain.setValueAtTime(0.0, pStart);
-      vibGain.gain.linearRampToValueAtTime(2.6, pStart + 0.35);
-      vibOsc.connect(vibGain);
-      vibGain.connect(oscTri.frequency);
-      vibGain.connect(oscSine.frequency);
-
-      // Voice blend gains
-      const triGain = ctx.createGain();
-      triGain.gain.setValueAtTime(0.46, pStart);
-      const sineGain = ctx.createGain();
-      sineGain.gain.setValueAtTime(0.58, pStart);
-      const subGain = ctx.createGain();
-      subGain.gain.setValueAtTime(0.14, pStart);
-
-      const env = ctx.createGain();
-      env.gain.setValueAtTime(0.0001, pStart);
-
-      oscTri.connect(triGain);
-      oscSine.connect(sineGain);
-      oscSub.connect(subGain);
-      triGain.connect(env);
-      sineGain.connect(env);
-      subGain.connect(env);
-      env.connect(warmthFilter);
-
-      // Set initial pitch and smooth legato glides across Hijaz notes
-      oscTri.frequency.setValueAtTime(first.f, pStart);
-      oscSine.frequency.setValueAtTime(first.f, pStart);
-      oscSub.frequency.setValueAtTime(first.f / 2, pStart);
-
-      notes.forEach((n, idx) => {
-        const noteTime = startBase + n.t;
-        const glideTime = idx === 0 ? 0.01 : Math.min(0.16, n.d * 0.32);
-        if (idx > 0) {
-          oscTri.frequency.exponentialRampToValueAtTime(n.f, noteTime + glideTime);
-          oscSine.frequency.exponentialRampToValueAtTime(n.f, noteTime + glideTime);
-          oscSub.frequency.exponentialRampToValueAtTime(n.f / 2, noteTime + glideTime);
-        }
-        const targetAmp = phraseGain * (n.v !== undefined ? n.v : 1.0);
-        if (idx === 0) {
-          env.gain.linearRampToValueAtTime(targetAmp, noteTime + 0.14);
-        } else {
-          env.gain.linearRampToValueAtTime(targetAmp, noteTime + Math.min(0.12, n.d * 0.25));
-        }
-        if (idx === notes.length - 1) {
-          env.gain.setValueAtTime(targetAmp * 0.85, noteTime + n.d * 0.62);
-          env.gain.exponentialRampToValueAtTime(0.0001, noteTime + n.d);
-        }
-      });
-
-      oscTri.start(pStart);
-      oscSine.start(pStart);
-      oscSub.start(pStart);
-      vibOsc.start(pStart);
-
-      const stopAt = pEnd + 0.08;
-      oscTri.stop(stopAt);
-      oscSine.stop(stopAt);
-      oscSub.stop(stopAt);
-      vibOsc.stop(stopAt);
-    };
-
-    // Hijaz Maqam on D4: D4(293.66), Eb4(311.13), F#4(369.99), G4(392.00), A4(440.00), Bb4(466.16)
-    // 1st "Allahu Akbar" (0.0s - 2.35s)
-    singPhrase([
-      { f: 293.66, t: 0.00, d: 0.42, v: 0.85 }, // Al-
-      { f: 369.99, t: 0.40, d: 0.48, v: 0.96 }, // la-
-      { f: 392.00, t: 0.88, d: 0.56, v: 1.05 }, // hu
-      { f: 369.99, t: 1.44, d: 0.34, v: 0.92 }, // Ak-
-      { f: 311.13, t: 1.76, d: 0.28, v: 0.80 }, // bar
-      { f: 293.66, t: 2.00, d: 0.38, v: 0.72 },
-    ], 0.46);
-
-    // 2nd "Allahu Akbar" (2.60s - 5.10s) — lifted cadence
-    singPhrase([
-      { f: 293.66, t: 2.60, d: 0.36, v: 0.86 }, // Al-
-      { f: 369.99, t: 2.94, d: 0.36, v: 0.96 }, // la-
-      { f: 392.00, t: 3.28, d: 0.42, v: 1.02 }, // hu
-      { f: 440.00, t: 3.68, d: 0.58, v: 1.12 }, // Ak- (peak)
-      { f: 392.00, t: 4.24, d: 0.34, v: 0.96 }, // bar
-      { f: 369.99, t: 4.56, d: 0.26, v: 0.84 },
-      { f: 311.13, t: 4.78, d: 0.34, v: 0.72 },
-    ], 0.48);
-
-    // 3rd "Allahu Akbar" (5.38s - 8.10s) — expressive Hijaz crest
-    singPhrase([
-      { f: 392.00, t: 5.38, d: 0.38, v: 0.96 }, // Al-
-      { f: 440.00, t: 5.74, d: 0.48, v: 1.08 }, // la-
-      { f: 466.16, t: 6.20, d: 0.46, v: 1.12 }, // hu (Bb4 Hijaz peak)
-      { f: 440.00, t: 6.64, d: 0.58, v: 1.08 }, // Ak-
-      { f: 392.00, t: 7.20, d: 0.42, v: 0.95 }, // bar
-      { f: 369.99, t: 7.60, d: 0.50, v: 0.84 },
-    ], 0.48);
-
-    // 4th "Allahu Akbar" (8.32s - 11.40s) — resolving peaceful descent
-    singPhrase([
-      { f: 369.99, t: 8.32, d: 0.44, v: 0.98 }, // Al-
-      { f: 392.00, t: 8.74, d: 0.50, v: 1.02 }, // la-
-      { f: 369.99, t: 9.22, d: 0.52, v: 0.95 }, // hu
-      { f: 311.13, t: 9.72, d: 0.50, v: 0.86 }, // Ak-
-      { f: 293.66, t: 10.20, d: 1.20, v: 0.80 }, // bar (warm tail with echo)
-    ], 0.46);
-  }
-
   const BUILT_IN_MELODY_DURATIONS = {
-    adhan_allahu_akbar: 13.4,
-    adhan: 5.2,
     mosque_bell: 2.9,
     fajr_wakeup: 2.9,
     tasbih_ping: 2.4,
@@ -4331,20 +4197,7 @@ function loadPrayerTimes() {
   }
 
   function scheduleBuiltInMelody(ctx, soundType, baseTime) {
-    if (soundType === "adhan_allahu_akbar") {
-      playAdhanAllahuAkbar(ctx, baseTime);
-    } else if (soundType === "adhan") {
-      const phrase = [
-        [293.66, 0.0, 0.65, 0.42],
-        [311.13, 0.68, 0.48, 0.38],
-        [369.99, 1.18, 0.75, 0.45],
-        [392.00, 1.98, 0.65, 0.46],
-        [369.99, 2.68, 0.45, 0.40],
-        [311.13, 3.16, 0.45, 0.36],
-        [293.66, 3.65, 0.95, 0.42],
-      ];
-      phrase.forEach(([f, t, d, v]) => scheduleToneAt(ctx, baseTime, f, t, d, v, "triangle", v * 0.25));
-    } else if (soundType === "mosque_bell") {
+    if (soundType === "mosque_bell") {
       [0.0, 1.1].forEach((offset) => {
         scheduleToneAt(ctx, baseTime, 261.63, offset, 1.35, 0.38, "sine", 0.14);
         scheduleToneAt(ctx, baseTime, 392.00, offset + 0.02, 1.1, 0.28, "sine", 0.08);
@@ -4459,7 +4312,7 @@ function loadPrayerTimes() {
     const prefs = getSoundPrefs();
     const toWarm = new Set(["tasbih_ping"]);
     SCHEDULED_EIGHT_ITEMS.forEach((item) => {
-      const choice = prefs[item.key] || DEFAULT_SOUNDS_BY_KEY[item.key] || "adhan";
+      const choice = prefs[item.key] || DEFAULT_SOUNDS_BY_KEY[item.key] || "fajr_wakeup";
       if (choice && choice !== "silent" && choice !== "custom") {
         toWarm.add(choice);
       }
@@ -4540,7 +4393,7 @@ function loadPrayerTimes() {
 
   async function playPrayerAlertSound(prayerKey, overrideSoundType) {
     const prefs = getSoundPrefs();
-    const soundType = overrideSoundType || prefs[prayerKey] || DEFAULT_SOUNDS_BY_KEY[prayerKey] || "adhan";
+    const soundType = overrideSoundType || prefs[prayerKey] || DEFAULT_SOUNDS_BY_KEY[prayerKey] || "fajr_wakeup";
 
     if (soundType === "silent") return;
 
@@ -4562,8 +4415,8 @@ function loadPrayerTimes() {
           stopCustomAudio();
         }
       }
-      // Fallback to rendered Adhan WAV if custom MP3 missing or blocked
-      const fallbackUrl = await getOrRenderBuiltInWavUrl("adhan");
+      // Fallback to Fajr wake-up WAV if custom MP3 missing or blocked
+      const fallbackUrl = await getOrRenderBuiltInWavUrl("fajr_wakeup");
       if (fallbackUrl) {
         try {
           el.src = fallbackUrl;
@@ -4578,7 +4431,7 @@ function loadPrayerTimes() {
       }
       await ensureAudioContextResumed();
       const ctx = getAudioContext();
-      if (ctx) scheduleBuiltInMelody(ctx, "adhan", ctx.currentTime + 0.03);
+      if (ctx) scheduleBuiltInMelody(ctx, "fajr_wakeup", ctx.currentTime + 0.03);
       return;
     }
 
@@ -4741,11 +4594,12 @@ function loadPrayerTimes() {
     if (!isNotifEnabled()) return;
 
     const nextInfo = computeNextPrayerInfo(new Date());
-    const artistText = nextInfo
-      ? `🕌 পরবর্তী ওয়াক্ত: ${nextInfo.label} (${toBanglaDigits(nextInfo.hhmm)})`
-      : "My Islam";
-    const titleText = "My Islam - নামাজের অ্যালার্ম সক্রিয় আছে";
-    const cacheKey = `${titleText}|${artistText}`;
+    const titleText = "নামাজের অ্যালার্ম সক্রিয় আছে";
+    const artistText = "My Islam (বন্ধ করবেন না)";
+    const albumText = nextInfo
+      ? `🕌 পরবর্তী: ${nextInfo.label} (${toBanglaDigits(nextInfo.hhmm)})`
+      : DEFAULT_CITY.name;
+    const cacheKey = `${titleText}|${artistText}|${albumText}`;
 
     if (cacheKey === lastMediaSessionTitle && navigator.mediaSession.metadata) {
       return;
@@ -4756,7 +4610,7 @@ function loadPrayerTimes() {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: titleText,
         artist: artistText,
-        album: nextInfo && nextInfo.city ? nextInfo.city : DEFAULT_CITY.name,
+        album: albumText,
         artwork: [
           { src: "favicon.jpeg", sizes: "192x192", type: "image/jpeg" },
           { src: "favicon.jpeg", sizes: "512x512", type: "image/jpeg" },
@@ -4874,7 +4728,7 @@ function loadPrayerTimes() {
     const bnTime = toBanglaDigits(hhmm);
     const title = `🕌 ${label} এর সময় হয়েছে (${bnTime})`;
     const body = `${city} — এখন ${label} এর সময় শুরু হয়েছে।`;
-    const tag = `my-islam-prayer-${prayerKey}-${todayKey}`;
+    const tag = "prayer-alarm";
 
     if (!("Notification" in window) || Notification.permission !== "granted") {
       return;
@@ -4890,7 +4744,7 @@ function loadPrayerTimes() {
       silent: isSilent,
     };
     if (!isSilent) {
-      notifOptions.vibrate = [500, 200, 500, 200, 800];
+      notifOptions.vibrate = [800, 300, 800, 300, 1000];
     }
 
     if ("serviceWorker" in navigator) {
@@ -4906,7 +4760,7 @@ function loadPrayerTimes() {
               body: body,
               tag: tag,
               silent: isSilent,
-              vibrate: [500, 200, 500, 200, 800],
+              vibrate: [800, 300, 800, 300, 1000],
             });
           }
         })
@@ -4947,6 +4801,25 @@ function loadPrayerTimes() {
     }
   }
 
+  function updateLockTestButtonCountdown() {
+    const btn = document.getElementById("prayer-lock-test-btn");
+    if (!btn) return;
+    const pending = getPendingLockTest();
+    if (!pending) {
+      btn.classList.remove("is-armed");
+      btn.textContent = "⏱️ ১ মিনিট পর লক-স্ক্রিন টেস্ট";
+      return;
+    }
+    const remainingSec = Math.max(0, Math.ceil((pending.fireAtMs - Date.now()) / 1000));
+    if (remainingSec <= 0) {
+      btn.classList.remove("is-armed");
+      btn.textContent = "⏱️ ১ মিনিট পর লক-স্ক্রিন টেস্ট";
+      return;
+    }
+    btn.classList.add("is-armed");
+    btn.textContent = `⏳ অপেক্ষা করুন (${toBanglaDigits(remainingSec)} সেকেন্ড)...`;
+  }
+
   function clearPendingLockTest() {
     if (pendingLockTestTimer) {
       clearTimeout(pendingLockTestTimer);
@@ -4957,22 +4830,24 @@ function loadPrayerTimes() {
     } catch {
       // Ignore storage errors
     }
-    const btn = document.getElementById("prayer-lock-test-btn");
-    if (btn) btn.classList.remove("is-armed");
+    updateLockTestButtonCountdown();
   }
 
   async function firePendingLockTestIfDue(forceNow = false) {
     const pending = getPendingLockTest();
     if (!pending) return;
-    if (!forceNow && Date.now() < pending.fireAtMs) return;
+    if (!forceNow && Date.now() < pending.fireAtMs) {
+      updateLockTestButtonCountdown();
+      return;
+    }
 
-    // Clear immediately so it fires strictly once
+    // Clear and reset button immediately so it fires strictly once and can be reused
     clearPendingLockTest();
 
     const prayerKey = pending.prayerKey || "Fajr";
     const item = SCHEDULED_EIGHT_ITEMS.find((i) => i.key === prayerKey) || SCHEDULED_EIGHT_ITEMS[1];
     const prefs = getSoundPrefs();
-    const soundChoice = pending.soundChoice || prefs[prayerKey] || DEFAULT_SOUNDS_BY_KEY[prayerKey] || "adhan";
+    const soundChoice = pending.soundChoice || prefs[prayerKey] || DEFAULT_SOUNDS_BY_KEY[prayerKey] || "fajr_wakeup";
     const isSilent = soundChoice === "silent";
     const now = new Date();
     const todayKey = getTodayKey(now);
@@ -5004,8 +4879,7 @@ function loadPrayerTimes() {
       // Ignore storage errors
     }
 
-    const btn = document.getElementById("prayer-lock-test-btn");
-    if (btn) btn.classList.add("is-armed");
+    updateLockTestButtonCountdown();
 
     pendingLockTestTimer = setTimeout(() => {
       firePendingLockTestIfDue(true);
@@ -5069,7 +4943,7 @@ function loadPrayerTimes() {
       lastNotifiedMap[item.key] = notifiedStamp;
       saveLastNotifiedMap(lastNotifiedMap);
 
-      const soundChoice = prefs[item.key] || DEFAULT_SOUNDS_BY_KEY[item.key] || "adhan";
+      const soundChoice = prefs[item.key] || DEFAULT_SOUNDS_BY_KEY[item.key] || "fajr_wakeup";
       const isSilent = soundChoice === "silent";
 
       deliverSystemNotification(item.key, item.label, targetHHMM, city, isSilent, todayKey);
@@ -5090,7 +4964,7 @@ function loadPrayerTimes() {
     const prefs = getSoundPrefs();
 
     const rowsHtml = SCHEDULED_EIGHT_ITEMS.map((item) => {
-      const selected = prefs[item.key] || DEFAULT_SOUNDS_BY_KEY[item.key] || "adhan";
+      const selected = prefs[item.key] || DEFAULT_SOUNDS_BY_KEY[item.key] || "fajr_wakeup";
       const timeStr = resolved[item.key] ? toBanglaDigits(resolved[item.key]) : "--:--";
       const optionsHtml = SOUND_OPTIONS.map(
         (opt) =>
@@ -5150,12 +5024,13 @@ function loadPrayerTimes() {
     const panelBody = mountEl.querySelector("#prayer-notif-body");
     const quickTestBtn = mountEl.querySelector("#prayer-quick-test-btn");
     const lockTestBtn = mountEl.querySelector("#prayer-lock-test-btn");
+    updateLockTestButtonCountdown();
 
     if (quickTestBtn) {
       quickTestBtn.addEventListener("click", async () => {
         const key = lastSelectedTestPrayerKey || "Fajr";
         const sel = mountEl.querySelector(`[data-sound-for="${key}"]`);
-        const val = sel ? sel.value : (getSoundPrefs()[key] || "adhan");
+        const val = sel ? sel.value : (getSoundPrefs()[key] || "fajr_wakeup");
         if (val === "silent") {
           showPrayerToast("🔇 এই ওয়াক্তের জন্য 'সাইলেন্ট' নির্বাচন করা আছে");
           return;
@@ -5172,7 +5047,7 @@ function loadPrayerTimes() {
       lockTestBtn.addEventListener("click", async () => {
         const key = lastSelectedTestPrayerKey || "Fajr";
         const sel = mountEl.querySelector(`[data-sound-for="${key}"]`);
-        const val = sel ? sel.value : (getSoundPrefs()[key] || "adhan");
+        const val = sel ? sel.value : (getSoundPrefs()[key] || "fajr_wakeup");
 
         // Unlock HTML5 <audio> alarm element & pre-render the selected WAV Blob immediately inside the user gesture
         unlockAlarmAudioElement();
@@ -5284,7 +5159,7 @@ function loadPrayerTimes() {
         const prayerKey = btn.getAttribute("data-test-for");
         lastSelectedTestPrayerKey = prayerKey || "Fajr";
         const sel = mountEl.querySelector(`[data-sound-for="${prayerKey}"]`);
-        const val = sel ? sel.value : "adhan";
+        const val = sel ? sel.value : "fajr_wakeup";
         if (val === "silent") {
           showPrayerToast("🔇 এই ওয়াক্তের জন্য 'সাইলেন্ট' নির্বাচন করা আছে");
           return;

@@ -3935,6 +3935,13 @@ function loadPrayerTimes() {
     }
   }
 
+  function withTimeout(promise, ms) {
+    return Promise.race([
+      promise,
+      new Promise((resolve) => setTimeout(resolve, ms)),
+    ]);
+  }
+
   function isOneSignalCurrentlySubscribed(OneSignal) {
     try {
       const pushSub = OneSignal && OneSignal.User && OneSignal.User.PushSubscription;
@@ -3942,8 +3949,7 @@ function loadPrayerTimes() {
         Boolean(OneSignal && OneSignal.Notifications && OneSignal.Notifications.permission) ||
         (typeof Notification !== "undefined" && Notification.permission === "granted");
       const optedIn = Boolean(pushSub && pushSub.optedIn);
-      const hasId = Boolean(pushSub && pushSub.id);
-      return Boolean(perm && (optedIn || hasId));
+      return Boolean(perm && optedIn);
     } catch {
       return false;
     }
@@ -3976,23 +3982,40 @@ function loadPrayerTimes() {
     updatePushStatusUI("pending");
     runWithOneSignal(async (OneSignal) => {
       try {
+        const pushSub = OneSignal && OneSignal.User && OneSignal.User.PushSubscription;
+        const alreadyOptedIn = Boolean(pushSub && pushSub.optedIn);
+        const alreadyGranted =
+          Boolean(OneSignal && OneSignal.Notifications && OneSignal.Notifications.permission) ||
+          (typeof Notification !== "undefined" && Notification.permission === "granted");
+
+        // Fast path: if already opted in and granted, do not wait on optIn() again
+        if (alreadyOptedIn && alreadyGranted) {
+          updatePushStatusUI("connected");
+          if (OneSignal && OneSignal.User && typeof OneSignal.User.addTags === "function") {
+            OneSignal.User.addTags(tags).catch(() => {});
+          }
+          return;
+        }
+
         if (
+          !alreadyGranted &&
           OneSignal &&
           OneSignal.Notifications &&
           typeof OneSignal.Notifications.requestPermission === "function"
         ) {
-          await OneSignal.Notifications.requestPermission();
+          await withTimeout(OneSignal.Notifications.requestPermission(), 8000);
         }
+
         if (
-          OneSignal &&
-          OneSignal.User &&
-          OneSignal.User.PushSubscription &&
-          typeof OneSignal.User.PushSubscription.optIn === "function"
+          pushSub &&
+          !pushSub.optedIn &&
+          typeof pushSub.optIn === "function"
         ) {
-          await OneSignal.User.PushSubscription.optIn();
+          await withTimeout(pushSub.optIn(), 6000);
         }
+
         if (OneSignal && OneSignal.User && typeof OneSignal.User.addTags === "function") {
-          await OneSignal.User.addTags(tags);
+          withTimeout(OneSignal.User.addTags(tags), 5000).catch(() => {});
         }
 
         if (isOneSignalCurrentlySubscribed(OneSignal)) {

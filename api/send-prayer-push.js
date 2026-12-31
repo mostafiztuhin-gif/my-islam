@@ -160,14 +160,17 @@ function buildDistrictFilters(prayerTag, district) {
   if (district.isDefault) {
     return [
       { field: "tag", key: prayerTag, relation: "=", value: "true" },
+      { operator: "AND" },
       { field: "tag", key: "district", relation: "=", value: district.key },
       { operator: "OR" },
       { field: "tag", key: prayerTag, relation: "=", value: "true" },
+      { operator: "AND" },
       { field: "tag", key: "district", relation: "not_exists" },
     ];
   }
   return [
     { field: "tag", key: prayerTag, relation: "=", value: "true" },
+    { operator: "AND" },
     { field: "tag", key: "district", relation: "=", value: district.key },
   ];
 }
@@ -206,28 +209,48 @@ module.exports = async function handler(req, res) {
 
   const dhakaNow = getDhakaNowParts();
 
-  // Instant test push: /api/send-prayer-push?test=true
+  // Instant test push: /api/send-prayer-push?test=true (no tag filters; tries Subscribed Users then Total Subscriptions)
   if (isTest) {
-    try {
-      const result = await sendOneSignalNotification(apiKey, {
-        included_segments: ["Total Subscriptions"],
-        headings: {
-          en: "🕌 My Islam টেস্ট নোটিফিকেশন",
-          bn: "🕌 My Islam টেস্ট নোটিফিকেশন",
-        },
-        contents: {
-          en: "আলহামদুলিল্লাহ! OneSignal ওয়েব পুশ সঠিকভাবে কাজ করছে। আসসালামু আলাইকুম।",
-          bn: "আলহামদুলিল্লাহ! OneSignal ওয়েব পুশ সঠিকভাবে কাজ করছে। আসসালামু আলাইকুম।",
-        },
-        web_push_topic: `test-${Date.now()}`,
-      });
+    const testBody = {
+      headings: {
+        en: "🕌 My Islam টেস্ট নোটিফিকেশন",
+        bn: "🕌 My Islam টেস্ট নোটিফিকেশন",
+      },
+      contents: {
+        en: "আলহামদুলিল্লাহ! OneSignal ওয়েব পুশ সঠিকভাবে কাজ করছে। আসসালামু আলাইকুম।",
+        bn: "আলহামদুলিল্লাহ! OneSignal ওয়েব পুশ সঠিকভাবে কাজ করছে। আসসালামু আলাইকুম।",
+      },
+      web_push_topic: `test-${Date.now()}`,
+    };
 
-      if (!result.ok) {
+    try {
+      const candidateSegments = ["Subscribed Users", "Total Subscriptions"];
+      let lastResult = null;
+      let usedSegment = candidateSegments[0];
+
+      for (const segment of candidateSegments) {
+        usedSegment = segment;
+        const result = await sendOneSignalNotification(apiKey, {
+          ...testBody,
+          included_segments: [segment],
+        });
+        lastResult = result;
+
+        const hasSubscribedError =
+          result.errors &&
+          String(JSON.stringify(result.errors)).toLowerCase().includes("not subscribed");
+        if (result.ok && result.id && !hasSubscribedError) {
+          break;
+        }
+      }
+
+      if (!lastResult || !lastResult.ok) {
         return res.status(502).json({
           ok: false,
           mode: "test",
           dhakaTime: dhakaNow.hhmm,
-          error: result.errors || "Failed to send test notification",
+          segmentUsed: usedSegment,
+          error: (lastResult && lastResult.errors) || "Failed to send test notification",
         });
       }
 
@@ -235,9 +258,10 @@ module.exports = async function handler(req, res) {
         ok: true,
         mode: "test",
         dhakaTime: dhakaNow.hhmm,
-        notificationId: result.id,
-        recipients: result.recipients,
-        ...(result.errors ? { warning: result.errors } : {}),
+        segmentUsed: usedSegment,
+        notificationId: lastResult.id,
+        recipients: lastResult.recipients,
+        ...(lastResult.errors ? { warning: lastResult.errors } : {}),
       });
     } catch {
       return res.status(502).json({

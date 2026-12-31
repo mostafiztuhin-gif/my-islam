@@ -1,4 +1,6 @@
-const CACHE_NAME = 'my-islam-v-onesignal-v8';
+importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
+
+const CACHE_NAME = 'my-islam-v-unified-sw-v9';
 const APP_SHELL = [
   '/',
   'index.html',

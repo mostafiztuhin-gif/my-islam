@@ -639,21 +639,29 @@ document.addEventListener("DOMContentLoaded", function () {
 // Service Worker Registration & Automatic App Update Notification Controller
 (function () {
   const UPDATE_DISMISS_KEY = "myIslamUpdateDismissed";
+  const UPDATE_ACCEPTED_KEY = "myIslamUpdateAccepted";
   let isUpdatePromptShown = false;
   let pendingWaitingWorker = null;
+  let userInitiatedUpdate = false;
   let isReloadingForUpdate = false;
 
-  function isUpdateDismissedThisSession() {
+  function hasHandledUpdateThisSession() {
     try {
-      return sessionStorage.getItem(UPDATE_DISMISS_KEY) === "1";
+      return (
+        sessionStorage.getItem(UPDATE_DISMISS_KEY) === "1" ||
+        sessionStorage.getItem(UPDATE_ACCEPTED_KEY) === "1"
+      );
     } catch {
       return false;
     }
   }
 
   function showAppUpdateModal(waitingWorker) {
-    if (waitingWorker) pendingWaitingWorker = waitingWorker;
-    if (isUpdatePromptShown || isUpdateDismissedThisSession()) return;
+    if (!waitingWorker || !navigator.serviceWorker || !navigator.serviceWorker.controller) {
+      return;
+    }
+    pendingWaitingWorker = waitingWorker;
+    if (isUpdatePromptShown || hasHandledUpdateThisSession()) return;
     const modal = document.getElementById("app-update-modal");
     if (!modal) return;
     isUpdatePromptShown = true;
@@ -673,12 +681,14 @@ document.addEventListener("DOMContentLoaded", function () {
         modal.style.display = "none";
 
         try {
+          sessionStorage.setItem(UPDATE_ACCEPTED_KEY, "1");
           sessionStorage.removeItem(UPDATE_DISMISS_KEY);
         } catch {
           // Ignore storage errors
         }
 
         if (pendingWaitingWorker) {
+          userInitiatedUpdate = true;
           showUpdateToast("অ্যাপ আপডেট হচ্ছে...");
           pendingWaitingWorker.postMessage({ type: "SKIP_WAITING" });
           // Safety fallback reload in case controllerchange does not fire promptly
@@ -709,10 +719,7 @@ document.addEventListener("DOMContentLoaded", function () {
   function monitorServiceWorkerRegistration(registration) {
     if (!registration) return;
 
-    // Check immediately for a newly deployed service worker
-    registration.update().catch(() => {});
-
-    // If an updated worker is already waiting while an active controller exists
+    // Show update prompt only if a genuinely new worker is already waiting alongside an active controller
     if (registration.waiting && navigator.serviceWorker.controller) {
       showAppUpdateModal(registration.waiting);
     }
@@ -722,18 +729,41 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!newWorker) return;
 
       newWorker.addEventListener("statechange", () => {
-        if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-          showAppUpdateModal(newWorker);
+        if (
+          newWorker.state === "installed" &&
+          navigator.serviceWorker.controller &&
+          registration.waiting
+        ) {
+          showAppUpdateModal(registration.waiting);
         }
       });
     });
 
-    // Check for a newer version when the user returns to the app
+    // Check for a newer version when the user returns to the app (if not already handled this session)
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") {
+      if (document.visibilityState === "visible" && !hasHandledUpdateThisSession()) {
         registration.update().catch(() => {});
       }
     });
+  }
+
+  function cleanupLegacyOneSignalWorker() {
+    if (!("serviceWorker" in navigator) || !navigator.serviceWorker.getRegistrations) return;
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) => {
+        registrations.forEach((reg) => {
+          const scriptUrl =
+            (reg.active && reg.active.scriptURL) ||
+            (reg.waiting && reg.waiting.scriptURL) ||
+            (reg.installing && reg.installing.scriptURL) ||
+            "";
+          if (scriptUrl.includes("OneSignalSDKWorker.js")) {
+            reg.unregister().catch(() => {});
+          }
+        });
+      })
+      .catch(() => {});
   }
 
   if (document.readyState === "loading") {
@@ -743,16 +773,17 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   if ("serviceWorker" in navigator) {
-    // Automatically reload once when the newly activated worker takes control after SKIP_WAITING
+    // Only reload once when the user explicitly clicked "এখনই আপডেট করুন"
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (isReloadingForUpdate) return;
+      if (!userInitiatedUpdate || isReloadingForUpdate) return;
       isReloadingForUpdate = true;
       window.location.reload();
     });
 
     window.addEventListener("load", () => {
+      cleanupLegacyOneSignalWorker();
       navigator.serviceWorker
-        .register("sw.js")
+        .register("sw.js", { scope: "/" })
         .then(monitorServiceWorkerRegistration)
         .catch((err) => {
           console.warn("Service worker registration failed:", err);

@@ -27,8 +27,8 @@
         try {
           await OneSignal.init({
             appId: "775c0b85-7154-42c7-9c64-cc515c796bb9",
-            serviceWorkerPath: "OneSignalSDKWorker.js",
-            serviceWorkerParam: { scope: "/push/onesignal/" },
+            serviceWorkerPath: "sw.js",
+            serviceWorkerParam: { scope: "/" },
           });
         } catch (err) {
           console.warn("OneSignal init skipped:", err);

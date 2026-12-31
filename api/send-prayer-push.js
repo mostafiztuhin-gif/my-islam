@@ -209,7 +209,7 @@ module.exports = async function handler(req, res) {
 
   const dhakaNow = getDhakaNowParts();
 
-  // Instant test push: /api/send-prayer-push?test=true (no tag filters; tries Subscribed Users then Total Subscriptions)
+  // Instant test push: /api/send-prayer-push?test=true (or ?test=true&subId=<uuid>)
   if (isTest) {
     const testBody = {
       headings: {
@@ -223,34 +223,56 @@ module.exports = async function handler(req, res) {
       web_push_topic: `test-${Date.now()}`,
     };
 
+    const rawSubId = typeof query.subId === "string" ? query.subId.trim() : "";
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (rawSubId && !uuidPattern.test(rawSubId)) {
+      return res.status(400).json({
+        ok: false,
+        mode: "test",
+        error: "Invalid subId format.",
+      });
+    }
+
     try {
-      const candidateSegments = ["Subscribed Users", "Total Subscriptions"];
-      let lastResult = null;
-      let usedSegment = candidateSegments[0];
-
-      for (const segment of candidateSegments) {
-        usedSegment = segment;
-        const result = await sendOneSignalNotification(apiKey, {
+      if (rawSubId) {
+        const directResult = await sendOneSignalNotification(apiKey, {
           ...testBody,
-          included_segments: [segment],
+          include_subscription_ids: [rawSubId],
         });
-        lastResult = result;
 
-        const hasSubscribedError =
-          result.errors &&
-          String(JSON.stringify(result.errors)).toLowerCase().includes("not subscribed");
-        if (result.ok && result.id && !hasSubscribedError) {
-          break;
+        if (!directResult.ok) {
+          return res.status(502).json({
+            ok: false,
+            mode: "test",
+            target: "subscription_id",
+            dhakaTime: dhakaNow.hhmm,
+            error: directResult.errors || "Failed to send test notification",
+          });
         }
+
+        return res.status(200).json({
+          ok: true,
+          mode: "test",
+          target: "subscription_id",
+          dhakaTime: dhakaNow.hhmm,
+          notificationId: directResult.id,
+          recipients: directResult.recipients,
+          ...(directResult.errors ? { warning: directResult.errors } : {}),
+        });
       }
 
-      if (!lastResult || !lastResult.ok) {
+      const result = await sendOneSignalNotification(apiKey, {
+        ...testBody,
+        included_segments: ["Subscribed Users"],
+      });
+
+      if (!result.ok) {
         return res.status(502).json({
           ok: false,
           mode: "test",
           dhakaTime: dhakaNow.hhmm,
-          segmentUsed: usedSegment,
-          error: (lastResult && lastResult.errors) || "Failed to send test notification",
+          segmentUsed: "Subscribed Users",
+          error: result.errors || "Failed to send test notification",
         });
       }
 
@@ -258,10 +280,10 @@ module.exports = async function handler(req, res) {
         ok: true,
         mode: "test",
         dhakaTime: dhakaNow.hhmm,
-        segmentUsed: usedSegment,
-        notificationId: lastResult.id,
-        recipients: lastResult.recipients,
-        ...(lastResult.errors ? { warning: lastResult.errors } : {}),
+        segmentUsed: "Subscribed Users",
+        notificationId: result.id,
+        recipients: result.recipients,
+        ...(result.errors ? { warning: result.errors } : {}),
       });
     } catch {
       return res.status(502).json({

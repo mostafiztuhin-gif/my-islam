@@ -3899,21 +3899,35 @@ function loadPrayerTimes() {
     });
   }
 
-  function updatePushStatusUI(statusState, customText) {
+  let lastKnownOneSignalSubId = "";
+
+  function updatePushStatusUI(statusState, customText, subId = "") {
     const el = document.getElementById("prayer-push-status");
-    if (!el) return;
-    el.classList.remove("is-visible", "is-connected", "is-error", "is-pending");
-    if (statusState === "connected") {
-      el.textContent = customText || "✅ সার্ভার পুশ সংযুক্ত হয়েছে";
-      el.classList.add("is-visible", "is-connected");
-    } else if (statusState === "error") {
-      el.textContent = customText || "❌ সাবস্ক্রাইব হয়নি, পেজ রিফ্রেশ করে আবার দিন";
-      el.classList.add("is-visible", "is-error");
-    } else if (statusState === "pending") {
-      el.textContent = customText || "⏳ সার্ভার পুশ সংযুক্ত হচ্ছে...";
-      el.classList.add("is-visible", "is-pending");
-    } else {
-      el.textContent = "";
+    const testBtn = document.getElementById("prayer-server-test-btn");
+    if (subId) {
+      lastKnownOneSignalSubId = String(subId);
+    }
+    if (el) {
+      el.classList.remove("is-visible", "is-connected", "is-error", "is-pending");
+      if (statusState === "connected") {
+        el.textContent = customText || "✅ সার্ভার পুশ সংযুক্ত হয়েছে";
+        el.classList.add("is-visible", "is-connected");
+      } else if (statusState === "error") {
+        el.textContent = customText || "❌ সাবস্ক্রাইব হয়নি, পেজ রিফ্রেশ করে আবার দিন";
+        el.classList.add("is-visible", "is-error");
+      } else if (statusState === "pending") {
+        el.textContent = customText || "⏳ সার্ভার পুশ সংযুক্ত হচ্ছে...";
+        el.classList.add("is-visible", "is-pending");
+      } else {
+        el.textContent = "";
+      }
+    }
+    if (testBtn) {
+      if (statusState === "connected" && lastKnownOneSignalSubId) {
+        testBtn.classList.add("is-visible");
+      } else {
+        testBtn.classList.remove("is-visible");
+      }
     }
   }
 
@@ -3940,7 +3954,8 @@ function loadPrayerTimes() {
     if (subId && optedIn === true) {
       updatePushStatusUI(
         "connected",
-        "✅ সার্ভার পুশ সংযুক্ত হয়েছে (ID: " + subId.slice(0, 6) + "...)"
+        "✅ সার্ভার পুশ সংযুক্ত হয়েছে (ID: " + subId.slice(0, 6) + "...)",
+        subId
       );
       return true;
     }
@@ -3988,12 +4003,17 @@ function loadPrayerTimes() {
           Boolean(OneSignal && OneSignal.Notifications && OneSignal.Notifications.permission) ||
           (typeof Notification !== "undefined" && Notification.permission === "granted");
 
-        // Fast path: if already subscribed with a real ID and optedIn === true
-        if (current.subId && current.optedIn === true && alreadyGranted) {
-          renderOneSignalStatusFromState(OneSignal);
+        // Never call optIn() again when optedIn === true so existing subscription is never disrupted
+        if (current.optedIn === true) {
           if (OneSignal && OneSignal.User && typeof OneSignal.User.addTags === "function") {
             OneSignal.User.addTags(tags).catch(() => {});
           }
+          if (current.subId) {
+            renderOneSignalStatusFromState(OneSignal);
+            return;
+          }
+          await waitForOneSignalSubId(OneSignal, 4000);
+          renderOneSignalStatusFromState(OneSignal);
           return;
         }
 
@@ -5231,6 +5251,7 @@ function loadPrayerTimes() {
           </label>
         </div>
         <div id="prayer-push-status" class="prayer-push-status" role="status" aria-live="polite"></div>
+        <button type="button" id="prayer-server-test-btn" class="prayer-server-test-btn">🔔 সার্ভার টেস্ট পুশ পাঠান</button>
         <div class="prayer-notif-body${enabled ? "" : " is-hidden"}" id="prayer-notif-body">
           <div class="prayer-quick-test-bar">
             <button type="button" id="prayer-quick-test-btn" class="prayer-quick-test-btn">🔊 টেস্ট সাউন্ড</button>
@@ -5250,12 +5271,60 @@ function loadPrayerTimes() {
     const masterToggle = mountEl.querySelector("#prayer-notif-master-toggle");
     const panelBody = mountEl.querySelector("#prayer-notif-body");
     const quickTestBtn = mountEl.querySelector("#prayer-quick-test-btn");
+    const serverTestBtn = mountEl.querySelector("#prayer-server-test-btn");
     const lockTestBtn = mountEl.querySelector("#prayer-lock-test-btn");
     if (LEGACY_KEEPALIVE_ENABLED) {
       updateLockTestButtonCountdown();
     }
     if (enabled) {
       refreshOneSignalPushStatus();
+    }
+
+    if (serverTestBtn) {
+      serverTestBtn.addEventListener("click", async () => {
+        const defaultLabel = "🔔 সার্ভার টেস্ট পুশ পাঠান";
+        serverTestBtn.disabled = true;
+        serverTestBtn.textContent = "⏳ টেস্ট পুশ পাঠানো হচ্ছে...";
+
+        const sendTestForSubId = async (subId) => {
+          if (!subId) {
+            showPrayerToast("❌ Subscription ID পাওয়া যায়নি, পেজ রিফ্রেশ করে আবার চেষ্টা করুন");
+            return;
+          }
+          try {
+            const url = `/api/send-prayer-push?test=true&subId=${encodeURIComponent(subId)}`;
+            const res = await fetch(url, { method: "GET", cache: "no-store" });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data && data.ok) {
+              showPrayerToast("✅ টেস্ট পুশ পাঠানো হয়েছে!");
+            } else {
+              showPrayerToast("❌ টেস্ট পুশ পাঠানো যায়নি, আবার চেষ্টা করুন");
+            }
+          } catch {
+            showPrayerToast("❌ সার্ভারের সাথে সংযোগ হয়নি");
+          }
+        };
+
+        try {
+          if (lastKnownOneSignalSubId) {
+            await sendTestForSubId(lastKnownOneSignalSubId);
+          } else if (window.isOneSignalSupportedOrigin) {
+            await new Promise((resolve) => {
+              runWithOneSignal(async (OneSignal) => {
+                const { subId } = getOneSignalSubscriptionState(OneSignal);
+                if (subId) lastKnownOneSignalSubId = subId;
+                await sendTestForSubId(subId);
+                resolve();
+              });
+            });
+          } else {
+            await sendTestForSubId("");
+          }
+        } finally {
+          serverTestBtn.disabled = false;
+          serverTestBtn.textContent = defaultLabel;
+        }
+      });
     }
 
     if (quickTestBtn) {

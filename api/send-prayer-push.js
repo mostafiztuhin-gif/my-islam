@@ -49,48 +49,56 @@ const SCHEDULED_PRAYERS = [
   {
     key: "Fajr",
     tag: "fajr",
+    silent: false,
     title: "🕌 ফজরের ওয়াক্ত শুরু হয়েছে",
     message: "এখন ফজরের নামাজের সময়। আসসালামু আলাইকুম।",
   },
   {
     key: "Sunrise",
     tag: "sunrise",
+    silent: true,
     title: "🌅 সূর্যোদয় (Sunrise) হয়েছে",
     message: "ফজরের ওয়াক্ত শেষ হয়েছে। এখন সূর্যোদয়কালীন নিষিদ্ধ সময় চলছে।",
   },
   {
     key: "Ishraq",
     tag: "ishraq",
+    silent: true,
     title: "☀️ ইশরাকের ওয়াক্ত শুরু হয়েছে",
     message: "নিষিদ্ধ সময় শেষ হয়েছে। এখন ইশরাকের নফল নামাজ আদায় করতে পারেন।",
   },
   {
     key: "Dhuhr",
     tag: "dhuhr",
+    silent: false,
     title: "🕌 যোহরের ওয়াক্ত শুরু হয়েছে",
     message: "এখন যোহরের নামাজের সময়। আসসালামু আলাইকুম।",
   },
   {
     key: "Asr",
     tag: "asr",
+    silent: false,
     title: "🕌 আসরের ওয়াক্ত শুরু হয়েছে",
     message: "এখন আসরের নামাজের সময়। আসসালামু আলাইকুম।",
   },
   {
     key: "Maghrib",
     tag: "maghrib",
+    silent: false,
     title: "🕌 মাগরিবের ওয়াক্ত শুরু হয়েছে",
     message: "এখন মাগরিবের নামাজের সময়। আসসালামু আলাইকুম।",
   },
   {
     key: "Isha",
     tag: "isha",
+    silent: false,
     title: "🕌 ইশার ওয়াক্ত শুরু হয়েছে",
     message: "এখন ইশার নামাজের সময়। আসসালামু আলাইকুম।",
   },
   {
     key: "Tahajjud",
     tag: "tahajjud",
+    silent: false,
     title: "🌌 তাহাজ্জুদের সময় শুরু হয়েছে",
     message: "রাতের শেষ প্রহরে তাহাজ্জুদ নামাজ ও দোয়া কবুলের উত্তম সময়।",
   },
@@ -351,7 +359,7 @@ async function sendOneSignalNotification(apiKey, payload) {
         chrome_web_icon: NOTIFICATION_ICON_URL,
         large_icon: NOTIFICATION_ICON_URL,
         url: APP_URL,
-        ttl: 86400,
+        ttl: 43200,
         priority: 10,
         ...payload,
       }),
@@ -557,6 +565,7 @@ module.exports = async function handler(req, res) {
         const externalId = `${localNow.dateKey}-${city.key}-${matchedPrayer.key}`;
         const messageText = `${matchedPrayer.message} (${city.bn})`;
 
+        const isSilent = Boolean(matchedPrayer.silent);
         const pushResult = await sendOneSignalNotification(apiKey, {
           external_id: externalId,
           filters: buildCityFilters(city),
@@ -569,6 +578,16 @@ module.exports = async function handler(req, res) {
             bn: messageText,
           },
           web_push_topic: externalId,
+          data: {
+            prayerKey: matchedPrayer.key,
+            silent: isSilent,
+          },
+          ...(isSilent
+            ? {
+                android_sound: "nil",
+                ios_sound: "nil",
+              }
+            : {}),
         });
 
         return { city, localNow, matchedPrayer, matchedTime, externalId, pushResult };

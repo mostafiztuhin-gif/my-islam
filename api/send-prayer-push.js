@@ -1,3 +1,5 @@
+const crypto = require("crypto");
+
 const ONESIGNAL_APP_ID = "775c0b85-7154-42c7-9c64-cc515c796bb9";
 const ONESIGNAL_API_URL = "https://api.onesignal.com/notifications";
 const NOTIFICATION_ICON_URL = "https://my-islam-bd.vercel.app/towhid.jpg";
@@ -337,10 +339,22 @@ function buildCityFilters(city) {
   return [{ field: "tag", key: "city", relation: "=", value: city.key }];
 }
 
+function toDeterministicUuid(input) {
+  const hash = crypto.createHash("sha256").update(String(input)).digest("hex");
+  const p1 = hash.slice(0, 8);
+  const p2 = hash.slice(8, 12);
+  const p3 = `4${hash.slice(13, 16)}`;
+  const variantNibble = ((parseInt(hash[16], 16) & 0x3) | 0x8).toString(16);
+  const p4 = `${variantNibble}${hash.slice(17, 20)}`;
+  const p5 = hash.slice(20, 32);
+  return `${p1}-${p2}-${p3}-${p4}-${p5}`;
+}
+
 function isDuplicateExternalIdError(errors) {
   if (!errors) return false;
   const text = typeof errors === "string" ? errors : JSON.stringify(errors);
-  return /external_id|duplicate/i.test(text);
+  if (/not a valid uuid/i.test(text)) return false;
+  return /external_id|idempotency_key|duplicate/i.test(text);
 }
 
 async function sendOneSignalNotification(apiKey, payload) {
@@ -562,7 +576,8 @@ module.exports = async function handler(req, res) {
     // Dispatch matched notifications concurrently with safe error capture
     const pushSettled = await Promise.allSettled(
       pendingPushes.map(async ({ city, localNow, matchedPrayer, matchedTime }) => {
-        const externalId = `${localNow.dateKey}-${city.key}-${matchedPrayer.key}`;
+        const dedupKey = `${localNow.dateKey}-${city.key}-${matchedPrayer.key}`;
+        const externalId = toDeterministicUuid(dedupKey);
         const messageText = `${matchedPrayer.message} (${city.bn})`;
 
         const isSilent = Boolean(matchedPrayer.silent);
@@ -577,7 +592,7 @@ module.exports = async function handler(req, res) {
             en: messageText,
             bn: messageText,
           },
-          web_push_topic: externalId,
+          web_push_topic: dedupKey,
           data: {
             prayerKey: matchedPrayer.key,
             silent: isSilent,
@@ -590,30 +605,33 @@ module.exports = async function handler(req, res) {
             : {}),
         });
 
-        return { city, localNow, matchedPrayer, matchedTime, externalId, pushResult };
+        return { city, localNow, matchedPrayer, matchedTime, dedupKey, externalId, pushResult };
       })
     );
 
     for (let i = 0; i < pushSettled.length; i += 1) {
       const outcome = pushSettled[i];
       const fallbackMeta = pendingPushes[i];
-      const fallbackExternalId = `${fallbackMeta.localNow.dateKey}-${fallbackMeta.city.key}-${fallbackMeta.matchedPrayer.key}`;
+      const fallbackDedupKey = `${fallbackMeta.localNow.dateKey}-${fallbackMeta.city.key}-${fallbackMeta.matchedPrayer.key}`;
+      const fallbackExternalId = toDeterministicUuid(fallbackDedupKey);
 
       if (outcome.status !== "fulfilled") {
         failed.push({
           city: fallbackMeta.city.key,
           prayer: fallbackMeta.matchedPrayer.key,
+          externalKey: fallbackDedupKey,
           externalId: fallbackExternalId,
           error: "OneSignal request failed",
         });
         continue;
       }
 
-      const { city, localNow, matchedPrayer, matchedTime, externalId, pushResult } = outcome.value;
+      const { city, localNow, matchedPrayer, matchedTime, dedupKey, externalId, pushResult } = outcome.value;
       if (pushResult.deduplicated) {
         skipped.push({
           city: city.key,
           prayer: matchedPrayer.key,
+          externalKey: dedupKey,
           externalId,
           reason: "duplicate_external_id",
         });
@@ -624,6 +642,7 @@ module.exports = async function handler(req, res) {
           localTime: localNow.hhmm,
           prayer: matchedPrayer.key,
           prayerTime: matchedTime,
+          externalKey: dedupKey,
           externalId,
           notificationId: pushResult.id,
           recipients: pushResult.recipients,
@@ -633,6 +652,7 @@ module.exports = async function handler(req, res) {
         failed.push({
           city: city.key,
           prayer: matchedPrayer.key,
+          externalKey: dedupKey,
           externalId,
           error: pushResult.errors || "OneSignal rejected notification",
         });

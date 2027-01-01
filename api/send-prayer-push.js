@@ -2,7 +2,7 @@ const ONESIGNAL_APP_ID = "775c0b85-7154-42c7-9c64-cc515c796bb9";
 const ONESIGNAL_API_URL = "https://api.onesignal.com/notifications";
 const NOTIFICATION_ICON_URL = "https://my-islam-bd.vercel.app/towhid.jpg";
 const APP_URL = "https://my-islam-bd.vercel.app/";
-const PUSH_WINDOW_MINUTES = 2;
+const PUSH_WINDOW_MINUTES = 4;
 const DEFAULT_CITY = "Chattogram";
 
 const BD_CITIES = [
@@ -401,7 +401,7 @@ module.exports = async function handler(req, res) {
 
   try {
     const pushResult = await sendOneSignalNotification(apiKey, {
-      filters: [{ field: "tag", key: matchedPrayer.tag, relation: "=", value: "true" }],
+      included_segments: ["Subscribed Users"],
       headings: {
         en: matchedPrayer.title,
         bn: matchedPrayer.title,

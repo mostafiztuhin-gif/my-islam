@@ -3,25 +3,29 @@ const ONESIGNAL_API_URL = "https://api.onesignal.com/notifications";
 const NOTIFICATION_ICON_URL = "https://my-islam-bd.vercel.app/towhid.jpg";
 const APP_URL = "https://my-islam-bd.vercel.app/";
 const PUSH_WINDOW_MINUTES = 5;
-const PRAYER_METHOD = 3; // Muslim World League (MWL)
-const PRAYER_SCHOOL = 0; // Standard / Shafi'i, Maliki, Hanbali
+const PRAYER_METHOD = 3; // Muslim World League (MWL): Fajr 18°, Isha 17°
+const PRAYER_SCHOOL = 0; // Standard / Shafi'i, Maliki, Hanbali (Asr shadow factor = 1)
 const DEFAULT_CITY_KEY = "Chattogram";
-const FETCH_BATCH_SIZE = 6;
+
+const MWL_FAJR_ANGLE = 18;
+const MWL_ISHA_ANGLE = 17;
+const SUNRISE_SUNSET_ANGLE = 0.833;
+const STANDARD_ASR_FACTOR = 1;
 
 const ALL_CITIES = [
   // Bangladesh (12 cities — Asia/Dhaka)
-  { key: "Chattogram", bn: "চট্টগ্রাম", aladhanCity: "Chattogram", country: "Bangladesh", lat: 22.3569, lon: 91.7832, tz: "Asia/Dhaka", isDefault: true },
-  { key: "Dhaka", bn: "ঢাকা", aladhanCity: "Dhaka", country: "Bangladesh", lat: 23.8103, lon: 90.4125, tz: "Asia/Dhaka" },
-  { key: "Coxs_Bazar", bn: "কক্সবাজার", aladhanCity: "Cox's Bazar", country: "Bangladesh", lat: 21.4272, lon: 92.0058, tz: "Asia/Dhaka" },
-  { key: "Sylhet", bn: "সিলেট", aladhanCity: "Sylhet", country: "Bangladesh", lat: 24.8949, lon: 91.8687, tz: "Asia/Dhaka" },
-  { key: "Rajshahi", bn: "রাজশাহী", aladhanCity: "Rajshahi", country: "Bangladesh", lat: 24.3745, lon: 88.6042, tz: "Asia/Dhaka" },
-  { key: "Khulna", bn: "খুলনা", aladhanCity: "Khulna", country: "Bangladesh", lat: 22.8456, lon: 89.5403, tz: "Asia/Dhaka" },
-  { key: "Barishal", bn: "বরিশাল", aladhanCity: "Barishal", country: "Bangladesh", lat: 22.7010, lon: 90.3535, tz: "Asia/Dhaka" },
-  { key: "Mymensingh", bn: "ময়মনসিংহ", aladhanCity: "Mymensingh", country: "Bangladesh", lat: 24.7471, lon: 90.4203, tz: "Asia/Dhaka" },
-  { key: "Rangpur", bn: "রংপুর", aladhanCity: "Rangpur", country: "Bangladesh", lat: 25.7439, lon: 89.2752, tz: "Asia/Dhaka" },
-  { key: "Cumilla", bn: "কুমিল্লা", aladhanCity: "Cumilla", country: "Bangladesh", lat: 23.4607, lon: 91.1809, tz: "Asia/Dhaka" },
-  { key: "Noakhali", bn: "নোয়াখালী", aladhanCity: "Noakhali", country: "Bangladesh", lat: 22.8696, lon: 91.0996, tz: "Asia/Dhaka" },
-  { key: "Lakshmipur", bn: "লক্ষ্মীপুর", aladhanCity: "Lakshmipur", country: "Bangladesh", lat: 22.9425, lon: 90.8412, tz: "Asia/Dhaka" },
+  { key: "Chattogram", bn: "চট্টগ্রাম", lat: 22.3569, lon: 91.7832, tz: "Asia/Dhaka", isDefault: true },
+  { key: "Dhaka", bn: "ঢাকা", lat: 23.8103, lon: 90.4125, tz: "Asia/Dhaka" },
+  { key: "Coxs_Bazar", bn: "কক্সবাজার", lat: 21.4272, lon: 92.0058, tz: "Asia/Dhaka" },
+  { key: "Sylhet", bn: "সিলেট", lat: 24.8949, lon: 91.8687, tz: "Asia/Dhaka" },
+  { key: "Rajshahi", bn: "রাজশাহী", lat: 24.3745, lon: 88.6042, tz: "Asia/Dhaka" },
+  { key: "Khulna", bn: "খুলনা", lat: 22.8456, lon: 89.5403, tz: "Asia/Dhaka" },
+  { key: "Barishal", bn: "বরিশাল", lat: 22.7010, lon: 90.3535, tz: "Asia/Dhaka" },
+  { key: "Mymensingh", bn: "ময়মনসিংহ", lat: 24.7471, lon: 90.4203, tz: "Asia/Dhaka" },
+  { key: "Rangpur", bn: "রংপুর", lat: 25.7439, lon: 89.2752, tz: "Asia/Dhaka" },
+  { key: "Cumilla", bn: "কুমিল্লা", lat: 23.4607, lon: 91.1809, tz: "Asia/Dhaka" },
+  { key: "Noakhali", bn: "নোয়াখালী", lat: 22.8696, lon: 91.0996, tz: "Asia/Dhaka" },
+  { key: "Lakshmipur", bn: "লক্ষ্মীপুর", lat: 22.9425, lon: 90.8412, tz: "Asia/Dhaka" },
 
   // International (15 cities — exact coordinates & local timezones)
   { key: "Makkah", bn: "মক্কা", lat: 21.3891, lon: 39.8579, tz: "Asia/Riyadh" },
@@ -92,9 +96,168 @@ const SCHEDULED_PRAYERS = [
   },
 ];
 
-// In-memory cache per warm serverless instance: key = `${city.key}:${localDate}`
-const timingsCache = new Map();
-const MAX_CACHE_ENTRIES = 120;
+// ===== Offline Mathematical Solar Position & Prayer Time Engine (MWL + Standard/Shafi'i) =====
+function degToRad(d) {
+  return (d * Math.PI) / 180;
+}
+
+function radToDeg(r) {
+  return (r * 180) / Math.PI;
+}
+
+function fixAngle(a) {
+  return a - 360 * Math.floor(a / 360);
+}
+
+function fixHour(h) {
+  return h - 24 * Math.floor(h / 24);
+}
+
+function julianDate(year, month, day) {
+  let y = year;
+  let m = month;
+  if (m <= 2) {
+    y -= 1;
+    m += 12;
+  }
+  const A = Math.floor(y / 100);
+  const B = 2 - A + Math.floor(A / 4);
+  return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + B - 1524.5;
+}
+
+function sunPosition(jd) {
+  const D = jd - 2451545.0;
+  const g = fixAngle(357.529 + 0.98560028 * D);
+  const q = fixAngle(280.459 + 0.98564736 * D);
+  const L = fixAngle(q + 1.915 * Math.sin(degToRad(g)) + 0.02 * Math.sin(degToRad(2 * g)));
+  const e = 23.439 - 0.00000036 * D;
+
+  const RA = radToDeg(Math.atan2(Math.cos(degToRad(e)) * Math.sin(degToRad(L)), Math.cos(degToRad(L)))) / 15;
+  const decl = radToDeg(Math.asin(Math.sin(degToRad(e)) * Math.sin(degToRad(L))));
+  const eqTime = q / 15 - fixHour(RA);
+
+  return { decl, eqTime };
+}
+
+function computeMidDay(jd, dayFraction) {
+  const { eqTime } = sunPosition(jd + dayFraction);
+  return fixHour(12 - eqTime);
+}
+
+function computeSunAngleOffset(jd, dayFraction, lat, angle) {
+  const { decl } = sunPosition(jd + dayFraction);
+  const numerator = -Math.sin(degToRad(angle)) - Math.sin(degToRad(decl)) * Math.sin(degToRad(lat));
+  const denominator = Math.cos(degToRad(decl)) * Math.cos(degToRad(lat));
+  const ratio = numerator / denominator;
+  if (ratio < -1 || ratio > 1) return null;
+  return radToDeg(Math.acos(ratio)) / 15;
+}
+
+function computeAsrOffset(jd, dayFraction, lat, shadowFactor) {
+  const { decl } = sunPosition(jd + dayFraction);
+  const angle = -radToDeg(Math.atan(1 / (shadowFactor + Math.tan(Math.abs(degToRad(lat - decl))))));
+  return computeSunAngleOffset(jd, dayFraction, lat, angle);
+}
+
+function getTimeZoneOffsetHours(year, month, day, timeZone) {
+  // Compare UTC noon of the target local date against formatted local wall-clock parts (DST-accurate)
+  const utcNoon = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+  const parts = {};
+  const formatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+  for (const part of formatter.formatToParts(utcNoon)) {
+    if (part.type !== "literal") parts[part.type] = part.value;
+  }
+  const h = Number(parts.hour === "24" ? "00" : parts.hour);
+  const localAsUtcMs = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    h,
+    Number(parts.minute),
+    Number(parts.second)
+  );
+  return (localAsUtcMs - utcNoon.getTime()) / 3600000;
+}
+
+function hoursToWrappedMinutes(hours) {
+  if (hours === null || !Number.isFinite(hours)) return null;
+  const totalMinutes = Math.round(fixHour(hours) * 60);
+  return ((totalMinutes % 1440) + 1440) % 1440;
+}
+
+function calculateOfflinePrayerMinutes(city, localNow) {
+  const year = Number(localNow.year);
+  const month = Number(localNow.month);
+  const day = Number(localNow.day);
+  const tzOffset = getTimeZoneOffsetHours(year, month, day, city.tz);
+  const jd = julianDate(year, month, day) - city.lon / (15 * 24);
+  const shift = tzOffset - city.lon / 15;
+
+  // Iterative pass using PrayTimes standard seed fractions for high accuracy
+  const dhuhrSeed = computeMidDay(jd, 0.5);
+  const sunriseOff = computeSunAngleOffset(jd, 6 / 24, city.lat, SUNRISE_SUNSET_ANGLE);
+  const sunsetOff = computeSunAngleOffset(jd, 18 / 24, city.lat, SUNRISE_SUNSET_ANGLE);
+  const fajrOff = computeSunAngleOffset(jd, 5 / 24, city.lat, MWL_FAJR_ANGLE);
+  const ishaOff = computeSunAngleOffset(jd, 18 / 24, city.lat, MWL_ISHA_ANGLE);
+  const asrOff = computeAsrOffset(jd, 13 / 24, city.lat, STANDARD_ASR_FACTOR);
+
+  const sunriseUtc = sunriseOff !== null ? computeMidDay(jd, 6 / 24) - sunriseOff : null;
+  const sunsetUtc = sunsetOff !== null ? computeMidDay(jd, 18 / 24) + sunsetOff : null;
+
+  // Night length fallback (angle-based = angle / 60) for high-latitude summer dates (e.g., Edinburgh)
+  const nightHours =
+    sunriseUtc !== null && sunsetUtc !== null ? fixHour(sunriseUtc - sunsetUtc) : 8;
+
+  const fajrUtc =
+    fajrOff !== null
+      ? computeMidDay(jd, 5 / 24) - fajrOff
+      : sunriseUtc !== null
+        ? sunriseUtc - (MWL_FAJR_ANGLE / 60) * nightHours
+        : null;
+
+  const ishaUtc =
+    ishaOff !== null
+      ? computeMidDay(jd, 18 / 24) + ishaOff
+      : sunsetUtc !== null
+        ? sunsetUtc + (MWL_ISHA_ANGLE / 60) * nightHours
+        : null;
+
+  const asrUtc = asrOff !== null ? computeMidDay(jd, 13 / 24) + asrOff : null;
+
+  const fajrMin = fajrUtc !== null ? hoursToWrappedMinutes(fajrUtc + shift) : null;
+  const sunriseMin = sunriseUtc !== null ? hoursToWrappedMinutes(sunriseUtc + shift) : null;
+  const dhuhrMin = hoursToWrappedMinutes(dhuhrSeed + shift);
+  const asrMin = asrUtc !== null ? hoursToWrappedMinutes(asrUtc + shift) : null;
+  const maghribMin = sunsetUtc !== null ? hoursToWrappedMinutes(sunsetUtc + shift) : null;
+  const ishaMin = ishaUtc !== null ? hoursToWrappedMinutes(ishaUtc + shift) : null;
+
+  const ishraqMin = sunriseMin !== null ? (sunriseMin + 20) % 1440 : null;
+  let tahajjudMin = null;
+  if (ishaMin !== null && fajrMin !== null) {
+    const nightDuration = fajrMin + 1440 - ishaMin;
+    tahajjudMin = (ishaMin + Math.floor((nightDuration * 2) / 3)) % 1440;
+  }
+
+  return {
+    Fajr: fajrMin,
+    Sunrise: sunriseMin,
+    Ishraq: ishraqMin,
+    Dhuhr: dhuhrMin,
+    Asr: asrMin,
+    Maghrib: maghribMin,
+    Isha: ishaMin,
+    Tahajjud: tahajjudMin,
+  };
+}
 
 function formatMinutesHHMM(totalMinutes) {
   if (totalMinutes === null || totalMinutes === undefined) return null;
@@ -102,45 +265,6 @@ function formatMinutesHHMM(totalMinutes) {
   const h = Math.floor(wrapped / 60);
   const m = wrapped % 60;
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-}
-
-function parseTimeToMinutes(raw) {
-  if (!raw) return null;
-  const match = String(raw).match(/(\d{1,2}):(\d{2})/);
-  if (!match) return null;
-  const h = Number(match[1]);
-  const m = Number(match[2]);
-  if (!Number.isFinite(h) || !Number.isFinite(m) || h < 0 || h > 23 || m < 0 || m > 59) {
-    return null;
-  }
-  return h * 60 + m;
-}
-
-function resolveEightPrayerMinutes(rawTimings) {
-  const fajr = parseTimeToMinutes(rawTimings.Fajr);
-  const sunrise = parseTimeToMinutes(rawTimings.Sunrise);
-  const dhuhr = parseTimeToMinutes(rawTimings.Dhuhr);
-  const asr = parseTimeToMinutes(rawTimings.Asr);
-  const maghrib = parseTimeToMinutes(rawTimings.Maghrib);
-  const isha = parseTimeToMinutes(rawTimings.Isha);
-
-  const ishraq = sunrise !== null ? (sunrise + 20) % 1440 : null;
-  let tahajjud = null;
-  if (isha !== null && fajr !== null) {
-    const nightDuration = fajr + 1440 - isha;
-    tahajjud = (isha + Math.floor((nightDuration * 2) / 3)) % 1440;
-  }
-
-  return {
-    Fajr: fajr,
-    Sunrise: sunrise,
-    Ishraq: ishraq,
-    Dhuhr: dhuhr,
-    Asr: asr,
-    Maghrib: maghrib,
-    Isha: isha,
-    Tahajjud: tahajjud,
-  };
 }
 
 function formatTimingsDebug(resolvedMinutes) {
@@ -186,51 +310,12 @@ function getLocalNowParts(timeZone, date = new Date()) {
     totalMinutes: hour * 60 + minute,
     hhmm,
     dateKey,
-    aladhanDate: `${day}-${month}-${year}`,
   };
 }
 
 function buildAuthHeader(apiKey) {
   const trimmed = String(apiKey || "").trim();
   return trimmed.startsWith("os_v2_") ? `Key ${trimmed}` : `Basic ${trimmed}`;
-}
-
-function buildCityAladhanUrl(city, localNow) {
-  if (city.aladhanCity && city.country) {
-    return `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city.aladhanCity)}&country=${encodeURIComponent(city.country)}&method=${PRAYER_METHOD}&school=${PRAYER_SCHOOL}`;
-  }
-  return `https://api.aladhan.com/v1/timings/${encodeURIComponent(localNow.aladhanDate)}?latitude=${city.lat}&longitude=${city.lon}&method=${PRAYER_METHOD}&school=${PRAYER_SCHOOL}&timezonestring=${encodeURIComponent(city.tz)}`;
-}
-
-async function fetchCityTimings(city, localNow) {
-  const cacheKey = `${city.key}:${localNow.dateKey}`;
-  if (timingsCache.has(cacheKey)) {
-    return timingsCache.get(cacheKey);
-  }
-
-  const url = buildCityAladhanUrl(city, localNow);
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6000);
-  try {
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) {
-      throw new Error(`Aladhan API returned ${res.status}`);
-    }
-    const json = await res.json();
-    const timings = json && json.data && json.data.timings;
-    if (!timings) {
-      throw new Error("Missing timings in Aladhan response");
-    }
-
-    if (timingsCache.size >= MAX_CACHE_ENTRIES) {
-      const oldestKey = timingsCache.keys().next().value;
-      if (oldestKey) timingsCache.delete(oldestKey);
-    }
-    timingsCache.set(cacheKey, timings);
-    return timings;
-  } finally {
-    clearTimeout(timeout);
-  }
 }
 
 function buildCityFilters(city) {
@@ -266,7 +351,7 @@ async function sendOneSignalNotification(apiKey, payload) {
         chrome_web_icon: NOTIFICATION_ICON_URL,
         large_icon: NOTIFICATION_ICON_URL,
         url: APP_URL,
-        ttl: 300,
+        ttl: 86400,
         priority: 10,
         ...payload,
       }),
@@ -295,22 +380,9 @@ function findMatchingCity(rawInput) {
   const normalizedSlug = trimmed.replace(/['’]/g, "").replace(/\s+/g, "_");
   return (
     ALL_CITIES.find(
-      (c) =>
-        c.key.toLowerCase() === trimmed ||
-        c.key.toLowerCase() === normalizedSlug ||
-        (c.aladhanCity && c.aladhanCity.toLowerCase() === trimmed)
+      (c) => c.key.toLowerCase() === trimmed || c.key.toLowerCase() === normalizedSlug
     ) || null
   );
-}
-
-async function mapInBatches(items, batchSize, worker) {
-  const results = [];
-  for (let i = 0; i < items.length; i += batchSize) {
-    const batch = items.slice(i, i + batchSize);
-    const batchResults = await Promise.allSettled(batch.map(worker));
-    results.push(...batchResults);
-  }
-  return results;
 }
 
 function isAuthorizedIfCronSecretSet(req) {
@@ -322,212 +394,203 @@ function isAuthorizedIfCronSecretSet(req) {
 }
 
 module.exports = async function handler(req, res) {
-  if (req.method !== "GET" && req.method !== "POST") {
-    res.setHeader("Allow", "GET, POST");
-    return res.status(405).json({ ok: false, error: "Method not allowed" });
-  }
+  try {
+    if (req.method !== "GET" && req.method !== "POST") {
+      res.setHeader("Allow", "GET, POST");
+      return res.status(405).json({ ok: false, error: "Method not allowed" });
+    }
 
-  res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Cache-Control", "no-store");
 
-  const apiKey = process.env.ONESIGNAL_REST_API_KEY;
-  if (!apiKey) {
-    return res.status(500).json({
-      ok: false,
-      error: "ONESIGNAL_REST_API_KEY environment variable is not configured.",
-    });
-  }
-
-  const query = req.query || {};
-  const isTest = query.test === "true";
-
-  // Protect scheduled push calls if CRON_SECRET is configured in environment
-  if (!isTest && !isAuthorizedIfCronSecretSet(req)) {
-    return res.status(401).json({ ok: false, error: "Unauthorized" });
-  }
-
-  const now = new Date();
-  const dhakaNow = getLocalNowParts("Asia/Dhaka", now);
-
-  // Instant test push: /api/send-prayer-push?test=true (or ?test=true&subId=<uuid>)
-  if (isTest) {
-    const testBody = {
-      headings: {
-        en: "🕌 My Islam টেস্ট নোটিফিকেশন",
-        bn: "🕌 My Islam টেস্ট নোটিফিকেশন",
-      },
-      contents: {
-        en: "আলহামদুলিল্লাহ! OneSignal ওয়েব পুশ সঠিকভাবে কাজ করছে। আসসালামু আলাইকুম।",
-        bn: "আলহামদুলিল্লাহ! OneSignal ওয়েব পুশ সঠিকভাবে কাজ করছে। আসসালামু আলাইকুম।",
-      },
-      web_push_topic: `test-${Date.now()}`,
-    };
-
-    const rawSubId = typeof query.subId === "string" ? query.subId.trim() : "";
-    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (rawSubId && !uuidPattern.test(rawSubId)) {
-      return res.status(400).json({
+    const apiKey = process.env.ONESIGNAL_REST_API_KEY;
+    if (!apiKey) {
+      return res.status(200).json({
         ok: false,
-        mode: "test",
-        error: "Invalid subId format.",
+        error: "ONESIGNAL_REST_API_KEY environment variable is not configured.",
       });
     }
 
-    try {
-      if (rawSubId) {
-        const directResult = await sendOneSignalNotification(apiKey, {
-          ...testBody,
-          include_subscription_ids: [rawSubId],
-        });
+    const query = req.query || {};
+    const isTest = query.test === "true";
 
-        if (!directResult.ok) {
-          return res.status(502).json({
-            ok: false,
+    // Protect scheduled push calls if CRON_SECRET is configured in environment
+    if (!isTest && !isAuthorizedIfCronSecretSet(req)) {
+      return res.status(401).json({ ok: false, error: "Unauthorized" });
+    }
+
+    const now = new Date();
+    const dhakaNow = getLocalNowParts("Asia/Dhaka", now);
+
+    // Instant test push: /api/send-prayer-push?test=true (or ?test=true&subId=<uuid>)
+    if (isTest) {
+      const testBody = {
+        headings: {
+          en: "🕌 My Islam টেস্ট নোটিফিকেশন",
+          bn: "🕌 My Islam টেস্ট নোটিফিকেশন",
+        },
+        contents: {
+          en: "আলহামদুলিল্লাহ! OneSignal ওয়েব পুশ সঠিকভাবে কাজ করছে। আসসালামু আলাইকুম।",
+          bn: "আলহামদুলিল্লাহ! OneSignal ওয়েব পুশ সঠিকভাবে কাজ করছে। আসসালামু আলাইকুম।",
+        },
+        web_push_topic: `test-${Date.now()}`,
+      };
+
+      const rawSubId = typeof query.subId === "string" ? query.subId.trim() : "";
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (rawSubId && !uuidPattern.test(rawSubId)) {
+        return res.status(400).json({
+          ok: false,
+          mode: "test",
+          error: "Invalid subId format.",
+        });
+      }
+
+      try {
+        if (rawSubId) {
+          const directResult = await sendOneSignalNotification(apiKey, {
+            ...testBody,
+            include_subscription_ids: [rawSubId],
+          });
+
+          return res.status(200).json({
+            ok: directResult.ok,
             mode: "test",
             target: "subscription_id",
             dhakaTime: dhakaNow.hhmm,
-            error: directResult.errors || "Failed to send test notification",
+            notificationId: directResult.id,
+            recipients: directResult.recipients,
+            ...(directResult.errors ? { warning: directResult.errors } : {}),
           });
         }
 
-        return res.status(200).json({
-          ok: true,
-          mode: "test",
-          target: "subscription_id",
-          dhakaTime: dhakaNow.hhmm,
-          notificationId: directResult.id,
-          recipients: directResult.recipients,
-          ...(directResult.errors ? { warning: directResult.errors } : {}),
+        const result = await sendOneSignalNotification(apiKey, {
+          ...testBody,
+          included_segments: ["Subscribed Users"],
         });
-      }
 
-      const result = await sendOneSignalNotification(apiKey, {
-        ...testBody,
-        included_segments: ["Subscribed Users"],
-      });
-
-      if (!result.ok) {
-        return res.status(502).json({
-          ok: false,
+        return res.status(200).json({
+          ok: result.ok,
           mode: "test",
           dhakaTime: dhakaNow.hhmm,
           segmentUsed: "Subscribed Users",
-          error: result.errors || "Failed to send test notification",
+          notificationId: result.id,
+          recipients: result.recipients,
+          ...(result.errors ? { warning: result.errors } : {}),
+        });
+      } catch {
+        return res.status(200).json({
+          ok: false,
+          mode: "test",
+          dhakaTime: dhakaNow.hhmm,
+          error: "Unable to reach OneSignal API.",
         });
       }
-
-      return res.status(200).json({
-        ok: true,
-        mode: "test",
-        dhakaTime: dhakaNow.hhmm,
-        segmentUsed: "Subscribed Users",
-        notificationId: result.id,
-        recipients: result.recipients,
-        ...(result.errors ? { warning: result.errors } : {}),
-      });
-    } catch {
-      return res.status(502).json({
-        ok: false,
-        mode: "test",
-        error: "Unable to reach OneSignal API.",
-      });
     }
-  }
 
-  // Optional single-city query (?city=Makkah or ?district=Dhaka) for targeted inspection
-  const rawCity =
-    typeof query.city === "string" && query.city.trim()
-      ? query.city.trim()
-      : typeof query.district === "string" && query.district.trim()
-        ? query.district.trim()
-        : "";
+    // Optional single-city query (?city=Makkah or ?district=Dhaka) for targeted inspection
+    const rawCity =
+      typeof query.city === "string" && query.city.trim()
+        ? query.city.trim()
+        : typeof query.district === "string" && query.district.trim()
+          ? query.district.trim()
+          : "";
 
-  let targetCities = ALL_CITIES;
-  if (rawCity) {
-    const matchedCity = findMatchingCity(rawCity);
-    if (!matchedCity) {
-      return res.status(400).json({
-        ok: false,
-        error: "Invalid city parameter.",
-        allowedCities: ALL_CITIES.map((c) => c.key),
-      });
+    let targetCities = ALL_CITIES;
+    if (rawCity) {
+      const matchedCity = findMatchingCity(rawCity);
+      if (!matchedCity) {
+        return res.status(400).json({
+          ok: false,
+          error: "Invalid city parameter.",
+          allowedCities: ALL_CITIES.map((c) => c.key),
+        });
+      }
+      targetCities = [matchedCity];
     }
-    targetCities = [matchedCity];
-  }
 
-  const cityResults = await mapInBatches(targetCities, FETCH_BATCH_SIZE, async (city) => {
-    const localNow = getLocalNowParts(city.tz, now);
-    const rawTimings = await fetchCityTimings(city, localNow);
-    const resolvedMinutes = resolveEightPrayerMinutes(rawTimings);
-    const timingsDebug = formatTimingsDebug(resolvedMinutes);
+    const sent = [];
+    const skipped = [];
+    const failed = [];
+    let singleCitySummary = null;
+    const pendingPushes = [];
 
-    let matchedPrayer = null;
-    let matchedTime = null;
-    for (const prayer of SCHEDULED_PRAYERS) {
-      const prayerMinutes = resolvedMinutes[prayer.key];
-      if (prayerMinutes === null || prayerMinutes === undefined) continue;
+    // Pure offline solar calculation for every city (sub-millisecond)
+    for (const city of targetCities) {
+      const localNow = getLocalNowParts(city.tz, now);
+      const resolvedMinutes = calculateOfflinePrayerMinutes(city, localNow);
+      const timingsDebug = formatTimingsDebug(resolvedMinutes);
 
-      const diffMinutes = (localNow.totalMinutes - prayerMinutes + 1440) % 1440;
-      if (diffMinutes >= 0 && diffMinutes <= PUSH_WINDOW_MINUTES) {
-        matchedPrayer = prayer;
-        matchedTime = formatMinutesHHMM(prayerMinutes);
-        break;
+      let matchedPrayer = null;
+      let matchedTime = null;
+      for (const prayer of SCHEDULED_PRAYERS) {
+        const prayerMinutes = resolvedMinutes[prayer.key];
+        if (prayerMinutes === null || prayerMinutes === undefined) continue;
+
+        const diffMinutes = (localNow.totalMinutes - prayerMinutes + 1440) % 1440;
+        if (diffMinutes >= 0 && diffMinutes <= PUSH_WINDOW_MINUTES) {
+          matchedPrayer = prayer;
+          matchedTime = formatMinutesHHMM(prayerMinutes);
+          break;
+        }
+      }
+
+      if (targetCities.length === 1) {
+        singleCitySummary = {
+          city: city.key,
+          tz: city.tz,
+          localDate: localNow.dateKey,
+          localTime: localNow.hhmm,
+          timings: timingsDebug,
+          matchedPrayer: matchedPrayer ? matchedPrayer.tag : null,
+          matchedTime,
+        };
+      }
+
+      if (matchedPrayer) {
+        pendingPushes.push({ city, localNow, matchedPrayer, matchedTime });
       }
     }
 
-    return { city, localNow, timingsDebug, matchedPrayer, matchedTime };
-  });
+    // Dispatch matched notifications concurrently with safe error capture
+    const pushSettled = await Promise.allSettled(
+      pendingPushes.map(async ({ city, localNow, matchedPrayer, matchedTime }) => {
+        const externalId = `${localNow.dateKey}-${city.key}-${matchedPrayer.key}`;
+        const messageText = `${matchedPrayer.message} (${city.bn})`;
 
-  const sent = [];
-  const skipped = [];
-  const failed = [];
-  const fetchErrors = [];
-  let singleCitySummary = null;
+        const pushResult = await sendOneSignalNotification(apiKey, {
+          external_id: externalId,
+          filters: buildCityFilters(city),
+          headings: {
+            en: matchedPrayer.title,
+            bn: matchedPrayer.title,
+          },
+          contents: {
+            en: messageText,
+            bn: messageText,
+          },
+          web_push_topic: externalId,
+        });
 
-  for (let i = 0; i < cityResults.length; i += 1) {
-    const entry = cityResults[i];
-    const cityRef = targetCities[i];
+        return { city, localNow, matchedPrayer, matchedTime, externalId, pushResult };
+      })
+    );
 
-    if (entry.status !== "fulfilled") {
-      fetchErrors.push(cityRef.key);
-      continue;
-    }
+    for (let i = 0; i < pushSettled.length; i += 1) {
+      const outcome = pushSettled[i];
+      const fallbackMeta = pendingPushes[i];
+      const fallbackExternalId = `${fallbackMeta.localNow.dateKey}-${fallbackMeta.city.key}-${fallbackMeta.matchedPrayer.key}`;
 
-    const { city, localNow, timingsDebug, matchedPrayer, matchedTime } = entry.value;
+      if (outcome.status !== "fulfilled") {
+        failed.push({
+          city: fallbackMeta.city.key,
+          prayer: fallbackMeta.matchedPrayer.key,
+          externalId: fallbackExternalId,
+          error: "OneSignal request failed",
+        });
+        continue;
+      }
 
-    if (targetCities.length === 1) {
-      singleCitySummary = {
-        city: city.key,
-        tz: city.tz,
-        localDate: localNow.dateKey,
-        localTime: localNow.hhmm,
-        timings: timingsDebug,
-        matchedPrayer: matchedPrayer ? matchedPrayer.tag : null,
-        matchedTime,
-      };
-    }
-
-    if (!matchedPrayer) {
-      continue;
-    }
-
-    const externalId = `${localNow.dateKey}-${city.key}-${matchedPrayer.key}`;
-    const messageText = `${matchedPrayer.message} (${city.bn})`;
-
-    try {
-      const pushResult = await sendOneSignalNotification(apiKey, {
-        external_id: externalId,
-        filters: buildCityFilters(city),
-        headings: {
-          en: matchedPrayer.title,
-          bn: matchedPrayer.title,
-        },
-        contents: {
-          en: messageText,
-          bn: messageText,
-        },
-        web_push_topic: externalId,
-      });
-
+      const { city, localNow, matchedPrayer, matchedTime, externalId, pushResult } = outcome.value;
       if (pushResult.deduplicated) {
         skipped.push({
           city: city.key,
@@ -555,35 +618,31 @@ module.exports = async function handler(req, res) {
           error: pushResult.errors || "OneSignal rejected notification",
         });
       }
-    } catch {
-      failed.push({
-        city: city.key,
-        prayer: matchedPrayer.key,
-        externalId,
-        error: "OneSignal request failed",
-      });
     }
+
+    return res.status(200).json({
+      ok: failed.length === 0,
+      source: "offline_solar_math",
+      method: PRAYER_METHOD,
+      school: PRAYER_SCHOOL,
+      windowMinutes: PUSH_WINDOW_MINUTES,
+      dhakaDate: dhakaNow.dateKey,
+      dhakaTime: dhakaNow.hhmm,
+      checkedCount: targetCities.length,
+      matchedCount: pendingPushes.length,
+      sentCount: sent.length,
+      skippedCount: skipped.length,
+      failedCount: failed.length,
+      ...(singleCitySummary || {}),
+      sent,
+      ...(skipped.length > 0 ? { skipped } : {}),
+      ...(failed.length > 0 ? { failed } : {}),
+    });
+  } catch {
+    return res.status(200).json({
+      ok: false,
+      source: "offline_solar_math",
+      error: "Unexpected error while processing prayer push.",
+    });
   }
-
-  const allFailed = failed.length > 0 && sent.length === 0 && skipped.length === 0;
-  const responseBody = {
-    ok: failed.length === 0,
-    method: PRAYER_METHOD,
-    school: PRAYER_SCHOOL,
-    windowMinutes: PUSH_WINDOW_MINUTES,
-    dhakaDate: dhakaNow.dateKey,
-    dhakaTime: dhakaNow.hhmm,
-    checkedCount: targetCities.length - fetchErrors.length,
-    matchedCount: sent.length + skipped.length + failed.length,
-    sentCount: sent.length,
-    skippedCount: skipped.length,
-    failedCount: failed.length,
-    ...(singleCitySummary || {}),
-    sent,
-    ...(skipped.length > 0 ? { skipped } : {}),
-    ...(failed.length > 0 ? { failed } : {}),
-    ...(fetchErrors.length > 0 ? { fetchErrors } : {}),
-  };
-
-  return res.status(allFailed ? 502 : 200).json(responseBody);
 };

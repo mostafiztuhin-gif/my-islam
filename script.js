@@ -3724,6 +3724,9 @@ function loadPrayerTimes() {
     const select = document.getElementById("city-select");
     const [lat, lon, method] = select.value.split(",").map(Number);
     const cityName = select.options[select.selectedIndex].text;
+    if (typeof window.syncOneSignalCityTag === "function") {
+      window.syncOneSignalCityTag(cityName);
+    }
     fetchPrayerTimes(lat, lon, cityName, method);
   };
 
@@ -4269,9 +4272,8 @@ function loadPrayerTimes() {
     });
   }
 
-  window.syncOneSignalDistrictIfEnabled = function (cityName) {
+  function syncOneSignalCityTag(cityName) {
     const cityKey = resolveOneSignalDistrictTag(cityName);
-    // Always save the selected city tag to OneSignal so city-targeted pushes match the user's location
     runWithOneSignal(async (OneSignal) => {
       if (OneSignal && OneSignal.User) {
         if (typeof OneSignal.User.addTag === "function") {
@@ -4281,6 +4283,13 @@ function loadPrayerTimes() {
         }
       }
     });
+  }
+
+  window.syncOneSignalCityTag = syncOneSignalCityTag;
+
+  window.syncOneSignalDistrictIfEnabled = function (cityName) {
+    // Always save the selected city tag to OneSignal so city-targeted pushes match the user's location
+    syncOneSignalCityTag(cityName);
     if (!isNotifEnabled()) return;
     syncOneSignalTags(true, cityName, getPrayerPushPrefs());
   };
@@ -5658,6 +5667,7 @@ function loadPrayerTimes() {
     }
 
     const savedCityName = (savedData && savedData.city) || DEFAULT_CITY.name;
+    syncOneSignalCityTag(savedCityName);
     const knownCoords = KNOWN_CITY_COORDS[savedCityName] || null;
     const targetCoords = knownCoords || DEFAULT_CITY;
     const lat = savedData && typeof savedData.lat === "number" ? savedData.lat : targetCoords.lat;

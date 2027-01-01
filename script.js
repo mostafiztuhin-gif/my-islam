@@ -3664,21 +3664,21 @@ function loadPrayerTimes() {
       { name: "লক্ষ্মীপুর", en: "Lakshmipur", lat: 22.9425, lon: 90.8412, method: 3, school: 0 },
     ],
     international: [
-      { name: "মক্কা (সৌদি আরব)", lat: 21.3891, lon: 39.8579, method: 4 },
-      { name: "মদিনা (সৌদি আরব)", lat: 24.5247, lon: 39.5692, method: 4 },
-      { name: "রিয়াদ (সৌদি আরব)", lat: 24.7136, lon: 46.6753, method: 4 },
-      { name: "দুবাই (UAE)", lat: 25.2048, lon: 55.2708, method: 4 },
-      { name: "আবুধাবি (UAE)", lat: 24.4539, lon: 54.3773, method: 4 },
-      { name: "সিঙ্গাপুর", lat: 1.3521, lon: 103.8198, method: 3 },
-      { name: "লন্ডন (যুক্তরাজ্য)", lat: 51.5074, lon: -0.1278, method: 3 },
-      { name: "সারে (যুক্তরাজ্য)", lat: 51.3148, lon: -0.5600, method: 3 },
-      { name: "এডিনবার্গ (যুক্তরাজ্য)", lat: 55.9533, lon: -3.1883, method: 3 },
-      { name: "নিউ ইয়র্ক (যুক্তরাষ্ট্র)", lat: 40.7128, lon: -74.0060, method: 2 },
-      { name: "লস এঞ্জেলস (যুক্তরাষ্ট্র)", lat: 34.0522, lon: -118.2437, method: 2 },
-      { name: "ফ্লোরিডা (যুক্তরাষ্ট্র)", lat: 27.9944, lon: -81.7603, method: 2 },
-      { name: "ওয়াশিংটন (যুক্তরাষ্ট্র)", lat: 38.9072, lon: -77.0369, method: 2 },
-      { name: "টরন্টো (কানাডা)", lat: 43.6532, lon: -79.3832, method: 2 },
-      { name: "মন্ট্রিল (কানাডা)", lat: 45.5017, lon: -73.5673, method: 2 },
+      { name: "মক্কা (সৌদি আরব)", lat: 21.3891, lon: 39.8579, method: 3, school: 0 },
+      { name: "মদিনা (সৌদি আরব)", lat: 24.5247, lon: 39.5692, method: 3, school: 0 },
+      { name: "রিয়াদ (সৌদি আরব)", lat: 24.7136, lon: 46.6753, method: 3, school: 0 },
+      { name: "দুবাই (UAE)", lat: 25.2048, lon: 55.2708, method: 3, school: 0 },
+      { name: "আবুধাবি (UAE)", lat: 24.4539, lon: 54.3773, method: 3, school: 0 },
+      { name: "সিঙ্গাপুর", lat: 1.3521, lon: 103.8198, method: 3, school: 0 },
+      { name: "লন্ডন (যুক্তরাজ্য)", lat: 51.5074, lon: -0.1278, method: 3, school: 0 },
+      { name: "সারে (যুক্তরাজ্য)", lat: 51.3148, lon: -0.5600, method: 3, school: 0 },
+      { name: "এডিনবার্গ (যুক্তরাজ্য)", lat: 55.9533, lon: -3.1883, method: 3, school: 0 },
+      { name: "নিউ ইয়র্ক (যুক্তরাষ্ট্র)", lat: 40.7128, lon: -74.0060, method: 3, school: 0 },
+      { name: "লস এঞ্জেলস (যুক্তরাষ্ট্র)", lat: 34.0522, lon: -118.2437, method: 3, school: 0 },
+      { name: "ফ্লোরিডা (যুক্তরাষ্ট্র)", lat: 27.9944, lon: -81.7603, method: 3, school: 0 },
+      { name: "ওয়াশিংটন (যুক্তরাষ্ট্র)", lat: 38.9072, lon: -77.0369, method: 3, school: 0 },
+      { name: "টরন্টো (কানাডা)", lat: 43.6532, lon: -79.3832, method: 3, school: 0 },
+      { name: "মন্ট্রিল (কানাডা)", lat: 45.5017, lon: -73.5673, method: 3, school: 0 },
     ]
   };
 
@@ -3866,20 +3866,35 @@ function loadPrayerTimes() {
 
 // 🔔 Live Next Prayer Countdown + 8-Time Custom Notification/Sound + Android Silent Audio/MediaSession Keep-Alive Controller
 (function () {
-  const DEFAULT_CITY = { name: "চট্টগ্রাম", en: "Chattogram", lat: 22.3569, lon: 91.7832, method: 3, school: 0 };
+  const DEFAULT_CITY = { name: "চট্টগ্রাম", en: "Chattogram", lat: 22.3569, lon: 91.7832, method: 3, school: 0, tz: "Asia/Dhaka" };
   const KNOWN_CITY_COORDS = {
-    "চট্টগ্রাম": { en: "Chattogram", lat: 22.3569, lon: 91.7832, method: 3, school: 0 },
-    "ঢাকা": { en: "Dhaka", lat: 23.8103, lon: 90.4125, method: 3, school: 0 },
-    "কক্সবাজার": { en: "Cox's Bazar", lat: 21.4272, lon: 92.0058, method: 3, school: 0 },
-    "সিলেট": { en: "Sylhet", lat: 24.8949, lon: 91.8687, method: 3, school: 0 },
-    "রাজশাহী": { en: "Rajshahi", lat: 24.3745, lon: 88.6042, method: 3, school: 0 },
-    "খুলনা": { en: "Khulna", lat: 22.8456, lon: 89.5403, method: 3, school: 0 },
-    "বরিশাল": { en: "Barishal", lat: 22.7010, lon: 90.3535, method: 3, school: 0 },
-    "ময়মনসিংহ": { en: "Mymensingh", lat: 24.7471, lon: 90.4203, method: 3, school: 0 },
-    "রংপুর": { en: "Rangpur", lat: 25.7439, lon: 89.2752, method: 3, school: 0 },
-    "কুমিল্লা": { en: "Cumilla", lat: 23.4607, lon: 91.1809, method: 3, school: 0 },
-    "নোয়াখালী": { en: "Noakhali", lat: 22.8696, lon: 91.0996, method: 3, school: 0 },
-    "লক্ষ্মীপুর": { en: "Lakshmipur", lat: 22.9425, lon: 90.8412, method: 3, school: 0 },
+    "চট্টগ্রাম": { en: "Chattogram", lat: 22.3569, lon: 91.7832, method: 3, school: 0, tz: "Asia/Dhaka" },
+    "ঢাকা": { en: "Dhaka", lat: 23.8103, lon: 90.4125, method: 3, school: 0, tz: "Asia/Dhaka" },
+    "কক্সবাজার": { en: "Cox's Bazar", lat: 21.4272, lon: 92.0058, method: 3, school: 0, tz: "Asia/Dhaka" },
+    "সিলেট": { en: "Sylhet", lat: 24.8949, lon: 91.8687, method: 3, school: 0, tz: "Asia/Dhaka" },
+    "রাজশাহী": { en: "Rajshahi", lat: 24.3745, lon: 88.6042, method: 3, school: 0, tz: "Asia/Dhaka" },
+    "খুলনা": { en: "Khulna", lat: 22.8456, lon: 89.5403, method: 3, school: 0, tz: "Asia/Dhaka" },
+    "বরিশাল": { en: "Barishal", lat: 22.7010, lon: 90.3535, method: 3, school: 0, tz: "Asia/Dhaka" },
+    "ময়মনসিংহ": { en: "Mymensingh", lat: 24.7471, lon: 90.4203, method: 3, school: 0, tz: "Asia/Dhaka" },
+    "রংপুর": { en: "Rangpur", lat: 25.7439, lon: 89.2752, method: 3, school: 0, tz: "Asia/Dhaka" },
+    "কুমিল্লা": { en: "Cumilla", lat: 23.4607, lon: 91.1809, method: 3, school: 0, tz: "Asia/Dhaka" },
+    "নোয়াখালী": { en: "Noakhali", lat: 22.8696, lon: 91.0996, method: 3, school: 0, tz: "Asia/Dhaka" },
+    "লক্ষ্মীপুর": { en: "Lakshmipur", lat: 22.9425, lon: 90.8412, method: 3, school: 0, tz: "Asia/Dhaka" },
+    "মক্কা (সৌদি আরব)": { lat: 21.3891, lon: 39.8579, method: 3, school: 0, tz: "Asia/Riyadh" },
+    "মদিনা (সৌদি আরব)": { lat: 24.5247, lon: 39.5692, method: 3, school: 0, tz: "Asia/Riyadh" },
+    "রিয়াদ (সৌদি আরব)": { lat: 24.7136, lon: 46.6753, method: 3, school: 0, tz: "Asia/Riyadh" },
+    "দুবাই (UAE)": { lat: 25.2048, lon: 55.2708, method: 3, school: 0, tz: "Asia/Dubai" },
+    "আবুধাবি (UAE)": { lat: 24.4539, lon: 54.3773, method: 3, school: 0, tz: "Asia/Dubai" },
+    "সিঙ্গাপুর": { lat: 1.3521, lon: 103.8198, method: 3, school: 0, tz: "Asia/Singapore" },
+    "লন্ডন (যুক্তরাজ্য)": { lat: 51.5074, lon: -0.1278, method: 3, school: 0, tz: "Europe/London" },
+    "সারে (যুক্তরাজ্য)": { lat: 51.3148, lon: -0.5600, method: 3, school: 0, tz: "Europe/London" },
+    "এডিনবার্গ (যুক্তরাজ্য)": { lat: 55.9533, lon: -3.1883, method: 3, school: 0, tz: "Europe/London" },
+    "নিউ ইয়র্ক (যুক্তরাষ্ট্র)": { lat: 40.7128, lon: -74.0060, method: 3, school: 0, tz: "America/New_York" },
+    "লস এঞ্জেলস (যুক্তরাষ্ট্র)": { lat: 34.0522, lon: -118.2437, method: 3, school: 0, tz: "America/Los_Angeles" },
+    "ফ্লোরিডা (যুক্তরাষ্ট্র)": { lat: 27.9944, lon: -81.7603, method: 3, school: 0, tz: "America/New_York" },
+    "ওয়াশিংটন (যুক্তরাষ্ট্র)": { lat: 38.9072, lon: -77.0369, method: 3, school: 0, tz: "America/New_York" },
+    "টরন্টো (কানাডা)": { lat: 43.6532, lon: -79.3832, method: 3, school: 0, tz: "America/Toronto" },
+    "মন্ট্রিল (কানাডা)": { lat: 45.5017, lon: -73.5673, method: 3, school: 0, tz: "America/Toronto" },
   };
 
   const FARZ_PRAYERS = [
@@ -3956,10 +3971,17 @@ function loadPrayerTimes() {
   // in favor of OneSignal Web Push (SDK v16) + Vercel Serverless API.
   const LEGACY_KEEPALIVE_ENABLED = false;
 
+  function normalizeCityLookupKey(name) {
+    return String(name || "")
+      .trim()
+      .normalize("NFC")
+      .replace(/\u09AF\u09BC/g, "\u09DF");
+  }
+
   const CITY_TO_ONESIGNAL_DISTRICT = {
     "চট্টগ্রাম": "Chattogram",
     "ঢাকা": "Dhaka",
-    "কক্সবাজার": "Cox's Bazar",
+    "কক্সবাজার": "Coxs_Bazar",
     "সিলেট": "Sylhet",
     "রাজশাহী": "Rajshahi",
     "খুলনা": "Khulna",
@@ -3969,15 +3991,46 @@ function loadPrayerTimes() {
     "কুমিল্লা": "Cumilla",
     "নোয়াখালী": "Noakhali",
     "লক্ষ্মীপুর": "Lakshmipur",
+    "মক্কা (সৌদি আরব)": "Makkah",
+    "মক্কা": "Makkah",
+    "মদিনা (সৌদি আরব)": "Madinah",
+    "মদিনা": "Madinah",
+    "রিয়াদ (সৌদি আরব)": "Riyadh",
+    "রিয়াদ": "Riyadh",
+    "দুবাই (UAE)": "Dubai",
+    "দুবাই": "Dubai",
+    "আবুধাবি (UAE)": "Abu_Dhabi",
+    "আবুধাবি": "Abu_Dhabi",
+    "সিঙ্গাপুর": "Singapore",
+    "লন্ডন (যুক্তরাজ্য)": "London",
+    "লন্ডন": "London",
+    "সারে (যুক্তরাজ্য)": "Surrey",
+    "সারে": "Surrey",
+    "এডিনবার্গ (যুক্তরাজ্য)": "Edinburgh",
+    "এডিনবার্গ": "Edinburgh",
+    "নিউ ইয়র্ক (যুক্তরাষ্ট্র)": "New_York",
+    "নিউ ইয়র্ক": "New_York",
+    "লস এঞ্জেলস (যুক্তরাষ্ট্র)": "Los_Angeles",
+    "লস এঞ্জেলস": "Los_Angeles",
+    "ফ্লোরিডা (যুক্তরাষ্ট্র)": "Florida",
+    "ফ্লোরিডা": "Florida",
+    "ওয়াশিংটন (যুক্তরাষ্ট্র)": "Washington",
+    "ওয়াশিংটন": "Washington",
+    "টরন্টো (কানাডা)": "Toronto",
+    "টরন্টো": "Toronto",
+    "মন্ট্রিল (কানাডা)": "Montreal",
+    "মন্ট্রিল": "Montreal",
   };
 
+  const NORMALIZED_CITY_TO_KEY = {};
+  Object.keys(CITY_TO_ONESIGNAL_DISTRICT).forEach((k) => {
+    NORMALIZED_CITY_TO_KEY[normalizeCityLookupKey(k)] = CITY_TO_ONESIGNAL_DISTRICT[k];
+  });
+
   function resolveOneSignalDistrictTag(cityName) {
-    const trimmed = String(cityName || "").trim();
-    if (!trimmed) return "Chattogram";
-    if (CITY_TO_ONESIGNAL_DISTRICT[trimmed]) {
-      return CITY_TO_ONESIGNAL_DISTRICT[trimmed];
-    }
-    return "Chattogram";
+    const normalized = normalizeCityLookupKey(cityName);
+    if (!normalized) return "Chattogram";
+    return NORMALIZED_CITY_TO_KEY[normalized] || "Chattogram";
   }
 
   const PRAYER_PUSH_PREFS_KEY = "myIslamPrayerPushPrefs";
@@ -4217,6 +4270,17 @@ function loadPrayerTimes() {
   }
 
   window.syncOneSignalDistrictIfEnabled = function (cityName) {
+    const cityKey = resolveOneSignalDistrictTag(cityName);
+    // Always save the selected city tag to OneSignal so city-targeted pushes match the user's location
+    runWithOneSignal(async (OneSignal) => {
+      if (OneSignal && OneSignal.User) {
+        if (typeof OneSignal.User.addTag === "function") {
+          await OneSignal.User.addTag("city", cityKey);
+        } else if (typeof OneSignal.User.addTags === "function") {
+          await OneSignal.User.addTags({ city: cityKey });
+        }
+      }
+    });
     if (!isNotifEnabled()) return;
     syncOneSignalTags(true, cityName, getPrayerPushPrefs());
   };

@@ -3650,18 +3650,18 @@ function loadPrayerTimes() {
 
   const cities = {
     bangladesh: [
-      { name: "চট্টগ্রাম", lat: 22.3569, lon: 91.7832, method: 1 },
-      { name: "ঢাকা", lat: 23.8103, lon: 90.4125, method: 1 },
-      { name: "কক্সবাজার", lat: 21.4272, lon: 92.0058, method: 1 },
-      { name: "সিলেট", lat: 24.8949, lon: 91.8687, method: 1 },
-      { name: "রাজশাহী", lat: 24.3745, lon: 88.6042, method: 1 },
-      { name: "খুলনা", lat: 22.8456, lon: 89.5403, method: 1 },
-      { name: "বরিশাল", lat: 22.7010, lon: 90.3535, method: 1 },
-      { name: "ময়মনসিংহ", lat: 24.7471, lon: 90.4203, method: 1 },
-      { name: "রংপুর", lat: 25.7439, lon: 89.2752, method: 1 },
-      { name: "কুমিল্লা", lat: 23.4607, lon: 91.1809, method: 1 },
-      { name: "নোয়াখালী", lat: 22.8696, lon: 91.0996, method: 1 },
-      { name: "লক্ষ্মীপুর", lat: 22.9425, lon: 90.8412, method: 1 },
+      { name: "চট্টগ্রাম", en: "Chattogram", lat: 22.3569, lon: 91.7832, method: 3, school: 0 },
+      { name: "ঢাকা", en: "Dhaka", lat: 23.8103, lon: 90.4125, method: 3, school: 0 },
+      { name: "কক্সবাজার", en: "Cox's Bazar", lat: 21.4272, lon: 92.0058, method: 3, school: 0 },
+      { name: "সিলেট", en: "Sylhet", lat: 24.8949, lon: 91.8687, method: 3, school: 0 },
+      { name: "রাজশাহী", en: "Rajshahi", lat: 24.3745, lon: 88.6042, method: 3, school: 0 },
+      { name: "খুলনা", en: "Khulna", lat: 22.8456, lon: 89.5403, method: 3, school: 0 },
+      { name: "বরিশাল", en: "Barishal", lat: 22.7010, lon: 90.3535, method: 3, school: 0 },
+      { name: "ময়মনসিংহ", en: "Mymensingh", lat: 24.7471, lon: 90.4203, method: 3, school: 0 },
+      { name: "রংপুর", en: "Rangpur", lat: 25.7439, lon: 89.2752, method: 3, school: 0 },
+      { name: "কুমিল্লা", en: "Cumilla", lat: 23.4607, lon: 91.1809, method: 3, school: 0 },
+      { name: "নোয়াখালী", en: "Noakhali", lat: 22.8696, lon: 91.0996, method: 3, school: 0 },
+      { name: "লক্ষ্মীপুর", en: "Lakshmipur", lat: 22.9425, lon: 90.8412, method: 3, school: 0 },
     ],
     international: [
       { name: "মক্কা (সৌদি আরব)", lat: 21.3891, lon: 39.8579, method: 4 },
@@ -3727,10 +3727,14 @@ function loadPrayerTimes() {
     fetchPrayerTimes(lat, lon, cityName, method);
   };
 
-  function fetchPrayerTimes(lat, lon, cityName, method = 1) {
+  function fetchPrayerTimes(lat, lon, cityName, method = 3) {
     content.innerHTML = `<div class="content-box prayer-times-box"><p>⏳ সময় লোড হচ্ছে...</p></div>`;
 
-    const API_URL = `https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=${method}`;
+    const school = 0; // Standard / Shafi'i, Maliki, Hanbali
+    const bdCity = cities.bangladesh.find((c) => c.name === cityName);
+    const API_URL = bdCity
+      ? `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(bdCity.en)}&country=Bangladesh&method=${method}&school=${school}`
+      : `https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=${method}&school=${school}`;
 
     fetch(API_URL)
       .then(response => response.json())
@@ -3749,6 +3753,7 @@ function loadPrayerTimes() {
           lat: lat,
           lon: lon,
           method: method,
+          school: school,
           fetchedAt: new Date().toISOString()
         }));
 
@@ -3787,8 +3792,8 @@ function loadPrayerTimes() {
       return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
     }
 
-    // ✅ ইশরাক = সূর্যোদয়ের ১৫ মিনিট পর
-    const ishrak = minutesToTime(timeToMinutes(timings.Sunrise) + 15);
+    // ✅ ইশরাক = সূর্যোদয়ের ২০ মিনিট পর
+    const ishrak = minutesToTime(timeToMinutes(timings.Sunrise) + 20);
 
     // ✅ চাশত = সূর্যোদয় ও যোহরের মাঝামাঝি
     const chasht = minutesToTime(
@@ -3861,20 +3866,20 @@ function loadPrayerTimes() {
 
 // 🔔 Live Next Prayer Countdown + 8-Time Custom Notification/Sound + Android Silent Audio/MediaSession Keep-Alive Controller
 (function () {
-  const DEFAULT_CITY = { name: "চট্টগ্রাম", lat: 22.3569, lon: 91.7832, method: 1 };
+  const DEFAULT_CITY = { name: "চট্টগ্রাম", en: "Chattogram", lat: 22.3569, lon: 91.7832, method: 3, school: 0 };
   const KNOWN_CITY_COORDS = {
-    "চট্টগ্রাম": { lat: 22.3569, lon: 91.7832, method: 1 },
-    "ঢাকা": { lat: 23.8103, lon: 90.4125, method: 1 },
-    "কক্সবাজার": { lat: 21.4272, lon: 92.0058, method: 1 },
-    "সিলেট": { lat: 24.8949, lon: 91.8687, method: 1 },
-    "রাজশাহী": { lat: 24.3745, lon: 88.6042, method: 1 },
-    "খুলনা": { lat: 22.8456, lon: 89.5403, method: 1 },
-    "বরিশাল": { lat: 22.7010, lon: 90.3535, method: 1 },
-    "ময়মনসিংহ": { lat: 24.7471, lon: 90.4203, method: 1 },
-    "রংপুর": { lat: 25.7439, lon: 89.2752, method: 1 },
-    "কুমিল্লা": { lat: 23.4607, lon: 91.1809, method: 1 },
-    "নোয়াখালী": { lat: 22.8696, lon: 91.0996, method: 1 },
-    "লক্ষ্মীপুর": { lat: 22.9425, lon: 90.8412, method: 1 },
+    "চট্টগ্রাম": { en: "Chattogram", lat: 22.3569, lon: 91.7832, method: 3, school: 0 },
+    "ঢাকা": { en: "Dhaka", lat: 23.8103, lon: 90.4125, method: 3, school: 0 },
+    "কক্সবাজার": { en: "Cox's Bazar", lat: 21.4272, lon: 92.0058, method: 3, school: 0 },
+    "সিলেট": { en: "Sylhet", lat: 24.8949, lon: 91.8687, method: 3, school: 0 },
+    "রাজশাহী": { en: "Rajshahi", lat: 24.3745, lon: 88.6042, method: 3, school: 0 },
+    "খুলনা": { en: "Khulna", lat: 22.8456, lon: 89.5403, method: 3, school: 0 },
+    "বরিশাল": { en: "Barishal", lat: 22.7010, lon: 90.3535, method: 3, school: 0 },
+    "ময়মনসিংহ": { en: "Mymensingh", lat: 24.7471, lon: 90.4203, method: 3, school: 0 },
+    "রংপুর": { en: "Rangpur", lat: 25.7439, lon: 89.2752, method: 3, school: 0 },
+    "কুমিল্লা": { en: "Cumilla", lat: 23.4607, lon: 91.1809, method: 3, school: 0 },
+    "নোয়াখালী": { en: "Noakhali", lat: 22.8696, lon: 91.0996, method: 3, school: 0 },
+    "লক্ষ্মীপুর": { en: "Lakshmipur", lat: 22.9425, lon: 90.8412, method: 3, school: 0 },
   };
 
   const FARZ_PRAYERS = [
@@ -4275,7 +4280,7 @@ function loadPrayerTimes() {
 
     const sunriseMin = timeStrToMinutes(timings.Sunrise);
     if (sunriseMin !== null) {
-      map.Ishraq = minutesToHHMM(sunriseMin + 15);
+      map.Ishraq = minutesToHHMM(sunriseMin + 20);
     }
 
     const ishaMin = timeStrToMinutes(timings.Isha);
@@ -5588,19 +5593,34 @@ function loadPrayerTimes() {
       startKeepAliveSession();
     }
 
+    const savedCityName = (savedData && savedData.city) || DEFAULT_CITY.name;
+    const knownCoords = KNOWN_CITY_COORDS[savedCityName] || null;
+    const targetCoords = knownCoords || DEFAULT_CITY;
+    const lat = savedData && typeof savedData.lat === "number" ? savedData.lat : targetCoords.lat;
+    const lon = savedData && typeof savedData.lon === "number" ? savedData.lon : targetCoords.lon;
+    const method = knownCoords
+      ? knownCoords.method
+      : savedData && typeof savedData.method === "number"
+        ? savedData.method
+        : DEFAULT_CITY.method;
+    const school = 0; // Standard / Shafi'i, Maliki, Hanbali
+
+    if (
+      savedData &&
+      savedData.timings &&
+      (savedData.method !== method || savedData.school !== school)
+    ) {
+      needsRefresh = true;
+    }
+
     if (!needsRefresh) {
       if (LEGACY_KEEPALIVE_ENABLED) checkPrayerTimesNow();
       return;
     }
 
-    const savedCityName = (savedData && savedData.city) || DEFAULT_CITY.name;
-    const knownCoords = KNOWN_CITY_COORDS[savedCityName] || DEFAULT_CITY;
-    const lat = savedData && typeof savedData.lat === "number" ? savedData.lat : knownCoords.lat;
-    const lon = savedData && typeof savedData.lon === "number" ? savedData.lon : knownCoords.lon;
-    const method =
-      savedData && typeof savedData.method === "number" ? savedData.method : knownCoords.method;
-
-    const apiUrl = `https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=${method}`;
+    const apiUrl = knownCoords && knownCoords.en
+      ? `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(knownCoords.en)}&country=Bangladesh&method=${method}&school=${school}`
+      : `https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=${method}&school=${school}`;
     fetch(apiUrl)
       .then((res) => res.json())
       .then((data) => {
@@ -5617,6 +5637,7 @@ function loadPrayerTimes() {
               lat: lat,
               lon: lon,
               method: method,
+              school: school,
               fetchedAt: new Date().toISOString(),
             })
           );

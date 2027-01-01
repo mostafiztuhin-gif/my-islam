@@ -2,7 +2,9 @@ const ONESIGNAL_APP_ID = "775c0b85-7154-42c7-9c64-cc515c796bb9";
 const ONESIGNAL_API_URL = "https://api.onesignal.com/notifications";
 const NOTIFICATION_ICON_URL = "https://my-islam-bd.vercel.app/towhid.jpg";
 const APP_URL = "https://my-islam-bd.vercel.app/";
-const PUSH_WINDOW_MINUTES = 4;
+const PUSH_WINDOW_MINUTES = 1;
+const PRAYER_METHOD = 3; // Muslim World League (MWL)
+const PRAYER_SCHOOL = 0; // Standard / Shafi'i, Maliki, Hanbali
 const DEFAULT_CITY = "Chattogram";
 
 const BD_CITIES = [
@@ -120,23 +122,35 @@ function formatTimingsDebug(resolvedMinutes) {
 }
 
 function getDhakaNowParts(date = new Date()) {
-  const dhakaTimeString = date.toLocaleString("en-US", { timeZone: "Asia/Dhaka" });
-  const dhakaDate = new Date(dhakaTimeString);
-  const year = dhakaDate.getFullYear();
-  const month = String(dhakaDate.getMonth() + 1).padStart(2, "0");
-  const day = String(dhakaDate.getDate()).padStart(2, "0");
-  const hour = dhakaDate.getHours();
-  const minute = dhakaDate.getMinutes();
+  const formattedTime = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Dhaka",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+
+  const [rawHour, rawMinute] = formattedTime.split(":");
+  const hour = Number(rawHour === "24" ? "00" : rawHour);
+  const minute = Number(rawMinute);
+  const hhmm = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+
+  const dateKey = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+  const [year, month, day] = dateKey.split("-");
 
   return {
-    year: String(year),
+    year,
     month,
     day,
     hour,
     minute,
     totalMinutes: hour * 60 + minute,
-    hhmm: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
-    dateKey: `${year}-${month}-${day}`,
+    hhmm,
+    dateKey,
   };
 }
 
@@ -158,7 +172,7 @@ function buildAuthHeader(apiKey) {
 }
 
 async function fetchCityTimings(cityName) {
-  const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(cityName)}&country=Bangladesh&method=1`;
+  const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(cityName)}&country=Bangladesh&method=${PRAYER_METHOD}&school=${PRAYER_SCHOOL}`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 7000);
   try {
@@ -387,6 +401,8 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       city: cityInfo.key,
+      method: PRAYER_METHOD,
+      school: PRAYER_SCHOOL,
       dhakaDate: dhakaNow.dateKey,
       dhakaTime: dhakaNow.hhmm,
       windowMinutes: PUSH_WINDOW_MINUTES,
@@ -417,6 +433,8 @@ module.exports = async function handler(req, res) {
       return res.status(502).json({
         ok: false,
         city: cityInfo.key,
+        method: PRAYER_METHOD,
+        school: PRAYER_SCHOOL,
         dhakaDate: dhakaNow.dateKey,
         dhakaTime: dhakaNow.hhmm,
         windowMinutes: PUSH_WINDOW_MINUTES,
@@ -431,6 +449,8 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       city: cityInfo.key,
+      method: PRAYER_METHOD,
+      school: PRAYER_SCHOOL,
       dhakaDate: dhakaNow.dateKey,
       dhakaTime: dhakaNow.hhmm,
       windowMinutes: PUSH_WINDOW_MINUTES,
@@ -446,6 +466,8 @@ module.exports = async function handler(req, res) {
     return res.status(502).json({
       ok: false,
       city: cityInfo.key,
+      method: PRAYER_METHOD,
+      school: PRAYER_SCHOOL,
       dhakaDate: dhakaNow.dateKey,
       dhakaTime: dhakaNow.hhmm,
       windowMinutes: PUSH_WINDOW_MINUTES,

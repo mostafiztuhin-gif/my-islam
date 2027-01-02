@@ -51,56 +51,56 @@ const SCHEDULED_PRAYERS = [
   {
     key: "Fajr",
     tag: "fajr",
-    silent: false,
+    defaultSound: true,
     title: "🕌 ফজরের ওয়াক্ত শুরু হয়েছে",
     message: "এখন ফজরের নামাজের সময়। আসসালামু আলাইকুম।",
   },
   {
     key: "Sunrise",
     tag: "sunrise",
-    silent: true,
+    defaultSound: false,
     title: "🌅 সূর্যোদয় (Sunrise) হয়েছে",
     message: "ফজরের ওয়াক্ত শেষ হয়েছে। এখন সূর্যোদয়কালীন নিষিদ্ধ সময় চলছে।",
   },
   {
     key: "Ishraq",
     tag: "ishraq",
-    silent: true,
+    defaultSound: false,
     title: "☀️ ইশরাকের ওয়াক্ত শুরু হয়েছে",
     message: "নিষিদ্ধ সময় শেষ হয়েছে। এখন ইশরাকের নফল নামাজ আদায় করতে পারেন।",
   },
   {
     key: "Dhuhr",
     tag: "dhuhr",
-    silent: false,
+    defaultSound: true,
     title: "🕌 যোহরের ওয়াক্ত শুরু হয়েছে",
     message: "এখন যোহরের নামাজের সময়। আসসালামু আলাইকুম।",
   },
   {
     key: "Asr",
     tag: "asr",
-    silent: false,
+    defaultSound: true,
     title: "🕌 আসরের ওয়াক্ত শুরু হয়েছে",
     message: "এখন আসরের নামাজের সময়। আসসালামু আলাইকুম।",
   },
   {
     key: "Maghrib",
     tag: "maghrib",
-    silent: false,
+    defaultSound: true,
     title: "🕌 মাগরিবের ওয়াক্ত শুরু হয়েছে",
     message: "এখন মাগরিবের নামাজের সময়। আসসালামু আলাইকুম।",
   },
   {
     key: "Isha",
     tag: "isha",
-    silent: false,
+    defaultSound: true,
     title: "🕌 ইশার ওয়াক্ত শুরু হয়েছে",
     message: "এখন ইশার নামাজের সময়। আসসালামু আলাইকুম।",
   },
   {
     key: "Tahajjud",
     tag: "tahajjud",
-    silent: false,
+    defaultSound: true,
     title: "🌌 তাহাজ্জুদের সময় শুরু হয়েছে",
     message: "রাতের শেষ প্রহরে তাহাজ্জুদ নামাজ ও দোয়া কবুলের উত্তম সময়।",
   },
@@ -328,15 +328,36 @@ function buildAuthHeader(apiKey) {
   return trimmed.startsWith("os_v2_") ? `Key ${trimmed}` : `Basic ${trimmed}`;
 }
 
-function buildCityFilters(city) {
-  if (city.isDefault) {
-    return [
-      { field: "tag", key: "city", relation: "=", value: DEFAULT_CITY_KEY },
-      { operator: "OR" },
-      { field: "tag", key: "city", relation: "not_exists" },
-    ];
+function buildCityPrayerSoundFilters(city, prayer, mode) {
+  const soundKey = `${prayer.tag}_sound`;
+  const cityBranches = city.isDefault
+    ? [
+        { field: "tag", key: "city", relation: "=", value: DEFAULT_CITY_KEY },
+        { field: "tag", key: "city", relation: "not_exists" },
+      ]
+    : [{ field: "tag", key: "city", relation: "=", value: city.key }];
+
+  const defaultMode = prayer.defaultSound ? "sound" : "silent";
+  const soundBranches =
+    mode === "sound"
+      ? [{ field: "tag", key: soundKey, relation: "=", value: "true" }]
+      : [{ field: "tag", key: soundKey, relation: "=", value: "false" }];
+
+  // Users who haven't toggled this prayer yet fall into its default mode (no dropped/duplicate pushes)
+  if (mode === defaultMode) {
+    soundBranches.push({ field: "tag", key: soundKey, relation: "not_exists" });
   }
-  return [{ field: "tag", key: "city", relation: "=", value: city.key }];
+
+  const filters = [];
+  for (const cFilter of cityBranches) {
+    for (const sFilter of soundBranches) {
+      if (filters.length > 0) {
+        filters.push({ operator: "OR" });
+      }
+      filters.push(cFilter, { operator: "AND" }, sFilter);
+    }
+  }
+  return filters;
 }
 
 function toDeterministicUuid(input) {
@@ -375,6 +396,7 @@ async function sendOneSignalNotification(apiKey, payload) {
         url: APP_URL,
         ttl: 43200,
         priority: 10,
+        android_visibility: 1,
         ...payload,
       }),
       signal: controller.signal,
@@ -569,21 +591,28 @@ module.exports = async function handler(req, res) {
       }
 
       if (matchedPrayer) {
-        pendingPushes.push({ city, localNow, matchedPrayer, matchedTime });
+        // Send two mutually exclusive heads-up pushes so every user always gets the message:
+        //   - sound mode: ringtone plays for users with `${tag}_sound = "true"` (or untagged default-ON prayers)
+        //   - silent mode: silent message for users with `${tag}_sound = "false"` (or untagged Sunrise/Ishraq)
+        pendingPushes.push(
+          { city, localNow, matchedPrayer, matchedTime, mode: "sound" },
+          { city, localNow, matchedPrayer, matchedTime, mode: "silent" }
+        );
       }
     }
 
     // Dispatch matched notifications concurrently with safe error capture
     const pushSettled = await Promise.allSettled(
-      pendingPushes.map(async ({ city, localNow, matchedPrayer, matchedTime }) => {
-        const dedupKey = `${localNow.dateKey}-${city.key}-${matchedPrayer.key}`;
+      pendingPushes.map(async ({ city, localNow, matchedPrayer, matchedTime, mode }) => {
+        const isSilent = mode === "silent";
+        const topicKey = `${localNow.dateKey}-${city.key}-${matchedPrayer.key}`;
+        const dedupKey = `${topicKey}-${mode}`;
         const externalId = toDeterministicUuid(dedupKey);
         const messageText = `${matchedPrayer.message} (${city.bn})`;
 
-        const isSilent = Boolean(matchedPrayer.silent);
         const pushResult = await sendOneSignalNotification(apiKey, {
           external_id: externalId,
-          filters: buildCityFilters(city),
+          filters: buildCityPrayerSoundFilters(city, matchedPrayer, mode),
           headings: {
             en: matchedPrayer.title,
             bn: matchedPrayer.title,
@@ -592,7 +621,7 @@ module.exports = async function handler(req, res) {
             en: messageText,
             bn: messageText,
           },
-          web_push_topic: dedupKey,
+          web_push_topic: topicKey,
           data: {
             prayerKey: matchedPrayer.key,
             silent: isSilent,
@@ -605,20 +634,21 @@ module.exports = async function handler(req, res) {
             : {}),
         });
 
-        return { city, localNow, matchedPrayer, matchedTime, dedupKey, externalId, pushResult };
+        return { city, localNow, matchedPrayer, matchedTime, mode, dedupKey, externalId, pushResult };
       })
     );
 
     for (let i = 0; i < pushSettled.length; i += 1) {
       const outcome = pushSettled[i];
       const fallbackMeta = pendingPushes[i];
-      const fallbackDedupKey = `${fallbackMeta.localNow.dateKey}-${fallbackMeta.city.key}-${fallbackMeta.matchedPrayer.key}`;
+      const fallbackDedupKey = `${fallbackMeta.localNow.dateKey}-${fallbackMeta.city.key}-${fallbackMeta.matchedPrayer.key}-${fallbackMeta.mode}`;
       const fallbackExternalId = toDeterministicUuid(fallbackDedupKey);
 
       if (outcome.status !== "fulfilled") {
         failed.push({
           city: fallbackMeta.city.key,
           prayer: fallbackMeta.matchedPrayer.key,
+          mode: fallbackMeta.mode,
           externalKey: fallbackDedupKey,
           externalId: fallbackExternalId,
           error: "OneSignal request failed",
@@ -626,11 +656,12 @@ module.exports = async function handler(req, res) {
         continue;
       }
 
-      const { city, localNow, matchedPrayer, matchedTime, dedupKey, externalId, pushResult } = outcome.value;
+      const { city, localNow, matchedPrayer, matchedTime, mode, dedupKey, externalId, pushResult } = outcome.value;
       if (pushResult.deduplicated) {
         skipped.push({
           city: city.key,
           prayer: matchedPrayer.key,
+          mode,
           externalKey: dedupKey,
           externalId,
           reason: "duplicate_external_id",
@@ -642,6 +673,7 @@ module.exports = async function handler(req, res) {
           localTime: localNow.hhmm,
           prayer: matchedPrayer.key,
           prayerTime: matchedTime,
+          mode,
           externalKey: dedupKey,
           externalId,
           notificationId: pushResult.id,
@@ -652,6 +684,7 @@ module.exports = async function handler(req, res) {
         failed.push({
           city: city.key,
           prayer: matchedPrayer.key,
+          mode,
           externalKey: dedupKey,
           externalId,
           error: pushResult.errors || "OneSignal rejected notification",

@@ -1,5 +1,5 @@
-// Keep notifications persistent until dismissed, and silence Sunrise & Ishraq only
-function isSilentPrayerNotification(title, options) {
+// Keep notifications persistent & heads-up (renotify + requireInteraction), and respect per-prayer silent flag
+function resolveSilentPreference(title, options) {
   const safeOptions = options || {};
   const customData =
     (safeOptions.data && safeOptions.data.__oneSignal && safeOptions.data.__oneSignal.customData) ||
@@ -7,20 +7,19 @@ function isSilentPrayerNotification(title, options) {
     safeOptions.data ||
     {};
 
+  // Explicit per-user setting from backend payload always wins (even if user enables sound for Sunrise/Ishraq)
   if (customData && customData.silent === true) {
     return true;
   }
-
-  const prayerKey = String((customData && customData.prayerKey) || "").toLowerCase();
-  if (prayerKey === "sunrise" || prayerKey === "ishraq") {
-    return true;
+  if (customData && customData.silent === false) {
+    return false;
   }
 
+  // Legacy fallback only when no explicit silent boolean is present
   const tag = String(safeOptions.tag || "").toLowerCase();
   if (tag.endsWith("-sunrise") || tag.endsWith("-ishraq")) {
     return true;
   }
-
   const titleText = String(title || "");
   if (titleText.includes("সূর্যোদয়") || titleText.includes("ইশরাক")) {
     return true;
@@ -36,10 +35,13 @@ if (
 ) {
   const originalShowNotification = ServiceWorkerRegistration.prototype.showNotification;
   ServiceWorkerRegistration.prototype.showNotification = function (title, options) {
-    const silent = isSilentPrayerNotification(title, options);
-    const nextOptions = Object.assign({}, options || {}, {
+    const safeOptions = options || {};
+    const silent = resolveSilentPreference(title, safeOptions);
+    const nextOptions = Object.assign({}, safeOptions, {
+      tag: safeOptions.tag || "my-islam-prayer",
+      renotify: true,
       requireInteraction: true,
-      ...(silent ? { silent: true } : {}),
+      ...(silent ? { silent: true } : { silent: false }),
     });
     if (silent && "vibrate" in nextOptions) {
       delete nextOptions.vibrate;

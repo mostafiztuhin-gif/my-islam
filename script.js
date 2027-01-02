@@ -4036,11 +4036,11 @@ function loadPrayerTimes() {
     return NORMALIZED_CITY_TO_KEY[normalized] || "Chattogram";
   }
 
-  const PRAYER_PUSH_PREFS_KEY = "myIslamPrayerPushPrefs";
+  const PRAYER_PUSH_PREFS_KEY = "myIslamPrayerPushPrefsV2";
   const DEFAULT_PUSH_PREFS_BY_KEY = {
     Fajr: true,
-    Sunrise: true,
-    Ishraq: true,
+    Sunrise: false,
+    Ishraq: false,
     Dhuhr: true,
     Asr: true,
     Maghrib: true,
@@ -4081,17 +4081,16 @@ function loadPrayerTimes() {
   function buildOneSignalPrayerTags(enabled, cityName, pushPrefs) {
     const districtTag = resolveOneSignalDistrictTag(cityName);
     const activePrefs = pushPrefs || getPrayerPushPrefs();
+    const soundTags = {};
+    SCHEDULED_EIGHT_ITEMS.forEach((item) => {
+      const tagKey = item.key.toLowerCase();
+      const soundOn = enabled && activePrefs[item.key] !== false;
+      soundTags[`${tagKey}_sound`] = soundOn ? "true" : "false";
+    });
     return {
       district: districtTag,
       city: districtTag,
-      fajr: enabled && activePrefs.Fajr !== false ? "true" : "false",
-      sunrise: enabled && activePrefs.Sunrise !== false ? "true" : "false",
-      ishraq: enabled && activePrefs.Ishraq !== false ? "true" : "false",
-      dhuhr: enabled && activePrefs.Dhuhr !== false ? "true" : "false",
-      asr: enabled && activePrefs.Asr !== false ? "true" : "false",
-      maghrib: enabled && activePrefs.Maghrib !== false ? "true" : "false",
-      isha: enabled && activePrefs.Isha !== false ? "true" : "false",
-      tahajjud: enabled && activePrefs.Tahajjud !== false ? "true" : "false",
+      ...soundTags,
     };
   }
 
@@ -5461,7 +5460,7 @@ function loadPrayerTimes() {
               <span class="prayer-push-name">${item.icon} ${item.label}</span>
               <span class="prayer-sound-time">${timeStr}</span>
             </label>
-            <label class="prayer-switch prayer-switch-sm" aria-label="${item.label} নোটিফিকেশন চালু বা বন্ধ করুন">
+            <label class="prayer-switch prayer-switch-sm" aria-label="${item.label} রিংটোন চালু বা সাইলেন্ট করুন">
               <input type="checkbox" id="${toggleId}" class="prayer-item-push-toggle" data-push-toggle-for="${item.key}"${isItemOn ? " checked" : ""} />
               <span class="prayer-switch-slider"></span>
             </label>
@@ -5486,7 +5485,7 @@ function loadPrayerTimes() {
             ${rowsHtml}
           </div>
           <div class="prayer-notif-tip">
-            💡 <strong>স্মার্ট পুশ নোটিফিকেশন (ব্যাটারি সাশ্রয়ী):</strong> OneSignal ক্লাউড পুশ সিস্টেমের মাধ্যমে অ্যাপ বন্ধ বা ফোনের স্ক্রিন লক থাকলেও নির্ধারিত ওয়াক্তের সময় নোটিফিকেশন পৌঁছে যাবে। এতে ফোনের অতিরিক্ত ব্যাটারি খরচ হবে না।
+            💡 <strong>স্মার্ট রিংটোন কন্ট্রোল:</strong> প্রতিটি ওয়াক্তে নোটিফিকেশন মেসেজ সবসময় আসবে। সুইচ <strong>অন (সবুজ)</strong> থাকলে রিংটোন বাজবে, আর <strong>অফ (সাদা)</strong> থাকলে শুধু সাইলেন্ট মেসেজ আসবে।
           </div>
         </div>
       </div>
@@ -5578,20 +5577,24 @@ function loadPrayerTimes() {
       });
     }
 
-    // Bind per-prayer OneSignal push ON/OFF toggle switches
+    // Bind per-prayer OneSignal ringtone/sound ON/OFF toggle switches (messages always arrive)
     mountEl.querySelectorAll(".prayer-item-push-toggle").forEach((toggle) => {
       toggle.addEventListener("change", () => {
         const prayerKey = toggle.getAttribute("data-push-toggle-for");
         if (!prayerKey) return;
-        const isEnabled = toggle.checked;
-        const tagKey = prayerKey.toLowerCase();
+        const isSoundOn = toggle.checked;
+        const soundTagKey = `${prayerKey.toLowerCase()}_sound`;
 
-        savePrayerPushPref(prayerKey, isEnabled);
+        savePrayerPushPref(prayerKey, isSoundOn);
 
         if (isNotifEnabled()) {
           runWithOneSignal(async (OneSignal) => {
-            if (OneSignal && OneSignal.User && typeof OneSignal.User.addTags === "function") {
-              await OneSignal.User.addTags({ [tagKey]: isEnabled ? "true" : "false" });
+            if (OneSignal && OneSignal.User) {
+              if (typeof OneSignal.User.addTag === "function") {
+                await OneSignal.User.addTag(soundTagKey, isSoundOn ? "true" : "false");
+              } else if (typeof OneSignal.User.addTags === "function") {
+                await OneSignal.User.addTags({ [soundTagKey]: isSoundOn ? "true" : "false" });
+              }
             }
           });
         }
@@ -5599,9 +5602,9 @@ function loadPrayerTimes() {
         const item = SCHEDULED_EIGHT_ITEMS.find((i) => i.key === prayerKey);
         const label = item ? item.label : prayerKey;
         showPrayerToast(
-          isEnabled
-            ? `✅ ${label} পুশ নোটিফিকেশন চালু হয়েছে`
-            : `🔕 ${label} পুশ নোটিফিকেশন বন্ধ করা হয়েছে`
+          isSoundOn
+            ? `🔊 ${label} ওয়াক্তে রিংটোনসহ মেসেজ আসবে`
+            : `🔕 ${label} ওয়াক্তে শুধু সাইলেন্ট মেসেজ আসবে`
         );
       });
     });

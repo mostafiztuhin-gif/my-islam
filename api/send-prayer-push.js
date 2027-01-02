@@ -100,7 +100,7 @@ const SCHEDULED_PRAYERS = [
   {
     key: "Tahajjud",
     tag: "tahajjud",
-    defaultSound: true,
+    defaultSound: false,
     title: "🌌 তাহাজ্জুদের সময় শুরু হয়েছে",
     message: "রাতের শেষ প্রহরে তাহাজ্জুদ নামাজ ও দোয়া কবুলের উত্তম সময়।",
   },

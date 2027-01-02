@@ -4200,7 +4200,7 @@ function loadPrayerTimes() {
     return NORMALIZED_CITY_TO_KEY[normalized] || "Chattogram";
   }
 
-  const PRAYER_PUSH_PREFS_KEY = "myIslamPrayerPushPrefsV2";
+  const PRAYER_PUSH_PREFS_KEY = "myIslamPrayerPushPrefsV3";
   const DEFAULT_PUSH_PREFS_BY_KEY = {
     Fajr: true,
     Sunrise: false,
@@ -4209,7 +4209,7 @@ function loadPrayerTimes() {
     Asr: true,
     Maghrib: true,
     Isha: true,
-    Tahajjud: true,
+    Tahajjud: false,
   };
 
   function getPrayerPushPrefs() {
@@ -4297,7 +4297,7 @@ function loadPrayerTimes() {
         el.textContent = customText || "✅ নোটিফিকেশন চালু হয়েছে";
         el.classList.add("is-visible", "is-connected");
       } else if (statusState === "paused") {
-        el.textContent = customText || "🔕 নোটিফিকেশন সাময়িকভাবে বন্ধ আছে";
+        el.textContent = customText || "🔕 নোটিফিকেশন বন্ধ আছে";
         el.classList.add("is-visible", "is-paused");
       } else if (statusState === "error") {
         el.textContent = customText || "🔄 নোটিফিকেশন চালু করতে পেজ নিচের দিকে টেনে রিফ্রেশ করুন";
@@ -4364,7 +4364,7 @@ function loadPrayerTimes() {
 
   function refreshOneSignalPushStatus() {
     if (!isNotifEnabled()) {
-      updatePushStatusUI("paused", "🔕 নোটিফিকেশন সাময়িকভাবে বন্ধ আছে");
+      updatePushStatusUI("paused", "🔕 নোটিফিকেশন বন্ধ আছে");
       return;
     }
     if (!window.isOneSignalSupportedOrigin) {
@@ -5662,7 +5662,7 @@ function loadPrayerTimes() {
     if (enabled) {
       refreshOneSignalPushStatus();
     } else {
-      updatePushStatusUI("paused", "🔕 নোটিফিকেশন সাময়িকভাবে বন্ধ আছে");
+      updatePushStatusUI("paused", "🔕 নোটিফিকেশন বন্ধ আছে");
     }
 
     if (serverTestBtn) {
@@ -5734,9 +5734,9 @@ function loadPrayerTimes() {
           stopKeepAliveSession();
           // Never call OneSignal.User.PushSubscription.optOut() so Subscription ID stays linked.
           // Only set all 8 prayer tags to "false" and show paused status.
-          updatePushStatusUI("paused", "🔕 নোটিফিকেশন সাময়িকভাবে বন্ধ আছে");
+          updatePushStatusUI("paused", "🔕 নোটিফিকেশন বন্ধ আছে");
           syncOneSignalTags(false, activeCity, getPrayerPushPrefs());
-          showPrayerToast("🔕 নোটিফিকেশন সাময়িকভাবে বন্ধ আছে");
+          showPrayerToast("🔕 নোটিফিকেশন বন্ধ আছে");
         }
       });
     }

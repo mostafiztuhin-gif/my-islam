@@ -265,6 +265,96 @@ body.sidebar-open #overlay {
   -webkit-tap-highlight-color: transparent;
 }
 
+.prayer-date-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 12px;
+  padding: 8px 10px;
+  background: #f4f7f5;
+  border: 1px solid #d7e5db;
+  border-radius: 12px;
+}
+
+.prayer-date-nav-btn {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: #e3e6ea;
+  color: #1b5e20;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.prayer-date-nav-btn:hover {
+  background: #d5dbe2;
+}
+
+.prayer-date-nav-btn:active {
+  transform: scale(0.95);
+}
+
+.prayer-date-nav-center {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+}
+
+.prayer-date-nav-greg {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1b5e20;
+  line-height: 1.3;
+}
+
+.prayer-date-nav-hijri {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: #55625a;
+  line-height: 1.25;
+}
+
+.prayer-date-reset-wrap {
+  display: flex;
+  justify-content: center;
+  margin: -4px 0 12px;
+}
+
+.prayer-date-reset-btn {
+  border: 1px solid rgba(21, 101, 192, 0.28);
+  background: #e8f1fc;
+  color: #0d47a1;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.prayer-date-reset-btn:hover {
+  background: #d6e7fa;
+}
+
+.prayer-date-reset-btn:active {
+  transform: scale(0.97);
+}
+
 .prayer-times-close-btn:hover,
 .prayer-times-close-btn:active {
   background-color: #c62828;

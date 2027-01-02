@@ -3720,94 +3720,242 @@ function loadPrayerTimes() {
   // ✅ ডিফল্ট বাংলাদেশ লোড
   window.switchRegion("bangladesh");
 
+  const PRAYER_DAYS_BN = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
+  const PRAYER_MONTHS_BN = [
+    "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
+    "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর",
+  ];
+  const prayerDateCache = {};
+  let activePrayerState = {
+    lat: 22.3569,
+    lon: 91.7832,
+    cityName: "চট্টগ্রাম",
+    method: 3,
+    dayOffset: 0,
+    todayTimings: null,
+  };
+
+  function getShiftedPrayerDate(dayOffset = 0) {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, 12, 0, 0, 0);
+  }
+
+  function formatAladhanDateParam(dateObj) {
+    const dd = String(dateObj.getDate()).padStart(2, "0");
+    const mm = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const yyyy = dateObj.getFullYear();
+    return `${dd}-${mm}-${yyyy}`;
+  }
+
+  function formatBengaliPrayerDate(dateObj) {
+    const dayName = PRAYER_DAYS_BN[dateObj.getDay()];
+    const dayNum = hijriDigits(dateObj.getDate());
+    const monthName = PRAYER_MONTHS_BN[dateObj.getMonth()];
+    const yearNum = hijriDigits(dateObj.getFullYear());
+    return `${dayName}, ${dayNum} ${monthName} ${yearNum}`;
+  }
+
+  function formatHijriPrayerDate(dateObj) {
+    try {
+      const h = typeof hijriOfGregorian === "function"
+        ? hijriOfGregorian(dateObj)
+        : gregorianToHijriTabular(dateObj);
+      if (!h || !h.month) return "";
+      return `${hijriDigits(h.day)} ${hijriMonthNamesBn[h.month - 1]} ${hijriDigits(h.year)}`;
+    } catch {
+      return "";
+    }
+  }
+
+  function cleanTimeHHMM(raw) {
+    const match = String(raw || "").match(/(\d{1,2}:\d{2})/);
+    return match ? match[1] : String(raw || "");
+  }
+
   window.loadSelectedCity = function() {
     const select = document.getElementById("city-select");
     const [lat, lon, method] = select.value.split(",").map(Number);
     const cityName = select.options[select.selectedIndex].text;
+    activePrayerState = {
+      lat,
+      lon,
+      cityName,
+      method,
+      dayOffset: 0,
+      todayTimings: null,
+    };
     if (typeof window.syncOneSignalCityTag === "function") {
       window.syncOneSignalCityTag(cityName);
     }
-    fetchPrayerTimes(lat, lon, cityName, method);
+    fetchPrayerTimes(lat, lon, cityName, method, 0, true);
   };
 
-  function fetchPrayerTimes(lat, lon, cityName, method = 3) {
-    content.innerHTML = `<div class="content-box prayer-times-box"><p>⏳ সময় লোড হচ্ছে...</p></div>`;
+  window.changePrayerDate = function(delta) {
+    const nextOffset = activePrayerState.dayOffset + Number(delta || 0);
+    activePrayerState.dayOffset = nextOffset;
+    fetchPrayerTimes(
+      activePrayerState.lat,
+      activePrayerState.lon,
+      activePrayerState.cityName,
+      activePrayerState.method,
+      nextOffset,
+      false
+    );
+  };
+
+  window.resetPrayerDateToToday = function() {
+    activePrayerState.dayOffset = 0;
+    fetchPrayerTimes(
+      activePrayerState.lat,
+      activePrayerState.lon,
+      activePrayerState.cityName,
+      activePrayerState.method,
+      0,
+      false
+    );
+  };
+
+  function fetchPrayerTimes(lat, lon, cityName, method = 3, dayOffset = 0, shouldScroll = true) {
+    const targetDate = getShiftedPrayerDate(dayOffset);
+    const dateParam = formatAladhanDateParam(targetDate);
+    const cacheKey = `${cityName}|${dateParam}|${method}`;
+    const isToday = dayOffset === 0;
+
+    if (prayerDateCache[cacheKey]) {
+      if (isToday) {
+        activePrayerState.todayTimings = prayerDateCache[cacheKey];
+      }
+      showPrayerTimes(prayerDateCache[cacheKey], false, cityName, dayOffset, shouldScroll);
+      return;
+    }
+
+    if (isToday) {
+      content.innerHTML = `<div class="content-box prayer-times-box"><p>⏳ সময় লোড হচ্ছে...</p></div>`;
+    } else {
+      const loadingLabel = document.getElementById("prayer-date-nav-loading");
+      if (loadingLabel) loadingLabel.textContent = "⏳ সময় লোড হচ্ছে...";
+    }
 
     const school = 0; // Standard / Shafi'i, Maliki, Hanbali
     const bdCity = cities.bangladesh.find((c) => c.name === cityName);
     const API_URL = bdCity
-      ? `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(bdCity.en)}&country=Bangladesh&method=${method}&school=${school}`
-      : `https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lon}&method=${method}&school=${school}`;
+      ? `https://api.aladhan.com/v1/timingsByCity/${dateParam}?city=${encodeURIComponent(bdCity.en)}&country=Bangladesh&method=${method}&school=${school}`
+      : `https://api.aladhan.com/v1/timings/${dateParam}?latitude=${lat}&longitude=${lon}&method=${method}&school=${school}`;
 
     fetch(API_URL)
       .then(response => response.json())
       .then(data => {
-        const timings = data.data.timings;
-
-        const resolvedTimes =
-          typeof window.computeResolvedPrayerTimes === "function"
-            ? window.computeResolvedPrayerTimes(timings)
-            : null;
-
-        localStorage.setItem("prayerTimes", JSON.stringify({
-          timings: timings,
-          resolvedTimes: resolvedTimes,
-          city: cityName,
-          lat: lat,
-          lon: lon,
-          method: method,
-          school: school,
-          fetchedAt: new Date().toISOString()
-        }));
-
-        if (typeof window.syncOneSignalDistrictIfEnabled === "function") {
-          window.syncOneSignalDistrictIfEnabled(cityName);
+        const timings = data && data.data && data.data.timings;
+        if (!timings) {
+          throw new Error("Missing timings");
         }
 
-        showPrayerTimes(timings, false, cityName);
+        prayerDateCache[cacheKey] = timings;
+
+        // Only update today's saved schedule and OneSignal tags when viewing today
+        if (isToday) {
+          activePrayerState.todayTimings = timings;
+          const resolvedTimes =
+            typeof window.computeResolvedPrayerTimes === "function"
+              ? window.computeResolvedPrayerTimes(timings)
+              : null;
+
+          localStorage.setItem("prayerTimes", JSON.stringify({
+            timings: timings,
+            resolvedTimes: resolvedTimes,
+            city: cityName,
+            lat: lat,
+            lon: lon,
+            method: method,
+            school: school,
+            fetchedAt: new Date().toISOString()
+          }));
+
+          if (typeof window.syncOneSignalDistrictIfEnabled === "function") {
+            window.syncOneSignalDistrictIfEnabled(cityName);
+          }
+        }
+
+        // Ignore stale response if user already tapped another date
+        if (activePrayerState.dayOffset !== dayOffset || activePrayerState.cityName !== cityName) {
+          return;
+        }
+
+        showPrayerTimes(timings, false, cityName, dayOffset, shouldScroll);
       })
       .catch(error => {
         console.error("API ত্রুটি:", error);
 
-        const saved = localStorage.getItem("prayerTimes");
-        if (saved) {
-          const savedData = JSON.parse(saved);
-          showPrayerTimes(savedData.timings, true, savedData.city || "চট্টগ্রাম");
+        if (isToday) {
+          const saved = localStorage.getItem("prayerTimes");
+          if (saved) {
+            const savedData = JSON.parse(saved);
+            activePrayerState.todayTimings = savedData.timings;
+            showPrayerTimes(savedData.timings, true, savedData.city || "চট্টগ্রাম", 0, shouldScroll);
+          } else {
+            content.innerHTML = `<div class="content-box"><p>ডেটা লোড হয়নি।</p><br><button onclick="clearContent()">বন্ধ করুন</button></div>`;
+          }
         } else {
-          content.innerHTML = `<div class="content-box"><p>ডেটা লোড হয়নি।</p><br><button onclick="clearContent()">বন্ধ করুন</button></div>`;
+          const loadingLabel = document.getElementById("prayer-date-nav-loading");
+          if (loadingLabel) {
+            loadingLabel.textContent = "⚠️ এই তারিখের ডেটা লোড হয়নি, ইন্টারনেট সংযোগ পরীক্ষা করুন।";
+          }
         }
       });
   }
 
-     function showPrayerTimes(timings, isOffline = false, city = "চট্টগ্রাম") {
+  function showPrayerTimes(timings, isOffline = false, city = "চট্টগ্রাম", dayOffset = 0, shouldScroll = true) {
     const notice = isOffline ? `<div class="note">📴 অফলাইন (সর্বশেষ সংরক্ষিত)</div>` : "";
+    const isToday = dayOffset === 0;
+    const targetDate = getShiftedPrayerDate(dayOffset);
+    const gregLabel = formatBengaliPrayerDate(targetDate);
+    const hijriLabel = formatHijriPrayerDate(targetDate);
 
-// ✅ সময় থেকে মিনিট বের করার ফাংশন
+    // ✅ সময় থেকে মিনিট বের করার ফাংশন
     function timeToMinutes(t) {
-      const [h, m] = t.split(":").map(Number);
+      const cleaned = cleanTimeHHMM(t);
+      const [h, m] = cleaned.split(":").map(Number);
       return h * 60 + m;
     }
 
     // ✅ মিনিট থেকে সময় বানানোর ফাংশন
     function minutesToTime(m) {
-      const h = Math.floor(m / 60) % 24;
-      const min = m % 60;
+      const wrapped = ((m % 1440) + 1440) % 1440;
+      const h = Math.floor(wrapped / 60);
+      const min = wrapped % 60;
       return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
     }
 
+    const fajr = cleanTimeHHMM(timings.Fajr);
+    const sunrise = cleanTimeHHMM(timings.Sunrise);
+    const dhuhr = cleanTimeHHMM(timings.Dhuhr);
+    const asr = cleanTimeHHMM(timings.Asr);
+    const maghrib = cleanTimeHHMM(timings.Maghrib);
+    const isha = cleanTimeHHMM(timings.Isha);
+    const sunset = cleanTimeHHMM(timings.Sunset);
+    const imsak = cleanTimeHHMM(timings.Imsak);
+
     // ✅ ইশরাক = সূর্যোদয়ের ২০ মিনিট পর
-    const ishrak = minutesToTime(timeToMinutes(timings.Sunrise) + 20);
+    const ishrak = minutesToTime(timeToMinutes(sunrise) + 20);
 
     // ✅ চাশত = সূর্যোদয় ও যোহরের মাঝামাঝি
     const chasht = minutesToTime(
-      Math.floor((timeToMinutes(timings.Sunrise) + timeToMinutes(timings.Dhuhr)) / 2)
+      Math.floor((timeToMinutes(sunrise) + timeToMinutes(dhuhr)) / 2)
     );
 
     // ✅ তাহাজ্জুদ = মধ্যরাত থেকে ফজরের শেষ তৃতীয়াংশ
-    const ishaMin = timeToMinutes(timings.Isha);
-    const fajrMin = timeToMinutes(timings.Fajr) + 24 * 60; // পরদিন ফজর
+    const ishaMin = timeToMinutes(isha);
+    const fajrMin = timeToMinutes(fajr) + 24 * 60; // পরদিন ফজর
     const nightDuration = fajrMin - ishaMin;
     const tahajjud = minutesToTime((ishaMin + Math.floor(nightDuration * 2 / 3)) % (24 * 60));
+
+    const resetBtnHtml = isToday
+      ? ""
+      : `<div class="prayer-date-reset-wrap">
+          <button type="button" class="prayer-date-reset-btn" onclick="resetPrayerDateToToday()">🔄 আজকের সময়সূচীতে ফিরে যান</button>
+        </div>`;
+
+    const forbiddenTitle = isToday ? "⛔ আজকের নিষিদ্ধ সময়" : "⛔ নির্বাচিত দিনের নিষিদ্ধ সময়";
 
     const html = `
       <div class="prayer-times-header">
@@ -3815,33 +3963,43 @@ function loadPrayerTimes() {
         <button type="button" class="prayer-times-close-btn" onclick="clearContent()" aria-label="বন্ধ করুন">✕</button>
       </div>
       <p>📍 ${city}</p>
+      <div class="prayer-date-nav" role="group" aria-label="তারিখ পরিবর্তন">
+        <button type="button" class="prayer-date-nav-btn" onclick="changePrayerDate(-1)" aria-label="আগের দিন">‹</button>
+        <div class="prayer-date-nav-center">
+          <b class="prayer-date-nav-greg">${gregLabel}</b>
+          <small class="prayer-date-nav-hijri">${hijriLabel}</small>
+        </div>
+        <button type="button" class="prayer-date-nav-btn" onclick="changePrayerDate(1)" aria-label="পরের দিন">›</button>
+      </div>
+      <div id="prayer-date-nav-loading" class="prayer-date-nav-hijri" style="text-align:center; margin-bottom:6px;"></div>
+      ${resetBtnHtml}
       ${notice}
       <ul>
-        <li>🕓 ফজর: ${timings.Fajr}</li>
-        <li>🌅 সূর্যোদয়: ${timings.Sunrise}</li>
+        <li>🕓 ফজর: ${fajr}</li>
+        <li>🌅 সূর্যোদয়: ${sunrise}</li>
         <li>☀️ ইশরাক: ${ishrak}</li>
-        <li>🕛 যোহর: ${timings.Dhuhr}</li>
-        <li>🕓 আসর: ${timings.Asr}</li>
-        <li>🕡 মাগরিব: ${timings.Maghrib}</li>
-        <li>🕗 ইশা: ${timings.Isha}</li>
+        <li>🕛 যোহর: ${dhuhr}</li>
+        <li>🕓 আসর: ${asr}</li>
+        <li>🕡 মাগরিব: ${maghrib}</li>
+        <li>🕗 ইশা: ${isha}</li>
         <li>🌌 তাহাজ্জুদ: ${tahajjud}</li>
       </ul>
       <div style="background:#E1FAE8; border:1px solid #ffe082; border-radius:10px; padding:12px; margin-top:16px;">
         <ul style="margin:0; padding-left:18px; color:#5d4037;">
           <li>🌤️ চাশত: ${chasht}</li>
-          <li>🌅 সূর্যাস্ত: ${timings.Sunset}</li>
-          <li>🌑 সেহেরী শেষ: ${timings.Imsak}</li>
-          <li>🌇 ইফতার : ${timings.Maghrib}</li>
+          <li>🌅 সূর্যাস্ত: ${sunset}</li>
+          <li>🌑 সেহেরী শেষ: ${imsak}</li>
+          <li>🌇 ইফতার : ${maghrib}</li>
         </ul>
       </div>
 
-      <!-- ✅ আজকের সালাতের নিষিদ্ধ সময় -->
+      <!-- ✅ সালাতের নিষিদ্ধ সময় -->
       <div style="background:#FAE1E5; border:1px solid #ffe082; border-radius:10px; padding:12px; margin-top:16px;">
-        <h4 style="margin:0 0 8px 0; color:#e65100;">⛔ আজকের নিষিদ্ধ সময়</h4>
+        <h4 style="margin:0 0 8px 0; color:#e65100;">${forbiddenTitle}</h4>
         <ul style="margin:0; padding-left:18px; color:#5d4037;">
-          <li>🌄 সূর্যোদয়কালীন: ${minutesToTime(timeToMinutes(timings.Sunrise))} — ${ishrak}</li>
-          <li>🕛 মধ্যাহ্ন: ${minutesToTime(timeToMinutes(timings.Dhuhr) - 5)} — ${timings.Dhuhr}</li>
-          <li>🌆 সূর্যাস্তকালীন: ${minutesToTime(timeToMinutes(timings.Sunset) - 15)} — ${timings.Sunset}</li>
+          <li>🌄 সূর্যোদয়কালীন: ${minutesToTime(timeToMinutes(sunrise))} — ${ishrak}</li>
+          <li>🕛 মধ্যাহ্ন: ${minutesToTime(timeToMinutes(dhuhr) - 5)} — ${dhuhr}</li>
+          <li>🌆 সূর্যাস্তকালীন: ${minutesToTime(timeToMinutes(sunset) - 15)} — ${sunset}</li>
         </ul>
       </div>
 
@@ -3855,15 +4013,21 @@ function loadPrayerTimes() {
     `;
     content.innerHTML = `<div class="content-box prayer-times-box">${html}</div>`;
     if (typeof window.mountPrayerNotificationPanel === "function") {
-      window.mountPrayerNotificationPanel(document.getElementById("prayer-notif-mount"), timings, city);
+      // Keep notification panel anchored to today's timings so browsing other dates never disrupts alerts
+      const notifTimings = activePrayerState.todayTimings || timings;
+      window.mountPrayerNotificationPanel(document.getElementById("prayer-notif-mount"), notifTimings, city);
     }
-    if (typeof window.updateNextPrayerBanner === "function") {
-      window.updateNextPrayerBanner();
+    if (isToday) {
+      if (typeof window.updateNextPrayerBanner === "function") {
+        window.updateNextPrayerBanner();
+      }
+      if (typeof window.syncKeepAliveMediaSession === "function") {
+        window.syncKeepAliveMediaSession();
+      }
     }
-    if (typeof window.syncKeepAliveMediaSession === "function") {
-      window.syncKeepAliveMediaSession();
+    if (shouldScroll) {
+      content.scrollIntoView({ behavior: "smooth" });
     }
-    content.scrollIntoView({ behavior: "smooth" });
   }
 }
 
